@@ -1,1 +1,31 @@
+export { buildRegistry, knownHostsLine, operations } from './catalog';
+export type {
+  AnyOperation,
+  OpContext,
+  OperationDefinition,
+  OpResult,
+  ServerRow,
+} from './catalog/types';
+export { defineOperation } from './catalog/types';
+export { checkApproval } from './engine/approvals';
+export { Engine, type EngineDeps, RemoteNotAllowedError } from './engine/engine';
+export {
+  type CreateRunInput,
+  createRun,
+  InlineRunner,
+  type StepSpec,
+  type WorkflowRunner,
+} from './engine/runs';
+export { Redactor, redact } from './redact';
+export { inputHash, loadScript, scriptsDir, sha256 } from './scripts';
+export {
+  type ExecRequest,
+  type ExecResult,
+  HostKeyMismatchError,
+  type RemoteExecutor,
+  type ScannedHostKey,
+  SshExecutor,
+  shellQuote,
+  type Target,
+} from './ssh/executor';
 export * from './ssh/keys';

@@ -16,8 +16,8 @@ Current phase: 2 · Last verified: 2026-11-12T13:10Z · `pnpm verify`: passing
 - [x] 1.5 UI: wizard, login, Fleet, Server detail, Settings, Audit log
 
 ## Phase 2 — SSH runner, discovery and drift  ⏳
-- [ ] 2.1 Operation framework and ssh2 runner with pinning   ← next
-- [ ] 2.2 SCAN_HOST_KEY, DISCOVER_*, SCAN_DRIFT; discovery parsers
+- [x] 2.1 Operation framework and ssh2 runner with pinning
+- [ ] 2.2 SCAN_HOST_KEY, DISCOVER_*, SCAN_DRIFT; discovery parsers   ← next
 - [ ] 2.3 Report upload
 - [ ] 2.4 Bitnami source fixture container
 - [ ] 2.5 UI: Add server, Discovery tabs, Findings, Operations catalog
@@ -71,6 +71,7 @@ Current phase: 2 · Last verified: 2026-11-12T13:10Z · `pnpm verify`: passing
 - [0004](docs/decisions/0004-single-image-supervisor.md) One image: tini + a Node supervisor running API and worker
 - [0005](docs/decisions/0005-sessions-and-csrf.md) Server-side sessions, double-submit CSRF, Secure cookie only over https
 - [0006](docs/decisions/0006-demo-mode-and-fakes.md) Demo mode, fake integrations and member passwords
+- [0007](docs/decisions/0007-operation-engine.md) Operation engine: scripts on stdin, positional args, approvals at step start
 
 ## Known issues
-- (none)
+- Deleting a workspace is blocked by the append-only audit trigger (by design for v1; no delete-workspace feature).

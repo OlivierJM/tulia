@@ -278,9 +278,18 @@ importers:
 
   packages/ops:
     dependencies:
+      '@keelson/db':
+        specifier: workspace:*
+        version: link:../db
+      '@keelson/integrations':
+        specifier: workspace:*
+        version: link:../integrations
       '@keelson/shared':
         specifier: workspace:*
         version: link:../shared
+      drizzle-orm:
+        specifier: ^0.45.4
+        version: 0.45.4(@types/pg@8.23.1)(pg@8.23.1)
       ssh2:
         specifier: ^1.17.0
         version: 1.17.0
@@ -291,6 +300,12 @@ importers:
       '@types/ssh2':
         specifier: ^1.15.6
         version: 1.15.6
+      libsodium-wrappers:
+        specifier: ^0.8.4
+        version: 0.8.4
+      testcontainers:
+        specifier: ^12.2.1
+        version: 12.2.1(bare-buffer@3.7.1)
 
   packages/shared:
     dependencies:
