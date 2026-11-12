@@ -40,7 +40,15 @@ export {
   type StepSpec,
   type WorkflowRunner,
 } from './engine/runs';
-export { approvalsNeeded, diffPlans, generatePlan, type PlanInput, type StepDiff } from './plan';
+export {
+  approvalStep,
+  approvalsNeeded,
+  diffPlans,
+  generatePlan,
+  groupMembers,
+  type PlanInput,
+  type StepDiff,
+} from './plan';
 export { policiesDir, readPolicy } from './policies';
 export {
   latestProfiles,

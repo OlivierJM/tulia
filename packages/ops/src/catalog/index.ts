@@ -1,5 +1,6 @@
 import { backupOperations } from './backup';
 import { ciOperations } from './ci';
+import { cutoverOperations } from './cutover';
 import { discoveryOperations } from './discovery';
 import { SCAN_HOST_KEY } from './host-key';
 import { policyOperations } from './policy';
@@ -15,6 +16,7 @@ export const operations: AnyOperation[] = [
   ...provisionOperations,
   ...restoreOperations,
   ...ciOperations,
+  ...cutoverOperations,
 ];
 
 /** The steps of a full read-only discovery run (Run discovery). */

@@ -49,13 +49,26 @@ describe('plan generator (Sekela staging)', () => {
     expect(db.resolves).toEqual(['drift.db_root_user']);
   });
 
-  it('needs one plan approval plus individual destructive and cutover approvals', () => {
+  it('needs one plan approval, one per destructive step, and one per cutover/rollback group', () => {
     const a = approvalsNeeded(plan.steps);
     expect(a.planWide).toBe(true);
-    const ops = a.individual.map((s) => s.operationId);
-    expect(ops).toContain('RESTORE_DATABASE');
-    expect(ops).toContain('MOVE_STATIC_IP');
-    expect(ops).not.toContain('INSTALL_PHP');
+    expect(a.individual.map((s) => s.key)).toEqual([
+      'restore.restore_database',
+      'cutover',
+      'cutover.restore_database',
+      'rollback',
+    ]);
+    expect(a.individual.find((s) => s.key === 'cutover')?.why).toContain('Move the static IP');
+  });
+
+  it('never has the scheduler enabled on both servers through cutover and rollback', () => {
+    const on = { source: true, target: false };
+    for (const s of plan.steps.filter((x) => x.stage === 'cutover' || x.stage === 'rollback')) {
+      if (s.operationId === 'ENABLE_SCHEDULER') on[s.server as 'source' | 'target'] = true;
+      if (s.operationId === 'DISABLE_SCHEDULER') on[s.server as 'source' | 'target'] = false;
+      expect(on.source && on.target, s.key).toBe(false);
+    }
+    expect(on).toEqual({ source: true, target: false });
   });
 
   it('diffs versions by step', () => {

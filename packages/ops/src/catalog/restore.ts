@@ -139,18 +139,24 @@ export const HEALTH_CHECK = defineOperation({
   script: 'health-check.sh',
   input: z.object({
     domain: z.string().regex(/^[a-z0-9.-]+$/),
-    phpExecutable: z.string().regex(/^php[0-9.]*$/),
+    phpExecutable: z.string().regex(/^(php[0-9.]*|\/[A-Za-z0-9._/-]+\/php[0-9.]*)$/),
     baseDirectory: absPath,
     webUser: unixName.default('www-data'),
     deployUser: unixName.default('deploy'),
+    /** full after restore; monitor adds log errors, disk and certificate expiry; site is the old server's basics. */
+    scope: z.enum(['full', 'monitor', 'site']).default('full'),
   }),
-  output: z.object({ healthy: z.boolean(), checks: z.record(z.string(), z.boolean()) }),
+  output: z.object({
+    healthy: z.boolean(),
+    checks: z.record(z.string(), z.boolean()),
+    metrics: z.record(z.string(), z.number()),
+  }),
   timeoutMs: 300_000,
   allowedPaths: [],
   privilege: 'root',
   retries: 1,
   idempotencyKey: (i, s) => `health:${s?.id}:${i.domain}`,
-  args: (i) => [i.domain, i.phpExecutable, i.baseDirectory, i.webUser, i.deployUser],
+  args: (i) => [i.domain, i.phpExecutable, i.baseDirectory, i.webUser, i.deployUser, i.scope],
   parse: (stdout) => {
     const r = results(stdout);
     const checks = Object.fromEntries(
@@ -158,7 +164,12 @@ export const HEALTH_CHECK = defineOperation({
         .filter(([k]) => k.startsWith('check_'))
         .map(([k, v]) => [k.slice(6), v === '1']),
     );
-    return { healthy: r.healthy === '1', checks };
+    const metrics = Object.fromEntries(
+      ['error_lines', 'disk_pct', 'cert_days']
+        .filter((k) => r[k] !== undefined && r[k] !== '')
+        .map((k) => [k, Number(r[k])]),
+    );
+    return { healthy: r.healthy === '1', checks, metrics };
   },
 });
 

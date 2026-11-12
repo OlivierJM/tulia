@@ -5,8 +5,8 @@
 import { migrations, rehearsals, runs, sshKeys } from '@keelson/db';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { loadScript } from '../scripts';
 import { knownHostsLine } from './host-key';
+import { runScript } from './remote';
 import { results } from './results';
 import { type AnyOperation, defineOperation, type OpContext, type ServerRow } from './types';
 
@@ -172,17 +172,7 @@ export const FREEZE_DEPLOYS = freezeOp('FREEZE_DEPLOYS', true);
 export const UNFREEZE_DEPLOYS = freezeOp('UNFREEZE_DEPLOYS', false);
 
 async function scriptResult(ctx: OpContext, server: ServerRow, script: string, args: string[]) {
-  const { executor, target } = await ctx.connect(server);
-  const res = await executor.exec(target, {
-    script: loadScript(script).content,
-    args,
-    timeoutMs: 300_000,
-    sudo: true,
-    signal: ctx.signal,
-    onOutput: (c) => ctx.log(c),
-  });
-  if (res.code !== 0) throw new Error(res.stderr.trim() || `${script} failed`);
-  return results(res.stdout);
+  return (await runScript(ctx, server, script, args)).results;
 }
 
 export const DISPATCH_REHEARSAL = defineOperation({

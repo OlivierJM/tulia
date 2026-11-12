@@ -8,6 +8,7 @@ import { and, eq, ilike } from 'drizzle-orm';
 import { z } from 'zod';
 import { generateEd25519, inspectPrivateKey } from '../ssh/keys';
 import { render } from '../templates';
+import { runScript } from './remote';
 import { need, results } from './results';
 import { type AnyOperation, defineOperation, type OpContext } from './types';
 
@@ -426,13 +427,37 @@ function schedulerToggle(id: 'ENABLE_SCHEDULER' | 'DISABLE_SCHEDULER', on: boole
     rollback: on ? 'DISABLE_SCHEDULER' : 'ENABLE_SCHEDULER',
     idempotencyKey: (i, s) => `${id}:${s?.id}:${i.user}`,
     args: (i) => [i.user, on ? 'on' : 'off'],
-    parse: (stdout) => {
-      const active = Number(results(stdout).active ?? 0);
-      if (on && active < 1) throw new Error('No schedule:run entry is active after enabling.');
-      if (!on && active > 0) throw new Error('A schedule:run entry is still active.');
-      return { active };
-    },
+    parse: (stdout) => checkActive(Number(results(stdout).active ?? 0)),
+    // Enabling first checks the other server of the migration: never on both at once.
+    ...(on
+      ? {
+          execute: async (i: { user: string }, ctx: OpContext) => {
+            if (!ctx.server) throw new Error('ENABLE_SCHEDULER needs a server.');
+            const other =
+              ctx.server.id === ctx.roles.target?.id
+                ? ctx.roles.source
+                : ctx.server.id === ctx.roles.source?.id
+                  ? ctx.roles.target
+                  : null;
+            if (other) {
+              const st = await runScript(ctx, other, 'toggle-scheduler.sh', [i.user, 'status']);
+              if (Number(st.results.active ?? 0) > 0)
+                throw new Error(
+                  `The scheduler is still active on ${other.name}. Disable it there first: it must never run on both servers.`,
+                );
+              ctx.log(`✓ The scheduler is off on ${other.name}.`);
+            }
+            const r = await runScript(ctx, ctx.server, 'toggle-scheduler.sh', [i.user, 'on']);
+            return { output: checkActive(Number(r.results.active ?? 0)), changes: r.changes };
+          },
+        }
+      : {}),
   });
+  function checkActive(active: number) {
+    if (on && active < 1) throw new Error('No schedule:run entry is active after enabling.');
+    if (!on && active > 0) throw new Error('A schedule:run entry is still active.');
+    return { active };
+  }
 }
 
 export const ENABLE_SCHEDULER = schedulerToggle('ENABLE_SCHEDULER', true);

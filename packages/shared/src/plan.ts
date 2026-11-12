@@ -25,6 +25,33 @@ export const stageLabels: Record<Stage, string> = {
   monitor: 'Monitor',
 };
 
+/** Plan sections: the stages plus the rollback workflow, approved with the plan and run only if needed. */
+export type PlanSection = Stage | 'rollback';
+export const sectionLabels: Record<PlanSection, string> = {
+  ...stageLabels,
+  rollback: 'Roll back (only if needed)',
+};
+
+/**
+ * Cutover and rollback are each approved once as a group (G.9 step 1), with the server name typed.
+ * Destructive steps inside them (the final database restore) still need their own approval.
+ */
+export const approvalGroups = {
+  cutover: { title: 'Cut over to the new server', server: 'target' },
+  rollback: { title: 'Roll back to the old server', server: 'source' },
+} as const;
+export type ApprovalGroup = keyof typeof approvalGroups;
+
+/** The approval key that covers a step: its group for cutover-tier steps, else the step itself. */
+export function approvalKeyFor(stepKey: string, tier: Tier): string {
+  const group = stepKey.split('.')[0] ?? '';
+  return tier === 'cutover' && group in approvalGroups ? group : stepKey;
+}
+
+export function isApprovalGroup(key: string | null | undefined): key is ApprovalGroup {
+  return !!key && key in approvalGroups;
+}
+
 export interface OperationMeta {
   title: string;
   tier: Tier;
@@ -154,6 +181,11 @@ export const operationMeta: Record<string, OperationMeta> = {
     undo: 'Run it again with the previous owner and modes.',
   },
   HEALTH_CHECK: { title: 'Health check', tier: 'read', undo: 'Nothing to undo; reads only.' },
+  CHECK_NEW_WRITES: {
+    title: 'Check for new writes',
+    tier: 'read',
+    undo: 'Nothing to undo; reads only.',
+  },
   FREEZE_DEPLOYS: { title: 'Freeze deploys', tier: 'cutover', undo: 'UNFREEZE_DEPLOYS.' },
   UNFREEZE_DEPLOYS: { title: 'Unfreeze deploys', tier: 'cutover', undo: 'FREEZE_DEPLOYS.' },
   SET_CI_TARGET: {
@@ -198,7 +230,7 @@ export const operationMeta: Record<string, OperationMeta> = {
 
 export interface PlanStep {
   key: string;
-  stage: Stage;
+  stage: PlanSection;
   operationId: string;
   title: string;
   tier: Tier;

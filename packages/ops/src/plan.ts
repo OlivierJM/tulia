@@ -5,12 +5,16 @@
  */
 import { chooseTargetPhp } from '@keelson/analyzers';
 import {
+  type ApprovalGroup,
+  approvalGroups,
+  approvalKeyFor,
   type DiscoveryData,
+  isApprovalGroup,
   operationMeta,
   type PlanReasons,
+  type PlanSection,
   type PlanStep,
   type ServerProfileSpec,
-  type Stage,
 } from '@keelson/shared';
 import { phpPolicy } from './catalog/policy';
 
@@ -32,7 +36,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
   const prof = p.profile;
   const has = (rule: string) => p.findingRules.includes(rule);
   const add = (
-    stage: Stage,
+    stage: PlanSection,
     operationId: string,
     server: PlanStep['server'],
     input: Record<string, unknown>,
@@ -412,7 +416,12 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     'cutover',
     'FINAL_SYNC',
     'target',
-    { exclude: ['storage/app/backups'] },
+    {
+      baseDirectory: base,
+      sourceBaseDirectory: srcBase,
+      owner: prof.ssh.user,
+      group: prof.runtime.webUser,
+    },
     'rsync of uploads and storage/app changed since the first copy.',
     [],
     'cutover.final_sync',
@@ -428,6 +437,16 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
   );
   add(
     'cutover',
+    'CHECK_NEW_WRITES',
+    'target',
+    { database: prof.database.name, baseDirectory: base, mode: 'record' },
+    'Fingerprints every table before the new server goes live, so a rollback can tell whether the app wrote anything new.',
+    [],
+    'cutover.record_writes',
+    'Record the database fingerprint',
+  );
+  add(
+    'cutover',
     'ENABLE_SCHEDULER',
     'target',
     { user: prof.scheduler.user },
@@ -439,7 +458,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     'cutover',
     'MAINTENANCE_OFF',
     'target',
-    { baseDirectory: base },
+    { baseDirectory: base, phpExecutable: prof.runtime.phpExecutable },
     'artisan up on the new server.',
     [],
     'cutover.maintenance_off_target',
@@ -448,7 +467,11 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     'cutover',
     'MOVE_STATIC_IP',
     'none',
-    { staticIpName: prof.instance.staticIpName ?? null, staticIp: prof.instance.staticIp ?? null },
+    {
+      staticIpName: prof.instance.staticIpName ?? null,
+      staticIp: prof.instance.staticIp ?? null,
+      to: 'target',
+    },
     `Moves ${prof.instance.staticIp ?? 'the static IP'} from the old instance to the new one. DNS does not change.`,
     [],
     'cutover.move_static_ip',
@@ -506,10 +529,131 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
       baseDirectory: base,
       webUser: prof.runtime.webUser,
       deployUser: prof.ssh.user,
+      scope: 'monitor',
     },
     'HTTP, error rate in the logs, PHP-FPM, disk and certificate expiry during the agreed window.',
     [],
     'monitor.health_check',
+    'Post-cutover checks',
+  );
+
+  // ---------------------------------------------------------------- rollback (G.9, only if needed)
+  // Approved with the plan so it can start at once. The scheduler is disabled on the new server
+  // before it is enabled on the old one.
+  const srcUser = d.app.owner ?? 'bitnami';
+  add(
+    'rollback',
+    'FREEZE_DEPLOYS',
+    'none',
+    { repo: ci },
+    'Stops deploys while traffic moves back.',
+    [],
+    'rollback.freeze',
+  );
+  add(
+    'rollback',
+    'MAINTENANCE_ON',
+    'target',
+    { baseDirectory: base, phpExecutable: prof.runtime.phpExecutable },
+    'artisan down on the new server.',
+    [],
+    'rollback.maintenance_on_target',
+  );
+  add(
+    'rollback',
+    'DISABLE_SCHEDULER',
+    'target',
+    { user: prof.scheduler.user },
+    'The scheduler must never run on both servers.',
+    [],
+    'rollback.disable_scheduler_target',
+  );
+  add(
+    'rollback',
+    'CHECK_NEW_WRITES',
+    'target',
+    { database: prof.database.name, baseDirectory: base, mode: 'compare' },
+    'Records whether the app wrote to the new database after cutover. If it did, reconcile that data before declaring the rollback done.',
+    [],
+    'rollback.check_new_writes',
+  );
+  add(
+    'rollback',
+    'MOVE_STATIC_IP',
+    'none',
+    {
+      staticIpName: prof.instance.staticIpName ?? null,
+      staticIp: prof.instance.staticIp ?? null,
+      to: 'source',
+    },
+    `Moves ${prof.instance.staticIp ?? 'the static IP'} back to the old instance.`,
+    [],
+    'rollback.move_static_ip',
+    'Move the static IP back',
+  );
+  add(
+    'rollback',
+    'ENABLE_SCHEDULER',
+    'source',
+    { user: srcUser },
+    'Turns the scheduler back on, on the old server only.',
+    [],
+    'rollback.enable_scheduler_source',
+  );
+  add(
+    'rollback',
+    'MAINTENANCE_OFF',
+    'source',
+    { baseDirectory: srcBase },
+    'artisan up on the old server.',
+    [],
+    'rollback.maintenance_off_source',
+  );
+  if (prof.ci) {
+    add(
+      'rollback',
+      'SET_CI_TARGET',
+      'source',
+      {
+        purpose: 'rollback',
+        repo: prof.ci.repo,
+        variablePrefix: prof.ci.hostVariable.replace(/_HOST$/, ''),
+        knownHostsSecret: prof.ci.knownHostsSecret,
+        sshKeySecret: prof.ci.sshKeySecret,
+        deployUser: srcUser,
+        baseDirectory: srcBase,
+        phpExecutable: 'php',
+      },
+      'Restores the previous deploy variables and the old known_hosts line.',
+      [],
+      'rollback.set_ci_target',
+    );
+  }
+  add(
+    'rollback',
+    'UNFREEZE_DEPLOYS',
+    'none',
+    { repo: ci },
+    'Deploys go to the old server again.',
+    [],
+    'rollback.unfreeze',
+  );
+  add(
+    'rollback',
+    'HEALTH_CHECK',
+    'source',
+    {
+      domain: prof.instance.domain,
+      phpExecutable: 'php',
+      baseDirectory: srcBase,
+      webUser: d.app.webUser ?? 'daemon',
+      deployUser: srcUser,
+      scope: 'site',
+    },
+    'Nginx, PHP-FPM and the site answer on the old server.',
+    [],
+    'rollback.verify',
+    'Verify the old server',
   );
 
   const reasons: PlanReasons = {
@@ -524,11 +668,49 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
   return { steps, reasons };
 }
 
+/**
+ * What a plan needs approved: one plan-wide approval for additive steps, one approval for each
+ * destructive step, and one per group (cutover, rollback) for their cutover-tier steps (ADR 0011).
+ */
 export function approvalsNeeded(steps: PlanStep[]): { planWide: boolean; individual: PlanStep[] } {
+  const individual: PlanStep[] = [];
+  for (const s of steps) {
+    if (s.tier !== 'destructive' && s.tier !== 'cutover') continue;
+    const key = approvalKeyFor(s.key, s.tier);
+    if (key === s.key) individual.push(s);
+    else if (!individual.some((x) => x.key === key)) {
+      individual.push(groupStep(steps, key as ApprovalGroup));
+    }
+  }
+  return { planWide: steps.some((s) => s.tier === 'additive'), individual };
+}
+
+/** The steps one group approval covers. */
+export function groupMembers(steps: PlanStep[], group: ApprovalGroup): PlanStep[] {
+  return steps.filter((s) => approvalKeyFor(s.key, s.tier) === group);
+}
+
+function groupStep(steps: PlanStep[], group: ApprovalGroup): PlanStep {
+  const g = approvalGroups[group];
+  const members = groupMembers(steps, group);
   return {
-    planWide: steps.some((s) => s.tier === 'additive'),
-    individual: steps.filter((s) => s.tier === 'destructive' || s.tier === 'cutover'),
+    key: group,
+    stage: group,
+    operationId: group === 'cutover' ? 'CUTOVER' : 'ROLLBACK',
+    title: g.title,
+    tier: 'cutover',
+    server: g.server,
+    input: {},
+    why: `One approval covers these ${members.length} steps: ${members.map((m) => m.title).join('; ')}.`,
+    resolves: [],
   };
+}
+
+/** The plan step (or group) an approval with this key refers to. */
+export function approvalStep(steps: PlanStep[], key: string | null): PlanStep | null {
+  if (!key) return null;
+  if (isApprovalGroup(key)) return groupStep(steps, key);
+  return steps.find((s) => s.key === key) ?? null;
 }
 
 export interface StepDiff {

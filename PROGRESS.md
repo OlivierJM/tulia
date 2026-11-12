@@ -51,7 +51,7 @@ Current phase: 7 · Last verified: 2026-11-12T22:40Z · `pnpm verify`: passing
 - [x] 7.4 UI: Rehearsal stage (kit change sets, typed-repo PR, live rehearsals and checks)
 
 ## Phase 8 — Cutover and rollback
-- [ ] 8.1 Cutover workflow (G.9)   ← next
+- [ ] 8.1 Cutover workflow (G.9)   ← in progress: operations, scripts, plan (rollback section, group approvals) done; still to do: engine group-approval check + consumed_run_id migration, API (preflight, rollback, sign-off), fake executor results, container + API tests, ADR 0011
 - [ ] 8.2 Rollback workflow and monitoring checks
 - [ ] 8.3 UI: Cutover stage
 
