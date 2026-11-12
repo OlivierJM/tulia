@@ -1,5 +1,5 @@
 # Keelson build progress
-Current phase: 4 · Last verified: 2026-11-12T18:05Z · `pnpm verify`: passing
+Current phase: 5 · Last verified: 2026-11-12T19:40Z · `pnpm verify`: passing
 
 ## Phase 0 — Foundation and tooling  ✅ (tag phase-0)
 - [x] 0.1 Repository bootstrap
@@ -29,14 +29,14 @@ Current phase: 4 · Last verified: 2026-11-12T18:05Z · `pnpm verify`: passing
 - [x] 3.4 Plan generator, plan versions, approvals service
 - [x] 3.5 UI: Policies, compliance badges, New migration wizard, plan review, Approvals inbox
 
-## Phase 4 — Backup and transfer  ⏳
+## Phase 4 — Backup and transfer  ✅ (tag phase-4)
 - [x] 4.1 BACKUP_DATABASE, BACKUP_FILES, manifests
 - [x] 4.2 VERIFY_BACKUP with scratch restore
 - [x] 4.3 TRANSFER_ARTIFACT (resumable), TRANSFER_SECRET (in-memory)
-- [ ] 4.4 UI: Run view, backups list   ← next
+- [x] 4.4 UI: Run view, backups list
 
-## Phase 5 — Target provisioning
-- [ ] 5.1 Provisioning operations
+## Phase 5 — Target provisioning  ⏳
+- [ ] 5.1 Provisioning operations   ← next
 - [ ] 5.2 Templates rendered and validated
 - [ ] 5.3 UI: Prepare target stage
 

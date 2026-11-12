@@ -42,6 +42,7 @@ test('new migration wizard → plan review → request approval → approve', as
   await expectAccessible(page);
 
   await page.goto('/approvals');
+  await page.getByRole('button', { name: /Plan version 1.*sekela-staging-e2e/ }).click();
   await expect(page.getByRole('heading', { name: /Approve plan version 1/ })).toBeVisible();
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Approve', exact: true }).click();
@@ -56,5 +57,20 @@ test('approvals inbox works on a phone', async ({ page }) => {
     () => document.documentElement.scrollWidth > window.innerWidth + 1,
   );
   expect(overflow).toBe(false);
+  await expectAccessible(page);
+});
+
+test('demo migration shows the restore stage, backups and a waiting run', async ({ page }) => {
+  await page.goto('/migrations');
+  await page.getByRole('link', { name: /Sekela staging to Nginx/ }).click();
+  await expect(page.getByRole('heading', { name: 'Backups' })).toBeVisible();
+  await expect(page.getByText('Database dump')).toBeVisible();
+  await expect(page.getByText('Waiting for approval').first()).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('link', { name: 'Restore onto sekela-staging' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(
+    'Restore onto sekela-staging',
+  );
+  await expect(page.getByText('Needs approval').first()).toBeVisible();
   await expectAccessible(page);
 });

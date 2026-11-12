@@ -17,6 +17,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import { ChevronLeft, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
+import { BackupsCard } from '../components/backups-card';
 import { PlanReview, StageTracker, TierBadge } from '../components/plan';
 import { RunStateBadge } from '../components/run-status';
 import { api, errorMessage } from '../lib/api';
@@ -252,6 +253,7 @@ export default function MigrationPage() {
               )}
             </CardContent>
           </Card>
+          <BackupsCard backups={d.backups} />
           {d.runs.length ? (
             <Card>
               <CardHeader>

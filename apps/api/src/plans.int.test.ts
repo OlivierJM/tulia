@@ -88,7 +88,10 @@ describe('migration plans and approvals (Phase 3 acceptance)', () => {
       })
       .returning();
     const inbox = await approver.get('/api/v1/approvals');
-    const planApproval = inbox.body.items.find((a: { tier: string }) => a.tier === 'additive');
+    const planApproval = inbox.body.items.find(
+      (a: { tier: string; migrationId: string }) =>
+        a.tier === 'additive' && a.migrationId === migrationId,
+    );
     expect(planApproval.blockingFindings).toHaveLength(1);
     const res = await approver.post(`/api/v1/approvals/${planApproval.id}/decide`, {
       decision: 'approved',
@@ -106,7 +109,8 @@ describe('migration plans and approvals (Phase 3 acceptance)', () => {
   it('stops requesters approving their own request when someone else can', async () => {
     const inbox = await owner.get('/api/v1/approvals');
     const a = inbox.body.items.find(
-      (x: { operationId: string }) => x.operationId === 'RESTORE_DATABASE',
+      (x: { operationId: string; migrationId: string }) =>
+        x.operationId === 'RESTORE_DATABASE' && x.migrationId === migrationId,
     );
     const res = await owner.post(`/api/v1/approvals/${a.id}/decide`, {
       decision: 'approved',
@@ -118,7 +122,8 @@ describe('migration plans and approvals (Phase 3 acceptance)', () => {
   it('requires the server name typed for destructive and cutover approvals', async () => {
     const inbox = await approver.get('/api/v1/approvals');
     const a = inbox.body.items.find(
-      (x: { operationId: string }) => x.operationId === 'MOVE_STATIC_IP',
+      (x: { operationId: string; migrationId: string }) =>
+        x.operationId === 'MOVE_STATIC_IP' && x.migrationId === migrationId,
     );
     const wrong = await approver.post(`/api/v1/approvals/${a.id}/decide`, {
       decision: 'approved',
@@ -148,9 +153,13 @@ describe('migration plans and approvals (Phase 3 acceptance)', () => {
     expect(after.body.plan.version).toBe(2);
     expect(after.body.approvals).toHaveLength(0);
     const all = await owner.get('/api/v1/approvals?status=all');
-    expect(all.body.items.every((a: { invalidated: boolean }) => a.invalidated)).toBe(true);
+    const mine = (items: { migrationId: string }[]) =>
+      items.filter((a) => a.migrationId === migrationId);
+    expect(
+      mine(all.body.items).every((a) => (a as unknown as { invalidated: boolean }).invalidated),
+    ).toBe(true);
     const pending = await approver.get('/api/v1/approvals');
-    expect(pending.body.items).toHaveLength(0);
+    expect(mine(pending.body.items)).toHaveLength(0);
     const diff = await owner.get(`/api/v1/plans/${after.body.plan.id}/diff`);
     expect(diff.body.againstVersion).toBe(1);
     expect(diff.body.removed.map((s: { key: string }) => s.key)).toEqual([

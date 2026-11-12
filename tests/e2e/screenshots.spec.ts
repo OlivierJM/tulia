@@ -18,6 +18,7 @@ const pages: { name: string; path: string }[] = [
   { name: 'policies', path: '/policies' },
   { name: 'migrations', path: '/migrations' },
   { name: 'approvals', path: '/approvals' },
+  { name: 'migration', path: '/migrations' },
 ];
 
 test.describe('screenshots', () => {
@@ -32,6 +33,8 @@ test.describe('screenshots', () => {
         await page.goto(p.path);
         if (p.name === 'server')
           await page.getByRole('link', { name: 'sekela-staging-bitnami' }).click();
+        if (p.name === 'migration')
+          await page.getByRole('link', { name: /Sekela staging to Nginx/ }).click();
         await page.waitForLoadState('networkidle');
         await page.screenshot({ path: join(dir, `${p.name}-${scheme}.png`) });
       });

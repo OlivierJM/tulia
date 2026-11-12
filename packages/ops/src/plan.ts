@@ -345,6 +345,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     'Final dump taken while the app is in maintenance.',
     [],
     'cutover.backup_database',
+    'Final database backup',
   );
   add(
     'cutover',
@@ -354,6 +355,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     'Verifies the final dump before it replaces the target database.',
     [],
     'cutover.verify_backup',
+    'Verify the final backup',
   );
   add(
     'cutover',
@@ -363,6 +365,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     'Replaces the rehearsal data with the final dump.',
     [],
     'cutover.restore_database',
+    'Restore the final dump',
   );
   add(
     'cutover',
@@ -435,6 +438,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     'Issues a certificate with certbot --webroot and enables renewal.',
     [],
     'cutover.certbot',
+    'Issue a certbot certificate',
   );
 
   // ---------------------------------------------------------------- monitor

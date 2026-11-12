@@ -1,5 +1,6 @@
 import {
   approvals,
+  backups,
   findings,
   migrations,
   plans,
@@ -274,6 +275,12 @@ export const migrationRoutes = (ctx: AppContext) =>
           .where(eq(runs.migrationId, m.id))
           .orderBy(desc(runs.createdAt))
           .limit(30);
+        const backupRows = await ctx.db
+          .select()
+          .from(backups)
+          .where(eq(backups.migrationId, m.id))
+          .orderBy(desc(backups.createdAt))
+          .limit(50);
         const rehearsalRows = await ctx.db
           .select()
           .from(rehearsals)
@@ -332,6 +339,17 @@ export const migrationRoutes = (ctx: AppContext) =>
             serializeFinding(f, serverRows.find((s) => s.id === f.serverId)?.name),
           ),
           runs: runRows.map((r) => serializeRun(r)),
+          backups: backupRows.map((b) => ({
+            id: b.id,
+            kind: b.kind,
+            serverName: serverRows.find((x) => x.id === b.serverId)?.name ?? null,
+            location: b.location.split(':').slice(2).join(':'),
+            sizeBytes: b.sizeBytes,
+            sha256: Object.values(b.checksums)[0] ?? null,
+            verifiedAt: b.verifiedAt?.toISOString() ?? null,
+            runId: b.runId,
+            createdAt: b.createdAt.toISOString(),
+          })),
           rehearsals: rehearsalRows.map((r) => ({
             id: r.id,
             planVersion: r.planVersion,

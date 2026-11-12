@@ -93,16 +93,14 @@ export async function startOpsHarness(
     .insert(plans)
     .values({ workspaceId, migrationId: m!.id, version: 1, steps: [], status: 'approved' })
     .returning();
-  await t.db
-    .insert(approvals)
-    .values({
-      workspaceId,
-      planId: plan!.id,
-      planVersion: 1,
-      tier: 'additive',
-      decision: 'approved',
-      expiresAt: new Date(Date.now() + 86_400_000),
-    });
+  await t.db.insert(approvals).values({
+    workspaceId,
+    planId: plan!.id,
+    planVersion: 1,
+    tier: 'additive',
+    decision: 'approved',
+    expiresAt: new Date(Date.now() + 86_400_000),
+  });
   const lightsail = new FakeLightsail();
   const github = new FakeGitHub();
   const registry = buildRegistry();
@@ -147,17 +145,15 @@ export async function startOpsHarness(
     },
     approveIndividually: async (stepKeys) => {
       for (const k of stepKeys) {
-        await t.db
-          .insert(approvals)
-          .values({
-            workspaceId,
-            planId: plan!.id,
-            planVersion: 1,
-            stepKey: k,
-            tier: 'destructive',
-            decision: 'approved',
-            expiresAt: new Date(Date.now() + 86_400_000),
-          });
+        await t.db.insert(approvals).values({
+          workspaceId,
+          planId: plan!.id,
+          planVersion: 1,
+          stepKey: k,
+          tier: 'destructive',
+          decision: 'approved',
+          expiresAt: new Date(Date.now() + 86_400_000),
+        });
       }
     },
     stop: () => t.stop(),

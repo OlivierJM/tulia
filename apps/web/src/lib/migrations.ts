@@ -85,6 +85,17 @@ export interface MigrationDetail {
   blockingFindings: Finding[];
   findings: Finding[];
   runs: RunSummary[];
+  backups: {
+    id: string;
+    kind: 'database' | 'files';
+    serverName: string | null;
+    location: string;
+    sizeBytes: number | null;
+    sha256: string | null;
+    verifiedAt: string | null;
+    runId: string | null;
+    createdAt: string;
+  }[];
   rehearsals: {
     id: string;
     planVersion: number;
