@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import { faviconSvg } from '@tulia/brand';
@@ -6,6 +6,8 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 // The favicon is generated from the brand package so the mark lives in one place.
+// public/ only holds generated files, so it does not exist in a fresh checkout.
+mkdirSync(fileURLToPath(new URL('./public', import.meta.url)), { recursive: true });
 writeFileSync(fileURLToPath(new URL('./public/favicon.svg', import.meta.url)), `${faviconSvg()}\n`);
 
 export default defineConfig({
