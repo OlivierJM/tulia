@@ -1,5 +1,5 @@
 # Keelson build progress
-Current phase: 2 · Last verified: 2026-11-12T13:10Z · `pnpm verify`: passing
+Current phase: 3 · Last verified: 2026-11-12T16:20Z · `pnpm verify`: passing
 
 ## Phase 0 — Foundation and tooling  ✅ (tag phase-0)
 - [x] 0.1 Repository bootstrap
@@ -15,16 +15,15 @@ Current phase: 2 · Last verified: 2026-11-12T13:10Z · `pnpm verify`: passing
 - [x] 1.4 Fake integrations, demo seed, `keelson` CLI
 - [x] 1.5 UI: wizard, login, Fleet, Server detail, Settings, Audit log
 
-## Phase 2 — SSH runner, discovery and drift  ⏳
+## Phase 2 — SSH runner, discovery and drift  ✅ (tag phase-2)
 - [x] 2.1 Operation framework and ssh2 runner with pinning
 - [x] 2.2 SCAN_HOST_KEY, DISCOVER_*, SCAN_DRIFT; discovery parsers
 - [x] 2.3 Report upload
 - [x] 2.4 Bitnami source fixture container
 - [x] 2.5 UI: Add server, Discovery tabs, Findings, Operations catalog
-- [ ] Phase 2 close-out: run `pnpm verify` and `pnpm e2e`, refresh screenshots, phase commit, tag phase-2   ← next
 
-## Phase 3 — Compatibility, PHP policy and plans
-- [ ] 3.1 Composer constraint parser
+## Phase 3 — Compatibility, PHP policy and plans  ⏳
+- [ ] 3.1 Composer constraint parser   ← next
 - [ ] 3.2 PHP policy engine and daily fleet check
 - [ ] 3.3 Server profiles with Sekela staging seed
 - [ ] 3.4 Plan generator, plan versions, approvals service

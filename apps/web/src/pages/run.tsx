@@ -277,8 +277,8 @@ function StepPanel({
             </Button>
           </Tooltip>
         </div>
-        {/* biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable log must be keyboard-focusable (axe) */}
         <pre
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable regions must be keyboard-focusable (axe)
           tabIndex={0}
           aria-live={step.status === 'running' ? 'polite' : 'off'}
           className="max-h-[32rem] min-h-40 overflow-auto rounded-md bg-code-bg p-4 font-mono text-xs leading-relaxed text-code-fg"

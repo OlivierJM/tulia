@@ -48,8 +48,8 @@ export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectE
 
 export function CodeBlock({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable regions must be keyboard-focusable (axe scrollable-region-focusable)
     <pre
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable regions must be keyboard-focusable (axe)
       tabIndex={0}
       className={cn(
         'max-h-96 overflow-auto rounded-md bg-code-bg p-4 font-mono text-xs leading-relaxed text-code-fg',

@@ -13,6 +13,8 @@ const pages: { name: string; path: string }[] = [
   { name: 'server', path: '/fleet' },
   { name: 'settings', path: '/settings?tab=connections' },
   { name: 'audit', path: '/audit' },
+  { name: 'operations', path: '/operations' },
+  { name: 'runs', path: '/runs' },
 ];
 
 test.describe('screenshots', () => {

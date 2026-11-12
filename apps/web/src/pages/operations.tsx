@@ -187,8 +187,8 @@ function OperationDetail({ id }: { id: string }) {
             </div>
           ) : (
             <p className="text-muted-foreground">
-              This operation calls the {o.kind === 'api' ? 'AWS or GitHub API' : 'Keelson worker'}, so
-              there is no server script.
+              This operation calls the {o.kind === 'api' ? 'AWS or GitHub API' : 'Keelson worker'},
+              so there is no server script.
             </p>
           )}
         </div>
