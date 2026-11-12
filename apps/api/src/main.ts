@@ -1,17 +1,19 @@
-import { buildApp, createPool } from './app';
+import { buildApp } from './app';
+import { announceSetup, bootstrap } from './bootstrap';
 import { loadConfig } from './config';
 
 const config = loadConfig();
-const pool = createPool(config);
-const app = await buildApp({ config, pool });
+const ctx = await bootstrap(config, (m) => console.log(m));
+const app = await buildApp(ctx);
 
 const shutdown = async (signal: string) => {
   app.log.info({ signal }, 'shutting down');
   await app.close();
-  await pool.end();
+  await ctx.pool.end();
   process.exit(0);
 };
 process.on('SIGTERM', () => void shutdown('SIGTERM'));
 process.on('SIGINT', () => void shutdown('SIGINT'));
 
 await app.listen({ port: config.PORT, host: config.HOST });
+await announceSetup(ctx, (m) => console.log(m));

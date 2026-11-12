@@ -10,8 +10,8 @@ Current phase: 1 · Last verified: 2026-11-12T10:35Z · `pnpm verify`: passing
 
 ## Phase 1 — Workspace, auth and fleet registry  ⏳
 - [x] 1.1 Drizzle schema and envelope encryption
-- [ ] 1.2 Auth: setup token, owner, login/logout, sessions, roles, TOTP, rate limits, CSRF   ← next
-- [ ] 1.3 Servers CRUD, SSH keys, audit events
+- [x] 1.2 Auth: setup token, owner, login/logout, sessions, roles, TOTP, rate limits, CSRF
+- [ ] 1.3 Servers CRUD, SSH keys, audit events   ← next
 - [ ] 1.4 Fake integrations, demo seed, `keelson` CLI
 - [ ] 1.5 UI: wizard, login, Fleet, Server detail, Settings, Audit log
 
@@ -69,6 +69,7 @@ Current phase: 1 · Last verified: 2026-11-12T10:35Z · `pnpm verify`: passing
 - [0002](docs/decisions/0002-pnpm-run-setup.md) `pnpm run setup` because `pnpm setup` is a pnpm built-in
 - [0003](docs/decisions/0003-toolchain-versions.md) Toolchain versions and source-first workspace packages
 - [0004](docs/decisions/0004-single-image-supervisor.md) One image: tini + a Node supervisor running API and worker
+- [0005](docs/decisions/0005-sessions-and-csrf.md) Server-side sessions, double-submit CSRF, Secure cookie only over https
 
 ## Known issues
 - (none)
