@@ -6,6 +6,14 @@ export {
   operations,
   phpPolicy,
 } from './catalog';
+export {
+  type BackupArtifact,
+  type EnvTransform,
+  envTransforms,
+  readSmallFile,
+  streamFile,
+} from './catalog/backup';
+export { results } from './catalog/results';
 export type {
   AnyOperation,
   OpContext,

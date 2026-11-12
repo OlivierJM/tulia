@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./testing": "./src/testing.ts"
+    "./testing": "./src/testing.ts",
+    "./testing-env": "./src/testing-env.ts"
   },
   "dependencies": {
     "@keelson/analyzers": "workspace:*",

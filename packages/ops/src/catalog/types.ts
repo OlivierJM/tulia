@@ -8,7 +8,7 @@ import type { GitHubClient, LightsailClient } from '@keelson/integrations';
 import type { Tier } from '@keelson/shared';
 import type { z } from 'zod';
 import type { Redactor } from '../redact';
-import type { RemoteExecutor } from '../ssh/executor';
+import type { RemoteExecutor, Target } from '../ssh/executor';
 
 export type Privilege = 'user' | 'sudo-allowlisted' | 'root';
 
@@ -33,6 +33,10 @@ export interface OpContext {
   actorId: string | null;
   /** Throws unless Keelson may touch this server (pinning aside): KEELSON_ALLOW_REMOTE + allowlist. */
   assertRemoteAllowed: () => Promise<void>;
+  /** The migration's source and target servers, when the run belongs to a migration. */
+  roles: { migrationId: string | null; source: ServerRow | null; target: ServerRow | null };
+  /** Connects to another server of the run (pinning and allowlist enforced). */
+  connect: (server: ServerRow) => Promise<{ executor: RemoteExecutor; target: Target }>;
   /** In-app + Slack/email notification (filtered by workspace settings). */
   notify: (n: import('@keelson/integrations').Notification) => Promise<void>;
 }

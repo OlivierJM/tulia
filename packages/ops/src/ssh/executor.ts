@@ -248,11 +248,23 @@ export class SshExecutor implements RemoteExecutor {
           stream.stderr.on('data', (d: Buffer) => {
             stderr += d.toString();
           });
-          stream.on('close', (code: number | null) =>
-            code === 0
-              ? resolve()
-              : reject(new Error(`Writing ${path} failed (${code}): ${stderr.trim()}`)),
-          );
+          let failed: Error | null = null;
+          stream.on('close', (code: number | null) => {
+            if (failed) reject(failed);
+            else if (code === 0) resolve();
+            else
+              reject(
+                new Error(
+                  `Writing ${path} failed (${code ?? 'connection closed'}): ${stderr.trim()}`,
+                ),
+              );
+          });
+          // If the source stream fails (cancel, network), stop the remote write instead of waiting forever.
+          data.on('error', (err) => {
+            failed = err;
+            stream.end();
+            conn.end();
+          });
           data.pipe(stream as unknown as Writable);
         });
       });

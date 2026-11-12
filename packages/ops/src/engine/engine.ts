@@ -8,6 +8,7 @@
 import {
   auditEvents,
   type Db,
+  migrations,
   runEvents,
   runSteps,
   runs,
@@ -222,6 +223,7 @@ export class Engine {
       op.tier === 'destructive' || op.tier === 'cutover' ? 1 : 1 + (op.retries ?? 1);
     const scriptHash = op.script ? loadScript(op.script).sha256 : null;
     const iHash = inputHash(step.input);
+    const roles = await this.roles(run);
 
     for (let attempt = step.attempt + 1; attempt <= step.attempt + maxAttempts; attempt++) {
       const redactor = new Redactor();
@@ -284,6 +286,11 @@ export class Engine {
         runState,
         runId: run.id,
         actorId: run.createdBy,
+        roles,
+        connect: async (other) => {
+          const executor = this.deps.executorFor(other);
+          return { executor, target: await this.target(other, executor) };
+        },
         notify: async (n) => {
           await this.deps.notify?.(run.workspaceId, n);
         },
@@ -435,6 +442,24 @@ export class Engine {
       username: server.sshUser ?? 'root',
       privateKey: await this.deps.vault.decrypt(key.privateKeyEnc),
       hostKeyFingerprint: server.hostKeyFingerprint,
+    };
+  }
+
+  private async roles(run: typeof runs.$inferSelect) {
+    if (!run.migrationId) return { migrationId: null, source: null, target: null };
+    const [m] = await this.deps.db
+      .select()
+      .from(migrations)
+      .where(eq(migrations.id, run.migrationId));
+    if (!m) return { migrationId: run.migrationId, source: null, target: null };
+    const load = async (id: string | null) =>
+      id
+        ? ((await this.deps.db.select().from(servers).where(eq(servers.id, id)))[0] ?? null)
+        : null;
+    return {
+      migrationId: m.id,
+      source: await load(m.sourceServerId),
+      target: await load(m.targetServerId),
     };
   }
 

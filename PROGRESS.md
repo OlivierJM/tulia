@@ -30,10 +30,10 @@ Current phase: 4 · Last verified: 2026-11-12T18:05Z · `pnpm verify`: passing
 - [x] 3.5 UI: Policies, compliance badges, New migration wizard, plan review, Approvals inbox
 
 ## Phase 4 — Backup and transfer  ⏳
-- [ ] 4.1 BACKUP_DATABASE, BACKUP_FILES, manifests   ← next
-- [ ] 4.2 VERIFY_BACKUP with scratch restore
-- [ ] 4.3 TRANSFER_ARTIFACT (resumable), TRANSFER_SECRET (in-memory)
-- [ ] 4.4 UI: Run view, backups list
+- [x] 4.1 BACKUP_DATABASE, BACKUP_FILES, manifests
+- [x] 4.2 VERIFY_BACKUP with scratch restore
+- [x] 4.3 TRANSFER_ARTIFACT (resumable), TRANSFER_SECRET (in-memory)
+- [ ] 4.4 UI: Run view, backups list   ← next
 
 ## Phase 5 — Target provisioning
 - [ ] 5.1 Provisioning operations
