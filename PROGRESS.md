@@ -56,8 +56,9 @@ Current phase: 7 · Last verified: 2026-11-12T22:40Z · `pnpm verify`: passing
 - [x] 8.3 UI: Cutover stage (pre-flight, typed confirmation, persistent Roll back, sign-off)
 
 ## Phase 9 — Fleet operations and polish
-- [ ] 9.1 Overview dashboard, notifications, CSV exports   ← next
-- [ ] 9.2 Optional IPsec module
+- [x] 9.1 Overview dashboard, notifications bell, CSV export of findings (audit CSV since Phase 1)
+
+- [ ] 9.2 Optional IPsec module   ← next
 - [ ] 9.3 Optional AI advisor (feature flag)
 - [ ] 9.4 README, runbooks, CHANGELOG v1.0.0
 

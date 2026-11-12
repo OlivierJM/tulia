@@ -4,6 +4,7 @@ import { expectAccessible, login } from './helpers';
 const pages = [
   { path: '/', heading: 'Overview' },
   { path: '/fleet', heading: 'Fleet' },
+  { path: '/findings', heading: 'Findings' },
   { path: '/audit', heading: 'Audit log' },
   { path: '/settings', heading: 'Settings' },
   { path: '/settings?tab=members', heading: 'Settings' },
@@ -45,4 +46,33 @@ test('command palette opens with the keyboard', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
   await page.keyboard.press('ControlOrMeta+k');
   await expect(page.getByPlaceholder('Search pages, servers and actions…')).toBeVisible();
+});
+
+test('overview tiles lead to filtered lists, and findings export as CSV', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'High', exact: true }).click();
+  await expect(page).toHaveURL(/\/findings\?severity=high/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Findings' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'High', pressed: true })).toBeVisible();
+  const csv = page.getByRole('link', { name: 'Export CSV' });
+  await expect(csv).toHaveAttribute('href', /findings\.csv\?status=open&severity=high/);
+  const res = await page.request.get((await csv.getAttribute('href'))!);
+  expect(res.headers()['content-type']).toContain('text/csv');
+  expect((await res.text()).split('\n')[0]).toContain('"severity"');
+
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Below the PHP floor or end of life' }).click();
+  await expect(page).toHaveURL(/policy=non_compliant/);
+  await expect(page.getByRole('button', { name: /PHP policy: non compliant/ })).toBeVisible();
+  await expectAccessible(page);
+});
+
+test('the bell lists pending approvals and notifications', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /^Notifications:/ }).click();
+  const menu = page.getByRole('menu');
+  await expect(menu.getByRole('menuitem', { name: /Pending approvals/ })).toBeVisible();
+  await expectAccessible(page);
+  await menu.getByRole('menuitem', { name: /Pending approvals/ }).click();
+  await expect(page).toHaveURL(/\/approvals/);
 });

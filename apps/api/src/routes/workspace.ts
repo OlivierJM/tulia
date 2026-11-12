@@ -7,6 +7,7 @@ import { actorOf, requirePermission } from '../auth/plugin';
 import type { AppContext } from '../context';
 import { audit } from '../services/audit';
 import { serializeFinding } from '../services/serialize';
+import { csvEscape } from './audit';
 
 const workspaceSchema = z.object({
   id: z.uuid(),
@@ -98,43 +99,93 @@ export const workspaceRoutes = (ctx: AppContext) =>
       },
     );
 
+    const findingFilters = z.object({
+      serverId: z.uuid().optional(),
+      migrationId: z.uuid().optional(),
+      severity: z.enum(severities).optional(),
+      status: z.string().optional(),
+      source: z.string().optional(),
+    });
+    const order = ['critical', 'high', 'medium', 'low', 'info'];
+    const listFindings = async (workspaceId: string, q: z.infer<typeof findingFilters>) => {
+      const where: SQL[] = [eq(findings.workspaceId, workspaceId)];
+      if (q.serverId) where.push(eq(findings.serverId, q.serverId));
+      if (q.migrationId) where.push(eq(findings.migrationId, q.migrationId));
+      if (q.severity) where.push(eq(findings.severity, q.severity));
+      if (q.status) where.push(eq(findings.status, q.status));
+      if (q.source) where.push(eq(findings.source, q.source));
+      const rows = await ctx.db
+        .select({ f: findings, serverName: servers.name })
+        .from(findings)
+        .leftJoin(servers, eq(servers.id, findings.serverId))
+        .where(and(...where))
+        .orderBy(desc(findings.createdAt))
+        .limit(10_000);
+      return rows
+        .map((r) => serializeFinding(r.f, r.serverName))
+        .sort((a, b) => order.indexOf(a.severity) - order.indexOf(b.severity));
+    };
+
     app.get(
       '/findings',
       {
         schema: {
           tags: ['findings'],
-          querystring: z.object({
-            serverId: z.uuid().optional(),
-            migrationId: z.uuid().optional(),
-            severity: z.enum(severities).optional(),
-            status: z.string().optional(),
-            source: z.string().optional(),
-          }),
+          querystring: findingFilters,
           response: { 200: z.object({ items: z.array(findingSchema) }) },
         },
       },
       async (req) => {
         const auth = requirePermission(req, 'read');
-        const q = req.query;
-        const where: SQL[] = [eq(findings.workspaceId, auth.workspaceId)];
-        if (q.serverId) where.push(eq(findings.serverId, q.serverId));
-        if (q.migrationId) where.push(eq(findings.migrationId, q.migrationId));
-        if (q.severity) where.push(eq(findings.severity, q.severity));
-        if (q.status) where.push(eq(findings.status, q.status));
-        if (q.source) where.push(eq(findings.source, q.source));
-        const rows = await ctx.db
-          .select({ f: findings, serverName: servers.name })
-          .from(findings)
-          .leftJoin(servers, eq(servers.id, findings.serverId))
-          .where(and(...where))
-          .orderBy(desc(findings.createdAt))
-          .limit(1000);
-        const order = ['critical', 'high', 'medium', 'low', 'info'];
-        return {
-          items: rows
-            .map((r) => serializeFinding(r.f, r.serverName))
-            .sort((a, b) => order.indexOf(a.severity) - order.indexOf(b.severity)),
-        };
+        return { items: (await listFindings(auth.workspaceId, req.query)).slice(0, 1000) };
+      },
+    );
+
+    app.get(
+      '/findings.csv',
+      { schema: { tags: ['findings'], querystring: findingFilters } },
+      async (req, reply) => {
+        const auth = requirePermission(req, 'read');
+        const items = await listFindings(auth.workspaceId, req.query);
+        const header = [
+          'severity',
+          'status',
+          'blocking',
+          'server',
+          'rule',
+          'title',
+          'message',
+          'source',
+          'created_at',
+        ];
+        const lines = [header.map(csvEscape).join(',')];
+        for (const f of items) {
+          lines.push(
+            [
+              f.severity,
+              f.status,
+              f.blocking,
+              f.serverName,
+              f.rule,
+              f.title,
+              f.message,
+              f.source,
+              f.createdAt,
+            ]
+              .map(csvEscape)
+              .join(','),
+          );
+        }
+        await audit(ctx.db, auth.workspaceId, actorOf(req), 'findings.exported', null, {
+          rows: items.length,
+        });
+        return reply
+          .header('content-type', 'text/csv; charset=utf-8')
+          .header(
+            'content-disposition',
+            `attachment; filename="keelson-findings-${new Date().toISOString().slice(0, 10)}.csv"`,
+          )
+          .send(`${lines.join('\n')}\n`);
       },
     );
   }) satisfies FastifyPluginAsyncZod;

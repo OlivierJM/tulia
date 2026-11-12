@@ -46,7 +46,9 @@ export default function FleetPage() {
   const [q, setQ] = useState(search.q ?? '');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const servers = useServers({ q: search.q, status: search.status });
-  const items = servers.data?.items ?? [];
+  const items = (servers.data?.items ?? []).filter(
+    (s) => !search.policy || s.policyStatus === search.policy,
+  );
 
   const setSearch = (patch: Partial<typeof search>) =>
     navigate({ search: (s) => ({ ...s, ...patch }) });
@@ -108,6 +110,13 @@ export default function FleetPage() {
               </Button>
             ))}
           </fieldset>
+          {search.policy ? (
+            <Button size="sm" variant="secondary" onClick={() => setSearch({ policy: undefined })}>
+              PHP policy: {search.policy.replace('_', ' ')}
+              <span aria-hidden="true">×</span>
+              <span className="sr-only">(clear this filter)</span>
+            </Button>
+          ) : null}
           <div className="ml-auto flex items-center gap-2">
             {canWrite ? (
               <BulkDiscoverButton serverIds={[...selected]} onDone={() => setSelected(new Set())} />
@@ -133,19 +142,19 @@ export default function FleetPage() {
       ) : items.length === 0 ? (
         <EmptyState
           icon={ServerIcon}
-          title={search.q || search.status ? 'No servers match' : 'No servers yet'}
+          title={search.q || search.status || search.policy ? 'No servers match' : 'No servers yet'}
           description={
-            search.q || search.status
+            search.q || search.status || search.policy
               ? 'Try a different search or clear the filters.'
               : 'Add a server to discover its real state, find drift and check PHP against the security policy.'
           }
           action={
-            search.q || search.status ? (
+            search.q || search.status || search.policy ? (
               <Button
                 variant="secondary"
                 onClick={() => {
                   setQ('');
-                  setSearch({ q: undefined, status: undefined });
+                  setSearch({ q: undefined, status: undefined, policy: undefined });
                 }}
               >
                 Clear filters

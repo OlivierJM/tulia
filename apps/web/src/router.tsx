@@ -69,9 +69,12 @@ const child = <P extends string>(path: P, load: Parameters<typeof lazyRouteCompo
 const fleetRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/fleet',
-  validateSearch: (s: Record<string, unknown>): { q?: string; status?: string; add?: true } => ({
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): { q?: string; status?: string; policy?: string; add?: true } => ({
     q: typeof s.q === 'string' ? s.q : undefined,
     status: typeof s.status === 'string' ? s.status : undefined,
+    policy: typeof s.policy === 'string' ? s.policy : undefined,
     add: s.add === true || s.add === 'true' ? true : undefined,
   }),
   component: lazyRouteComponent(() => import('./pages/fleet')),
@@ -84,6 +87,15 @@ const serverRoute = createRoute({
     tab: typeof s.tab === 'string' ? s.tab : undefined,
   }),
   component: lazyRouteComponent(() => import('./pages/server-detail')),
+});
+
+const findingsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/findings',
+  validateSearch: (s: Record<string, unknown>): { severity?: string } => ({
+    severity: typeof s.severity === 'string' ? s.severity : undefined,
+  }),
+  component: lazyRouteComponent(() => import('./pages/findings')),
 });
 
 const settingsRoute = createRoute({
@@ -102,6 +114,7 @@ const routeTree = rootRoute.addChildren([
     child('/', () => import('./pages/overview')),
     fleetRoute,
     serverRoute,
+    findingsRoute,
     child('/migrations', () => import('./pages/migrations')),
     child('/migrations/new', () => import('./pages/migration-new')),
     child('/migrations/$migrationId', () => import('./pages/migration')),

@@ -13,7 +13,6 @@ import {
 } from '@keelson/ui';
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
 import {
-  Bell,
   ChevronsLeft,
   ChevronsRight,
   ChevronsUpDown,
@@ -28,6 +27,7 @@ import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { useShellData } from '../lib/shell-data';
 import { type ThemeChoice, useTheme } from '../lib/theme';
 import { type NavItem, primaryNav, secondaryNav } from './nav';
+import { NotificationsMenu } from './notifications-menu';
 
 function useIsMac() {
   return useMemo(
@@ -239,21 +239,7 @@ export function AppShell() {
           </button>
 
           <div className="flex items-center gap-1 md:ml-auto">
-            <Button variant="ghost" size="icon" asChild>
-              <Link
-                to="/approvals"
-                aria-label={`Notifications: ${shell.pendingApprovals} pending approvals`}
-              >
-                <span className="relative">
-                  <Bell aria-hidden="true" />
-                  {shell.pendingApprovals > 0 ? (
-                    <span className="absolute -right-1.5 -top-1.5 flex size-4 items-center justify-center rounded-full bg-accent text-[10px] font-semibold text-accent-foreground">
-                      {shell.pendingApprovals}
-                    </span>
-                  ) : null}
-                </span>
-              </Link>
-            </Button>
+            <NotificationsMenu pendingApprovals={shell.pendingApprovals} />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" aria-label="User menu">

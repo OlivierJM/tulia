@@ -24,6 +24,7 @@ import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import {
   Activity,
   ChevronLeft,
+  Download,
   FileSearch,
   KeyRound,
   ListChecks,
@@ -267,35 +268,61 @@ export default function ServerDetailPage() {
 
 const severityFilters: (Severity | undefined)[] = [undefined, 'critical', 'high', 'medium', 'low'];
 
-export function FindingsList({ serverId }: { serverId?: string }) {
-  const [severity, setSeverity] = useState<Severity | undefined>();
+export function FindingsList({
+  serverId,
+  initialSeverity,
+  onSeverityChange,
+}: {
+  serverId?: string;
+  initialSeverity?: Severity;
+  onSeverityChange?: (s: Severity | undefined) => void;
+}) {
+  const [severity, setSeverityState] = useState<Severity | undefined>(initialSeverity);
+  const setSeverity = (s: Severity | undefined) => {
+    setSeverityState(s);
+    onSeverityChange?.(s);
+  };
   const findings = useFindings({ serverId, status: 'open', severity });
+  const csv = new URLSearchParams(
+    Object.entries({ serverId, status: 'open', severity }).filter(([, v]) => v) as [
+      string,
+      string,
+    ][],
+  ).toString();
   return (
     <div className="flex flex-col gap-3">
-      <fieldset className="flex flex-wrap gap-1">
-        <legend className="sr-only">Filter by severity</legend>
-        {severityFilters.map((sv) => (
-          <Button
-            key={sv ?? 'all'}
-            size="sm"
-            variant={severity === sv ? 'secondary' : 'ghost'}
-            aria-pressed={severity === sv}
-            onClick={() => setSeverity(sv)}
-          >
-            {sv ? sv.charAt(0).toUpperCase() + sv.slice(1) : 'All'}
-          </Button>
-        ))}
-      </fieldset>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <fieldset className="flex flex-wrap gap-1">
+          <legend className="sr-only">Filter by severity</legend>
+          {severityFilters.map((sv) => (
+            <Button
+              key={sv ?? 'all'}
+              size="sm"
+              variant={severity === sv ? 'secondary' : 'ghost'}
+              aria-pressed={severity === sv}
+              onClick={() => setSeverity(sv)}
+            >
+              {sv ? sv.charAt(0).toUpperCase() + sv.slice(1) : 'All'}
+            </Button>
+          ))}
+        </fieldset>
+        <Button size="sm" variant="secondary" asChild>
+          <a href={`/api/v1/findings.csv?${csv}`} download>
+            <Download aria-hidden="true" />
+            Export CSV
+          </a>
+        </Button>
+      </div>
       {findings.isLoading ? (
         <Skeleton className="h-32" />
       ) : (
-        <FindingItems items={findings.data?.items ?? []} />
+        <FindingItems items={findings.data?.items ?? []} showServer={!serverId} />
       )}
     </div>
   );
 }
 
-function FindingItems({ items }: { items: Finding[] }) {
+function FindingItems({ items, showServer }: { items: Finding[]; showServer?: boolean }) {
   if (items.length === 0) {
     return (
       <EmptyState
@@ -317,6 +344,7 @@ function FindingItems({ items }: { items: Finding[] }) {
           <p className="text-sm text-muted-foreground">{f.message}</p>
           <Evidence evidence={f.evidence} />
           <p className="text-xs text-muted-foreground">
+            {showServer && f.serverName ? `${f.serverName} · ` : ''}
             {f.source} · <span className="font-mono">{f.rule}</span>
           </p>
         </li>

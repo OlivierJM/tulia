@@ -8,6 +8,7 @@ import { kitRoutes } from './kit';
 import { memberRoutes } from './members';
 import { migrationRoutes } from './migrations';
 import { operationRoutes } from './operations';
+import { overviewRoutes } from './overview';
 import { policyRoutes } from './policies';
 import { profileRoutes } from './profiles';
 import { runRoutes } from './runs';
@@ -45,4 +46,5 @@ export async function registerApiRoutes(
   await api.register(migrationRoutes(ctx));
   await api.register(policyRoutes(ctx));
   await api.register(kitRoutes(ctx));
+  await api.register(overviewRoutes(ctx));
 }
