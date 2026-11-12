@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { api } from './api';
+import { useApprovals } from './migrations';
 import { keys, useServers, useSession } from './queries';
 
 export interface ShellData {
@@ -21,6 +22,7 @@ export interface ShellData {
 export function useShellData(): ShellData {
   const session = useSession().data;
   const servers = useServers().data?.items ?? [];
+  const pending = useApprovals('pending').data?.items.length ?? 0;
   const qc = useQueryClient();
   const navigate = useNavigate();
   return {
@@ -31,7 +33,7 @@ export function useShellData(): ShellData {
     userName: session?.user.name ?? '',
     userEmail: session?.user.email ?? '',
     role: session?.role ?? 'auditor',
-    pendingApprovals: 0,
+    pendingApprovals: pending,
     servers,
     signOut: async () => {
       await api('/auth/logout', { method: 'POST' }).catch(() => {});

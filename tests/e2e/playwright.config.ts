@@ -14,6 +14,8 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${port}`,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    // Animations finish instantly, so axe never measures contrast mid-fade.
+    contextOptions: { reducedMotion: 'reduce' },
   },
   projects: [
     {

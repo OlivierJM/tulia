@@ -7,6 +7,7 @@ import { discoveryRoutes } from './discovery';
 import { memberRoutes } from './members';
 import { migrationRoutes } from './migrations';
 import { operationRoutes } from './operations';
+import { policyRoutes } from './policies';
 import { profileRoutes } from './profiles';
 import { runRoutes } from './runs';
 import { secretRoutes } from './secrets';
@@ -41,4 +42,5 @@ export async function registerApiRoutes(
   await api.register(operationRoutes(ctx));
   await api.register(profileRoutes(ctx));
   await api.register(migrationRoutes(ctx));
+  await api.register(policyRoutes(ctx));
 }

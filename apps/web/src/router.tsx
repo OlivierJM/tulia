@@ -10,7 +10,6 @@ import {
 import { setCsrfToken } from './lib/api';
 import { sessionQuery, setupStatusQuery } from './lib/queries';
 import { NotFound } from './pages/not-found';
-import { Placeholder } from './pages/placeholder';
 import { AppShell } from './shell/app-shell';
 
 export interface RouterContext {
@@ -67,13 +66,6 @@ const appRoute = createRoute({
 const child = <P extends string>(path: P, load: Parameters<typeof lazyRouteComponent>[0]) =>
   createRoute({ getParentRoute: () => appRoute, path, component: lazyRouteComponent(load) });
 
-const placeholder = <P extends string>(path: P, title: string, description: string) =>
-  createRoute({
-    getParentRoute: () => appRoute,
-    path,
-    component: () => <Placeholder title={title} description={description} />,
-  });
-
 const fleetRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/fleet',
@@ -110,12 +102,14 @@ const routeTree = rootRoute.addChildren([
     child('/', () => import('./pages/overview')),
     fleetRoute,
     serverRoute,
-    placeholder('/migrations', 'Migrations', 'Move apps between servers.'),
-    placeholder('/approvals', 'Approvals', 'Decisions waiting for you.'),
+    child('/migrations', () => import('./pages/migrations')),
+    child('/migrations/new', () => import('./pages/migration-new')),
+    child('/migrations/$migrationId', () => import('./pages/migration')),
+    child('/approvals', () => import('./pages/approvals')),
     child('/runs', () => import('./pages/runs')),
     child('/runs/$runId', () => import('./pages/run')),
     child('/operations', () => import('./pages/operations')),
-    placeholder('/policies', 'Policies', 'PHP security and drift rules.'),
+    child('/policies', () => import('./pages/policies')),
     child('/audit', () => import('./pages/audit')),
     settingsRoute,
   ]),

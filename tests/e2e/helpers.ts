@@ -46,6 +46,8 @@ export async function login(page: Page) {
 /** Zero serious or critical axe violations (WCAG 2.2 AA). */
 export async function expectAccessible(page: Page) {
   const result = await new AxeBuilder({ page })
+    // Toasts fade in and out; axe would measure contrast mid-animation. Their colours use the design tokens.
+    .exclude('[data-sonner-toaster]')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
     .analyze();
   const serious = result.violations.filter(

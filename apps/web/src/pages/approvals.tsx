@@ -1,0 +1,256 @@
+import { stageLabels } from '@keelson/shared';
+import {
+  Button,
+  Card,
+  CardContent,
+  cn,
+  EmptyState,
+  Field,
+  Input,
+  PageHeader,
+  RelativeTime,
+  Skeleton,
+  Textarea,
+} from '@keelson/ui';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { ClipboardCheck, ShieldAlert } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { FormError } from '../components/common';
+import { TierBadge } from '../components/plan';
+import { api, errorMessage } from '../lib/api';
+import { type InboxApproval, useApprovals } from '../lib/migrations';
+import { usePermission } from '../lib/shell-data';
+
+export default function ApprovalsPage() {
+  const approvals = useApprovals('pending');
+  const [selected, setSelected] = useState<string | null>(null);
+  const items = approvals.data?.items ?? [];
+  const current = items.find((a) => a.id === selected) ?? items[0];
+  return (
+    <>
+      <PageHeader
+        title="Approvals"
+        description="Decisions waiting for you. Each one shows what will change, where, whether it can be undone and who decides."
+      />
+      {approvals.isLoading ? (
+        <Skeleton className="h-64" />
+      ) : items.length === 0 ? (
+        <EmptyState
+          icon={ClipboardCheck}
+          title="Nothing to approve"
+          description="When someone requests approval for a migration plan or a destructive step, it appears here and approvers are notified."
+        />
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+          <ul className="flex flex-col gap-2" aria-label="Pending approvals">
+            {items.map((a) => (
+              <li key={a.id}>
+                <button
+                  type="button"
+                  onClick={() => setSelected(a.id)}
+                  aria-current={current?.id === a.id ? 'true' : undefined}
+                  className={cn(
+                    'flex w-full flex-col gap-1 rounded-md border border-border bg-surface-raised p-3 text-left text-sm hover:border-border-strong',
+                    current?.id === a.id && 'border-accent',
+                  )}
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="font-medium">
+                      {a.step?.title ?? `Plan version ${a.planVersion}`}
+                    </span>
+                    <TierBadge tier={a.tier} />
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {a.migrationName}
+                    {a.serverName ? ` · ${a.serverName}` : ''}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {current ? <ReviewPanel key={current.id} approval={current} /> : null}
+        </div>
+      )}
+    </>
+  );
+}
+
+function ReviewPanel({ approval: a }: { approval: InboxApproval }) {
+  const qc = useQueryClient();
+  const canDecide = usePermission('approvals.decide');
+  const [comment, setComment] = useState('');
+  const [confirmName, setConfirmName] = useState('');
+  const typed = a.tier === 'destructive' || a.tier === 'cutover';
+  const diff = useQuery({
+    queryKey: ['plan-diff', a.planId],
+    queryFn: () =>
+      api<{
+        againstVersion: number | null;
+        added: { key: string; title: string }[];
+        removed: { key: string; title: string }[];
+        changed: { after: { key: string; title: string } }[];
+      }>(`/plans/${a.planId}/diff`),
+  });
+  const decide = useMutation({
+    mutationFn: (decision: 'approved' | 'rejected') =>
+      api(`/approvals/${a.id}/decide`, {
+        body: { decision, comment: comment || undefined, confirmName: confirmName || undefined },
+      }),
+    onSuccess: (_r, decision) => {
+      toast.success(decision === 'approved' ? 'Approved' : 'Rejected');
+      qc.invalidateQueries({ queryKey: ['approvals'] });
+      qc.invalidateQueries({ queryKey: ['migration', a.migrationId] });
+    },
+  });
+  const blocked = a.blockingFindings.length > 0;
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-5 p-5">
+        <div className="flex flex-col gap-1">
+          <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
+            {a.step?.title ?? `Approve plan version ${a.planVersion}`}
+            <TierBadge tier={a.tier} />
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            <Link
+              to="/migrations/$migrationId"
+              params={{ migrationId: a.migrationId }}
+              className="underline"
+            >
+              {a.migrationName}
+            </Link>{' '}
+            · expires <RelativeTime value={a.expiresAt} />
+          </p>
+        </div>
+        <dl className="grid gap-3 text-sm sm:grid-cols-2">
+          <div>
+            <dt className="text-xs text-muted-foreground">What will change</dt>
+            <dd>
+              {a.step
+                ? a.step.why
+                : `${a.planSummary?.additiveSteps.length ?? 0} additive steps on the target, out of ${a.planSummary?.totalSteps ?? 0}. Read-only steps need no approval; destructive and cutover steps are approved one by one.`}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">On which server</dt>
+            <dd>
+              {a.serverName ?? (a.step?.server === 'none' ? 'AWS or GitHub' : 'The target server')}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">Can it be undone?</dt>
+            <dd>{a.undo}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">Backup</dt>
+            <dd>
+              {a.tier === 'destructive'
+                ? 'A verified backup is taken earlier in the same plan; the step does not run without it.'
+                : 'The source is not changed by additive steps.'}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">Who must approve</dt>
+            <dd>An approver, admin or owner other than the requester.</dd>
+          </div>
+        </dl>
+        {a.planSummary ? (
+          <details className="text-sm">
+            <summary className="cursor-pointer text-accent">Show the additive steps</summary>
+            <ul className="mt-2 flex flex-col gap-1">
+              {a.planSummary.additiveSteps.map((s) => (
+                <li key={s.key}>
+                  <span className="text-muted-foreground">{stageLabels[s.stage]}:</span> {s.title}
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
+        <div className="text-sm">
+          <h3 className="mb-1 text-xs text-muted-foreground">
+            Changes since the last approved version
+          </h3>
+          {diff.data?.againstVersion === null || diff.data === undefined ? (
+            <p>This is the first version of the plan.</p>
+          ) : diff.data.added.length + diff.data.removed.length + diff.data.changed.length === 0 ? (
+            <p>No step changes since version {diff.data.againstVersion}.</p>
+          ) : (
+            <ul className="flex flex-col gap-1">
+              {diff.data.added.map((s) => (
+                <li key={`a-${s.key}`}>Added: {s.title}</li>
+              ))}
+              {diff.data.removed.map((s) => (
+                <li key={`r-${s.key}`}>Removed: {s.title}</li>
+              ))}
+              {diff.data.changed.map((s) => (
+                <li key={`c-${s.after.key}`}>Changed: {s.after.title}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+        {blocked ? (
+          <p
+            role="alert"
+            className="flex items-start gap-2 rounded-md bg-blocked-soft p-3 text-sm text-blocked"
+          >
+            <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            Blocked by: {a.blockingFindings.map((f) => f.title).join('; ')}. Resolve these before
+            approving.
+          </p>
+        ) : null}
+        {canDecide ? (
+          <div className="flex flex-col gap-3">
+            {typed ? (
+              <Field label={`Type the server name to approve (${a.serverName ?? a.migrationName})`}>
+                {(p) => (
+                  <Input
+                    {...p}
+                    autoComplete="off"
+                    value={confirmName}
+                    onChange={(e) => setConfirmName(e.target.value)}
+                  />
+                )}
+              </Field>
+            ) : null}
+            <Field label="Comment" hint="Required when rejecting.">
+              {(p) => (
+                <Textarea
+                  {...p}
+                  className="min-h-16 font-sans text-sm"
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                />
+              )}
+            </Field>
+            <FormError message={decide.error ? errorMessage(decide.error) : null} />
+            <div className="flex flex-wrap gap-2">
+              <Button
+                onClick={() => decide.mutate('approved')}
+                disabled={
+                  decide.isPending ||
+                  blocked ||
+                  (typed && confirmName.trim() !== (a.serverName ?? a.migrationName))
+                }
+              >
+                Approve
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => decide.mutate('rejected')}
+                disabled={decide.isPending || !comment.trim()}
+              >
+                Reject
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Your role can view approvals but not decide them.
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

@@ -1,0 +1,60 @@
+import { expect, test } from '@playwright/test';
+import { expectAccessible, login } from './helpers';
+
+test.beforeEach(async ({ page }) => {
+  await login(page);
+});
+
+test('policies page shows the PHP floors and compliance', async ({ page }) => {
+  await page.goto('/policies');
+  await expect(page.getByRole('cell', { name: '8.3.36' }).first()).toBeVisible();
+  await expect(page.getByText(/CVE-2026-109618/)).toBeVisible();
+  await expectAccessible(page);
+});
+
+test('new migration wizard → plan review → request approval → approve', async ({ page }) => {
+  await page.goto('/migrations');
+  await expectAccessible(page);
+  await page.getByRole('link', { name: 'New migration' }).first().click();
+
+  await page.getByRole('button', { name: /sekela-staging-bitnami/ }).click();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Next' }).click();
+
+  await page.getByLabel('New server name').fill('sekela-staging-e2e');
+  await page.getByLabel('Server profile').selectOption({ label: 'sekela-staging (v1, PHP 8.3)' });
+  await expect(page.getByText(/Estimated cost/)).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Next' }).click();
+
+  await expect(page.getByRole('heading', { name: /Laravel release pipeline/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Generate plan' }).click();
+
+  await expect(page.getByText('Target PHP 8.3')).toBeVisible();
+  await expect(page.getByText(/lcobucci\/jwt requires/).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Prepare target' })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Next' }).click();
+
+  await page.getByRole('button', { name: 'Request approvals' }).click();
+  await expect(page).toHaveURL(/\/migrations\/[0-9a-f-]+$/);
+  await expect(page.getByRole('list', { name: 'Migration stages' })).toBeVisible();
+  await expectAccessible(page);
+
+  await page.goto('/approvals');
+  await expect(page.getByRole('heading', { name: /Approve plan version 1/ })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Approve', exact: true }).click();
+  await expect(page.getByText('Approved').first()).toBeVisible();
+});
+
+test('approvals inbox works on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/approvals');
+  await expect(page.getByRole('heading', { level: 1, name: 'Approvals' })).toBeVisible();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth + 1,
+  );
+  expect(overflow).toBe(false);
+  await expectAccessible(page);
+});

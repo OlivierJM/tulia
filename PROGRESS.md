@@ -1,5 +1,5 @@
 # Keelson build progress
-Current phase: 3 · Last verified: 2026-11-12T16:20Z · `pnpm verify`: passing
+Current phase: 4 · Last verified: 2026-11-12T18:05Z · `pnpm verify`: passing
 
 ## Phase 0 — Foundation and tooling  ✅ (tag phase-0)
 - [x] 0.1 Repository bootstrap
@@ -22,15 +22,15 @@ Current phase: 3 · Last verified: 2026-11-12T16:20Z · `pnpm verify`: passing
 - [x] 2.4 Bitnami source fixture container
 - [x] 2.5 UI: Add server, Discovery tabs, Findings, Operations catalog
 
-## Phase 3 — Compatibility, PHP policy and plans  ⏳
+## Phase 3 — Compatibility, PHP policy and plans  ✅ (tag phase-3)
 - [x] 3.1 Composer constraint parser
 - [x] 3.2 PHP policy engine and daily fleet check
 - [x] 3.3 Server profiles with Sekela staging seed
 - [x] 3.4 Plan generator, plan versions, approvals service
-- [ ] 3.5 UI: Policies, compliance badges, New migration wizard, plan review, Approvals inbox   ← next
+- [x] 3.5 UI: Policies, compliance badges, New migration wizard, plan review, Approvals inbox
 
-## Phase 4 — Backup and transfer
-- [ ] 4.1 BACKUP_DATABASE, BACKUP_FILES, manifests
+## Phase 4 — Backup and transfer  ⏳
+- [ ] 4.1 BACKUP_DATABASE, BACKUP_FILES, manifests   ← next
 - [ ] 4.2 VERIFY_BACKUP with scratch restore
 - [ ] 4.3 TRANSFER_ARTIFACT (resumable), TRANSFER_SECRET (in-memory)
 - [ ] 4.4 UI: Run view, backups list

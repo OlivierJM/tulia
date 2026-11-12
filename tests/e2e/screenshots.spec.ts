@@ -15,6 +15,9 @@ const pages: { name: string; path: string }[] = [
   { name: 'audit', path: '/audit' },
   { name: 'operations', path: '/operations' },
   { name: 'runs', path: '/runs' },
+  { name: 'policies', path: '/policies' },
+  { name: 'migrations', path: '/migrations' },
+  { name: 'approvals', path: '/approvals' },
 ];
 
 test.describe('screenshots', () => {

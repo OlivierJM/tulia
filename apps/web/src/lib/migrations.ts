@@ -1,0 +1,118 @@
+import type { Finding, PlanStep, Stage, Tier } from '@keelson/shared';
+import { useQuery } from '@tanstack/react-query';
+import { api } from './api';
+import type { RunSummary } from './runs';
+
+export interface MigrationSummary {
+  id: string;
+  name: string;
+  stage: Stage | 'done';
+  status: string;
+  progress: { index: number; total: number };
+  sourceName: string | null;
+  targetName: string | null;
+  pendingApprovals: number;
+  createdAt: string;
+}
+
+export interface Approval {
+  id: string;
+  planId: string;
+  planVersion: number;
+  stepKey: string | null;
+  operationId: string | null;
+  serverId: string | null;
+  tier: Tier;
+  decision: 'pending' | 'approved' | 'rejected';
+  comment: string | null;
+  requestedBy: string | null;
+  decidedBy: string | null;
+  decidedByName?: string | null;
+  decidedAt: string | null;
+  expiresAt: string;
+  expired: boolean;
+  invalidated: boolean;
+  invalidatedReason: string | null;
+  consumed: boolean;
+}
+
+export interface InboxApproval extends Approval {
+  migrationId: string;
+  migrationName: string;
+  serverName: string | null;
+  step: PlanStep | null;
+  planSummary: {
+    additiveSteps: Pick<PlanStep, 'key' | 'title' | 'stage' | 'server' | 'why'>[];
+    totalSteps: number;
+  } | null;
+  undo: string;
+  blockingFindings: { id: string; title: string }[];
+}
+
+export interface MigrationDetail {
+  id: string;
+  name: string;
+  stage: Stage | 'done';
+  status: string;
+  kit: string;
+  draft: Record<string, unknown>;
+  source: {
+    id: string;
+    name: string;
+    host: string;
+    phpVersion: string | null;
+    status: string;
+  } | null;
+  target: {
+    id: string;
+    name: string;
+    host: string;
+    phpVersion: string | null;
+    status: string;
+  } | null;
+  targetName: string | null;
+  profile: { id: string; name: string; version: number; spec: Record<string, unknown> } | null;
+  plan: {
+    id: string;
+    version: number;
+    status: string;
+    steps: PlanStep[];
+    reasons: { targetPhp?: string | null; phpReasons?: string[]; facts?: string[] };
+    createdAt: string;
+    approvalsNeeded: { planWide: boolean; individual: number };
+  } | null;
+  approvals: Approval[];
+  blockingFindings: Finding[];
+  findings: Finding[];
+  runs: RunSummary[];
+  rehearsals: {
+    id: string;
+    planVersion: number;
+    status: string;
+    checks: { name: string; passed: boolean; detail?: string }[];
+    githubRunUrl: string | null;
+    createdAt: string;
+  }[];
+}
+
+export function useMigrations() {
+  return useQuery({
+    queryKey: ['migrations'],
+    queryFn: () => api<{ items: MigrationSummary[] }>('/migrations'),
+  });
+}
+
+export function useMigration(id: string) {
+  return useQuery({
+    queryKey: ['migration', id],
+    queryFn: () => api<MigrationDetail>(`/migrations/${id}`),
+  });
+}
+
+export function useApprovals(status: 'pending' | 'decided' | 'all' = 'pending') {
+  return useQuery({
+    queryKey: ['approvals', status],
+    queryFn: () => api<{ items: InboxApproval[] }>(`/approvals?status=${status}`),
+    refetchInterval: 30_000,
+  });
+}

@@ -22,7 +22,16 @@ createRoot(root).render(
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <RouterProvider router={router} />
-        <Toaster position="bottom-right" closeButton />
+        <Toaster
+          position="bottom-right"
+          closeButton
+          toastOptions={{
+            classNames: {
+              toast: '!bg-surface-raised !text-foreground !border-border !shadow-panel',
+              description: '!text-muted-foreground',
+            },
+          }}
+        />
       </TooltipProvider>
     </QueryClientProvider>
   </StrictMode>,
