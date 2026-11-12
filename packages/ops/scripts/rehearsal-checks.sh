@@ -12,7 +12,12 @@ current=$(basename "$(readlink -f "$base/current")")
 [[ "$newest" -gt "${release_before:-0}" ]] && ok "The rehearsal activated a new release ($release_before → $newest)" new_release || bad "No new release was activated (still $newest)" new_release
 v=$(echo "$php" | sed -E 's/^php//')
 reloads_after=$(grep -c 'Reloading in progress' "/var/log/php$v-fpm.log" 2>/dev/null || true)
-[[ "${reloads_after:-0}" -gt "${reloads_before:-0}" ]] && ok "PHP-FPM was reloaded (OPCache flushed)" fpm_reloaded || bad "PHP-FPM was not reloaded; OPCache may serve the previous release" fpm_reloaded
+if [[ "${reloads_after:-0}" -gt "${reloads_before:-0}" ]]; then
+    ok "PHP-FPM was reloaded (OPCache flushed)" fpm_reloaded
+else
+    bad "PHP-FPM was not reloaded; OPCache may serve the previous release (reloads in log: ${reloads_before:-0} → ${reloads_after:-0})" fpm_reloaded
+    tail -n 5 "/var/log/php$v-fpm.log" 2>/dev/null | sed 's/^/  fpm log: /'
+fi
 count=$(ls "$base/releases" | grep -cE '^[0-9]+$')
 [[ "$count" -le "$keep" ]] && ok "$count releases kept (limit $keep)" release_count || bad "$count releases kept, limit is $keep" release_count
 grp=$(stat -c %G "$base/storage"); mode=$(stat -c %a "$base/storage")

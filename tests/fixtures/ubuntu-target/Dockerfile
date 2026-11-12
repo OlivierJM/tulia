@@ -11,6 +11,7 @@ RUN apt-get update \
  && sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication no/' /etc/ssh/sshd_config \
  && ssh-keygen -A
 COPY ubuntu-target/entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod 755 /usr/local/bin/entrypoint.sh
+COPY ubuntu-target/systemctl-shim.sh /usr/bin/systemctl
+RUN chmod 755 /usr/local/bin/entrypoint.sh /usr/bin/systemctl
 EXPOSE 22
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

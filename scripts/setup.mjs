@@ -2,6 +2,7 @@
 // `pnpm run setup`: checks the toolchain, installs dependencies, sets git hooks, starts the dev
 // database, runs migrations and seeds the demo workspace. Safe to run more than once.
 import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { capture, color, DEV_DATABASE_URL, run, step } from './lib.mjs';
 
 step('Checking tools');
@@ -40,7 +41,7 @@ run('docker', ['compose', '-f', 'deploy/docker-compose.dev.yml', 'up', '-d', '--
 if (existsSync('apps/cli/src/index.ts')) {
   const env = {
     DATABASE_URL: process.env.DATABASE_URL ?? DEV_DATABASE_URL,
-    KEELSON_DATA_DIR: '.keelson-data',
+    KEELSON_DATA_DIR: resolve('.keelson-data'),
   };
   step('Running migrations');
   run('pnpm', ['--filter', '@keelson/cli', 'exec', 'tsx', 'src/index.ts', 'migrate'], { env });

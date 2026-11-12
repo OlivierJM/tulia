@@ -1,4 +1,9 @@
-import { runSteps, secrets } from '@keelson/db';
+import { execFileSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { rehearsals, runSteps, secrets, servers } from '@keelson/db';
+import { generateKit } from '@keelson/kit-laravel-release';
 import { serverProfileSpecSchema } from '@keelson/shared';
 import { asc, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -357,5 +362,210 @@ describe('restore onto the target (Phase 6 acceptance)', () => {
     const steps = JSON.stringify(await h.t.db.select().from(runSteps));
     expect(steps).not.toContain('fixture-db-password-9f8e7d');
     expect(steps).toContain('DB_PASSWORD set to the new app user password');
+  });
+});
+
+// ------------------------------------------------------------------ Phase 7: rehearsals
+
+const fixtures = join(import.meta.dirname, '../../../tests/fixtures');
+const REPO = 'Support-Education/sekela_backend';
+
+/** The repository's files with the kit's pipeline change set applied (what CI would check out). */
+function patchedDeploymentFiles(): Record<string, string> {
+  const dep = join(fixtures, 'sekela-deployment/.github/deployment');
+  const files: Record<string, string> = {};
+  for (const f of [
+    'deploy.sh',
+    'prepare.sh',
+    'hooks/after-activation.sh',
+    'hooks/before-activation.sh',
+    'hooks/flush-opcache.sh',
+    'hooks/set-file-permissions.sh',
+  ]) {
+    files[`.github/deployment/${f}`] = readFileSync(join(dep, f), 'utf8');
+  }
+  files['.github/workflows/staging.yml'] = readFileSync(
+    join(fixtures, 'sekela-deployment/.github/workflows/staging.yml'),
+    'utf8',
+  );
+  const [pipeline] = generateKit(files, {
+    deployWorkflow: '.github/workflows/staging.yml',
+    deployJob: 'deploy-staging',
+    variablePrefix: 'STAGING',
+    current: {
+      host: '35.158.230.232',
+      sshUser: 'bitnami',
+      baseDirectory: '/opt/bitnami/nginx/html/',
+      phpExecutable: 'php',
+    },
+    rehearsal: { baseDirectory: '/var/www/sekela', sshUser: 'deploy', phpExecutable: 'php8.3' },
+    targetPhp: '8.3',
+  });
+  for (const f of pipeline!.files) files[f.path] = f.after;
+  return files;
+}
+
+/** Builds artifacts.tar.gz exactly like the workflow's build job: the app plus .github/deployment. */
+function buildArtifacts(deployment: Record<string, string>): string {
+  const dir = mkdtempSync(join(tmpdir(), 'keelson-ci-'));
+  cpSync(join(fixtures, 'laravel-app'), dir, { recursive: true });
+  for (const [path, content] of Object.entries(deployment)) {
+    if (!path.startsWith('.github/deployment/')) continue;
+    mkdirSync(join(dir, path, '..'), { recursive: true });
+    writeFileSync(join(dir, path), content);
+  }
+  const out = join(mkdtempSync(join(tmpdir(), 'keelson-art-')), 'artifacts.tar.gz');
+  execFileSync('bash', [
+    '-c',
+    `cd "${dir}" && tar --create --gzip --exclude=storage --file "${out}" * .github/deployment`,
+  ]);
+  return out;
+}
+
+/**
+ * Runs the real prepare.sh on a "CI runner" (the source container, which has bash, ssh and scp),
+ * which uploads the artifacts to the target and runs the real deploy.sh and hooks there.
+ */
+async function ciDeploy(
+  artifacts: string,
+  base: string,
+  key: string,
+): Promise<{ code: number; output: string }> {
+  const run = async () => {
+    const ip = box.container.getIpAddress('bridge');
+    const [target] = await h.t.db.select().from(servers).where(eq(servers.id, h.serverIds.target!));
+    const knownHosts = `${ip} ${target!.hostKey}`;
+    await source.container.copyFilesToContainer([
+      { source: artifacts, target: '/runner/artifacts.tar.gz' },
+    ]);
+    await source.container.copyContentToContainer([
+      { content: key, target: '/runner/key', mode: 0o600 },
+      { content: knownHosts, target: '/runner/known_hosts', mode: 0o644 },
+    ]);
+    return source.sh(
+      `cd /runner && tar -xf artifacts.tar.gz .github/deployment/prepare.sh -O | bash -se -- "${base}" deploy "${ip}" 22 "$(cat key)" "$(cat known_hosts)" php8.3 2>&1`,
+    );
+  };
+  const r = await run();
+  return { code: r.exitCode, output: r.output };
+}
+
+describe('rehearsals with the real deploy scripts (Phase 7 acceptance)', () => {
+  let artifacts = '';
+  let deployKey = '';
+
+  beforeAll(async () => {
+    artifacts = buildArtifacts(patchedDeploymentFiles());
+    h.github.addRepo(REPO, ['staging.yml', 'deploy-rehearsal.yml']);
+    const r = await h.run('Point CI at the rehearsal target', [
+      {
+        stepKey: 'ci',
+        operationId: 'SET_CI_TARGET',
+        serverId: null,
+        role: 'target',
+        input: {
+          purpose: 'rehearsal',
+          repo: REPO,
+          deployUser: 'deploy',
+          baseDirectory: '/var/www/sekela',
+          phpExecutable: 'php8.3',
+        },
+      },
+    ]);
+    const [ciStep] = await h.t.db.select().from(runSteps).where(eq(runSteps.runId, r.id));
+    expect(r.state, ciStep?.error ?? '').toBe('succeeded');
+    deployKey = h.github.repos.get(REPO)!.secrets.get('DEPLOY_SSH_KEY')!;
+    // The fake GitHub runs the rehearsal workflow's deploy job for real.
+    h.github.onDispatch = async () => {
+      const res = await ciDeploy(artifacts, '/var/www/sekela', deployKey);
+      return res.code === 0 ? 'success' : 'failure';
+    };
+  }, 600_000);
+
+  const rehearse = (attempt: number) =>
+    h.run(`Rehearsal ${attempt}`, [
+      {
+        stepKey: `rehearsal_${attempt}`,
+        operationId: 'DISPATCH_REHEARSAL',
+        serverId: null,
+        role: 'target',
+        input: {
+          repo: REPO,
+          attempt,
+          baseDirectory: '/var/www/sekela',
+          keepReleases: 5,
+          deployUser: 'deploy',
+          webUser: 'www-data',
+          database: 'sekela',
+          phpExecutable: 'php8.3',
+          timeoutMinutes: 10,
+        },
+      },
+    ]);
+
+  it('passes the first rehearsal on the previous-release path (uploads carried over)', async () => {
+    const r = await rehearse(1);
+    const [step] = await h.t.db.select().from(runSteps).where(eq(runSteps.runId, r.id));
+    expect(r.state, `${step?.error}\n${step?.output.slice(-3000)}`).toBe('succeeded');
+    expect((await box.sh('readlink /var/www/sekela/current')).output.trim()).toBe('releases/2');
+    expect((await box.sh('ls /var/www/sekela/releases/2/public/uploads')).output).toContain(
+      'avatars',
+    );
+    expect(step!.output).toContain('PHP-FPM was reloaded');
+  });
+
+  it('keeps cutover locked after one rehearsal', async () => {
+    const passed = await h.t.db.select().from(rehearsals);
+    expect(passed.filter((x) => x.status === 'passed')).toHaveLength(1);
+  });
+
+  it('passes the second rehearsal', async () => {
+    const r = await rehearse(2);
+    const [step] = await h.t.db.select().from(runSteps).where(eq(runSteps.runId, r.id));
+    expect(r.state, `${step?.error}\n${step?.output.slice(-3000)}`).toBe('succeeded');
+    expect((await box.sh('readlink /var/www/sekela/current')).output.trim()).toBe('releases/3');
+    const passed = await h.t.db.select().from(rehearsals);
+    expect(passed.filter((x) => x.status === 'passed')).toHaveLength(2);
+    // The rehearsal ran migrations against the target's own (restored) database.
+    expect(
+      Number(
+        (
+          await box.sh("mariadb -uroot -N -e 'SELECT COUNT(*) FROM sekela.keelson_fake_migrations'")
+        ).output.trim(),
+      ),
+    ).toBeGreaterThanOrEqual(2);
+  });
+
+  it('works on the first-deploy path with the kit, where the original deploy.sh aborts', async () => {
+    await box.sh(
+      'install -d -m 2775 -o deploy -g www-data /var/www/firstdeploy && install -m 640 -o deploy -g www-data /var/www/sekela/.env /var/www/firstdeploy/.env',
+    );
+    const res = await ciDeploy(artifacts, '/var/www/firstdeploy', deployKey);
+    expect(res.code, res.output.slice(-3000)).toBe(0);
+    expect((await box.sh('readlink /var/www/firstdeploy/current')).output.trim()).toBe(
+      'releases/1',
+    );
+
+    const original = buildArtifacts(
+      Object.fromEntries(
+        [
+          'deploy.sh',
+          'prepare.sh',
+          'hooks/after-activation.sh',
+          'hooks/before-activation.sh',
+          'hooks/flush-opcache.sh',
+          'hooks/set-file-permissions.sh',
+        ].map((f) => [
+          `.github/deployment/${f}`,
+          readFileSync(join(fixtures, 'sekela-deployment/.github/deployment', f), 'utf8'),
+        ]),
+      ),
+    );
+    await box.sh(
+      'install -d -m 2775 -o deploy -g www-data /var/www/firstdeploy2 && install -m 640 -o deploy -g www-data /var/www/sekela/.env /var/www/firstdeploy2/.env',
+    );
+    const before = await ciDeploy(original, '/var/www/firstdeploy2', deployKey);
+    expect(before.code).not.toBe(0);
+    expect(before.output).toMatch(/cannot stat '\/public\/uploads'/);
   });
 });

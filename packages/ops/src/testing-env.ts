@@ -75,6 +75,8 @@ export async function startOpsHarness(
         sshUser: box.user,
         sshKeyId: key!.id,
         hostKeyFingerprint: hk.fingerprint,
+        hostKey: hk.publicKey,
+        hostKeyType: hk.keyType,
         hostKeyPinnedAt: new Date(),
       })
       .returning();
