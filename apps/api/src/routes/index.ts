@@ -9,6 +9,7 @@ import { serverRoutes } from './servers';
 import { setupRoutes } from './setup';
 import { sshKeyRoutes } from './ssh-keys';
 import { systemRoutes } from './system';
+import { workspaceRoutes } from './workspace';
 
 export interface RouteHooks {
   /** Called after the first-run wizard creates a workspace (seeds the demo when asked). */
@@ -29,4 +30,5 @@ export async function registerApiRoutes(
   await api.register(auditRoutes(ctx));
   await api.register(connectionRoutes(ctx));
   await api.register(systemRoutes(ctx));
+  await api.register(workspaceRoutes(ctx));
 }

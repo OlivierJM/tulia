@@ -26,7 +26,7 @@ RUN pnpm --filter @keelson/web build && pnpm --filter @keelson/api build
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm --filter @keelson/api deploy --prod --legacy --config.node-linker=hoisted /out/api \
     && rm -rf /out/api/src \
-    && cp -r apps/api/dist /out/api/dist && cp -r packages/db/migrations /out/api/dist/migrations \
+    && cp -r apps/api/dist /out/api/dist \
     && mkdir -p /out/web && cp -r apps/web/dist /out/web/dist
 
 FROM ${NODE_IMAGE} AS runtime

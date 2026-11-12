@@ -2,6 +2,7 @@
 // Bundles an app entry point (TypeScript) into dist/ with esbuild. Workspace packages (@keelson/*)
 // are compiled in; npm dependencies stay external and are installed by `pnpm deploy` in the image.
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { basename, resolve } from 'node:path';
 import { build } from 'esbuild';
 
@@ -18,7 +19,8 @@ const entries = args.map((a) => {
 
 const pkg = JSON.parse(readFileSync(resolve('package.json'), 'utf8'));
 
-await build({
+const result = await build({
+  metafile: true,
   entryPoints: entries,
   outdir: 'dist',
   bundle: true,
@@ -43,4 +45,32 @@ await build({
     },
   ],
 });
+// Every external import must resolve from this app, or the bundle fails at runtime (and in the image).
+const externals = new Set();
+for (const out of Object.values(result.metafile.outputs)) {
+  for (const imp of out.imports)
+    if (imp.external && !imp.path.startsWith('node:')) externals.add(imp.path);
+}
+const req = createRequire(resolve('package.json'));
+const pkgName = (p) => (p.startsWith('@') ? p.split('/').slice(0, 2).join('/') : p.split('/')[0]);
+const missing = [...new Set([...externals].map(pkgName))].filter((name) => {
+  try {
+    req.resolve(`${name}/package.json`);
+    return false;
+  } catch {
+    try {
+      req.resolve(name);
+      return false;
+    } catch {
+      return true;
+    }
+  }
+});
+if (missing.length) {
+  console.error(
+    `These packages are imported by the bundle but are not dependencies of ${pkg.name}: ${missing.join(', ')}`,
+  );
+  console.error(`Add them with: pnpm --filter ${pkg.name} add ${missing.join(' ')}`);
+  process.exit(1);
+}
 console.log(`bundled ${entries.map((e) => e.out).join(', ')} → dist/`);

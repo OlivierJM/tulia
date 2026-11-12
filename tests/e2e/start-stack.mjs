@@ -33,6 +33,9 @@ const psql = (sql) =>
 psql('DROP DATABASE IF EXISTS keelson_e2e WITH (FORCE)');
 psql('CREATE DATABASE keelson_e2e');
 
+import { rmSync } from 'node:fs';
+
+rmSync('.keelson-data/e2e', { recursive: true, force: true });
 const env = {
   ...process.env,
   NODE_ENV: 'production',
@@ -41,7 +44,8 @@ const env = {
   DATABASE_URL: 'postgres://keelson:keelson@127.0.0.1:54329/keelson_e2e',
   KEELSON_DATA_DIR: '.keelson-data/e2e',
   KEELSON_WEB_DIR: 'apps/web/dist',
-  KEELSON_DEMO: '1',
+  KEELSON_DEMO: '0',
+  KEELSON_SETUP_TOKEN: 'e2e-setup-token-0123456789',
   KEELSON_FAKE_INTEGRATIONS: '1',
   KEELSON_LOG_LEVEL: 'warn',
 };

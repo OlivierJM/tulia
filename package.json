@@ -19,7 +19,7 @@
     "build": "pnpm -r --filter ./apps/** run build",
     "verify": "node scripts/verify.mjs",
     "e2e": "node scripts/e2e.mjs",
-    "screenshots": "KEELSON_SCREENSHOTS=1 playwright test -c tests/e2e/playwright.config.ts screenshots"
+    "screenshots": "KEELSON_SCREENSHOTS=1 playwright test -c tests/e2e/playwright.config.ts 01-setup-wizard screenshots"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",

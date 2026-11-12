@@ -1,5 +1,5 @@
 # Keelson build progress
-Current phase: 1 · Last verified: 2026-11-12T10:35Z · `pnpm verify`: passing
+Current phase: 2 · Last verified: 2026-11-12T13:10Z · `pnpm verify`: passing
 
 ## Phase 0 — Foundation and tooling  ✅ (tag phase-0)
 - [x] 0.1 Repository bootstrap
@@ -8,15 +8,15 @@ Current phase: 1 · Last verified: 2026-11-12T10:35Z · `pnpm verify`: passing
 - [x] 0.4 Brand and UI packages, app shell, empty Overview
 - [x] 0.5 Dockerfile and production compose with healthchecks
 
-## Phase 1 — Workspace, auth and fleet registry  ⏳
+## Phase 1 — Workspace, auth and fleet registry  ✅ (tag phase-1)
 - [x] 1.1 Drizzle schema and envelope encryption
 - [x] 1.2 Auth: setup token, owner, login/logout, sessions, roles, TOTP, rate limits, CSRF
 - [x] 1.3 Servers CRUD, SSH keys, audit events
 - [x] 1.4 Fake integrations, demo seed, `keelson` CLI
-- [ ] 1.5 UI: wizard, login, Fleet, Server detail, Settings, Audit log   ← next
+- [x] 1.5 UI: wizard, login, Fleet, Server detail, Settings, Audit log
 
-## Phase 2 — SSH runner, discovery and drift
-- [ ] 2.1 Operation framework and ssh2 runner with pinning
+## Phase 2 — SSH runner, discovery and drift  ⏳
+- [ ] 2.1 Operation framework and ssh2 runner with pinning   ← next
 - [ ] 2.2 SCAN_HOST_KEY, DISCOVER_*, SCAN_DRIFT; discovery parsers
 - [ ] 2.3 Report upload
 - [ ] 2.4 Bitnami source fixture container

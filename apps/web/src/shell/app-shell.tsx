@@ -264,6 +264,9 @@ export function AppShell() {
                 <DropdownMenuLabel className="px-2 py-1.5">
                   <span className="block text-sm font-medium">{shell.userName}</span>
                   <span className="block text-xs text-muted-foreground">{shell.userEmail}</span>
+                  <span className="mt-1 block text-xs capitalize text-muted-foreground">
+                    Role: {shell.role}
+                  </span>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <ThemeMenuItems theme={theme} setTheme={setTheme} />
@@ -293,6 +296,12 @@ export function AppShell() {
           ))}
         </nav>
 
+        {shell.isDemo ? (
+          <p className="border-b border-border bg-accent-soft px-4 py-1.5 text-center text-xs text-accent-soft-foreground md:px-8">
+            Demo workspace: servers, AWS and GitHub are simulated. Nothing here touches real
+            infrastructure.
+          </p>
+        ) : null}
         <main
           id="main"
           tabIndex={-1}

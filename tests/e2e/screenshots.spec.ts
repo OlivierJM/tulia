@@ -1,12 +1,19 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from '@playwright/test';
+import { login } from './helpers';
 
 /**
  * Stores a screenshot of each main page in docs/screenshots/ (used in the README).
  * Only runs with KEELSON_SCREENSHOTS=1 (`pnpm screenshots`) so normal E2E runs keep the tree clean.
  */
-const pages: { name: string; path: string }[] = [{ name: 'overview', path: '/' }];
+const pages: { name: string; path: string }[] = [
+  { name: 'overview', path: '/' },
+  { name: 'fleet', path: '/fleet' },
+  { name: 'server', path: '/fleet' },
+  { name: 'settings', path: '/settings?tab=connections' },
+  { name: 'audit', path: '/audit' },
+];
 
 test.describe('screenshots', () => {
   test.skip(process.env.KEELSON_SCREENSHOTS !== '1', 'set KEELSON_SCREENSHOTS=1 to refresh');
@@ -16,7 +23,10 @@ test.describe('screenshots', () => {
     for (const p of pages) {
       test(`${p.name} (${scheme})`, async ({ page }) => {
         await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+        await login(page);
         await page.goto(p.path);
+        if (p.name === 'server')
+          await page.getByRole('link', { name: 'sekela-staging-bitnami' }).click();
         await page.waitForLoadState('networkidle');
         await page.screenshot({ path: join(dir, `${p.name}-${scheme}.png`) });
       });
