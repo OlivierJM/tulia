@@ -1,0 +1,132 @@
+#!/usr/bin/env php
+<?php
+// Fake artisan for Keelson tests. See README.md.
+
+$base = __DIR__;
+
+function env_values(string $base): array {
+    $path = is_link("$base/.env") || is_file("$base/.env") ? "$base/.env" : null;
+    if (!$path) return [];
+    $out = [];
+    foreach (file($path, FILE_IGNORE_NEW_LINES) as $line) {
+        if (preg_match('/^\s*(#|$)/', $line) || strpos($line, '=') === false) continue;
+        [$k, $v] = explode('=', $line, 2);
+        $k = trim(preg_replace('/^export\s+/', '', $k));
+        $v = trim($v);
+        if (preg_match('/^"(.*)"$/', $v, $m) || preg_match("/^'(.*)'$/", $v, $m)) $v = $m[1];
+        if (!array_key_exists($k, $out)) $out[$k] = $v; // first value wins
+    }
+    return $out;
+}
+
+$env = env_values($base);
+$cfg = [
+    'app.env' => $env['APP_ENV'] ?? 'production',
+    'app.debug' => filter_var($env['APP_DEBUG'] ?? 'false', FILTER_VALIDATE_BOOLEAN),
+    'app.url' => $env['APP_URL'] ?? 'http://localhost',
+    'app.timezone' => 'UTC',
+    'database.default' => $env['DB_CONNECTION'] ?? 'mysql',
+    'database.connections.mysql.driver' => 'mysql',
+    'queue.default' => $env['QUEUE_CONNECTION'] ?? 'sync',
+    'cache.default' => $env['CACHE_DRIVER'] ?? 'file',
+    'session.driver' => $env['SESSION_DRIVER'] ?? 'file',
+    'filesystems.default' => 'local',
+    'mail.default' => $env['MAIL_MAILER'] ?? 'smtp',
+    'logging.default' => 'stack',
+    'broadcasting.default' => 'log',
+    'filesystems.disks.local.permissions.dir.public' => 0775,
+    'filesystems.disks.public.permissions.dir.public' => 0775,
+];
+function config($k) { global $cfg; return $cfg[$k] ?? null; }
+
+function db(array $env): PDO {
+    $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s', $env['DB_HOST'] ?? '127.0.0.1', $env['DB_PORT'] ?? '3306', trim($env['DB_DATABASE'] ?? ''));
+    return new PDO($dsn, $env['DB_USERNAME'] ?? '', $env['DB_PASSWORD'] ?? '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 5]);
+}
+
+$args = array_slice($argv, 1);
+$cmd = $args[0] ?? 'list';
+
+switch ($cmd) {
+    case '--version':
+        echo "Laravel Framework 10.50.4\n";
+        break;
+    case 'list':
+        echo "Laravel Framework 10.50.4\n\nAvailable commands:\n  about\n  down\n  up\n  migrate\n  queue:restart\n  schedule:list\n  schedule:run\n  storage:link\n  tinker\n";
+        break;
+    case 'about':
+        printf("\n  Environment ........................................................\n");
+        printf("  Application Name ..................................... %s\n", $env['APP_NAME'] ?? 'Laravel');
+        printf("  Laravel Version ...................................... 10.50.4\n");
+        printf("  PHP Version .......................................... %s\n", PHP_VERSION);
+        printf("  Environment .......................................... %s\n", $cfg['app.env']);
+        printf("  Debug Mode ........................................... %s\n", $cfg['app.debug'] ? 'ENABLED' : 'OFF');
+        printf("  URL .................................................. %s\n", preg_replace('#^https?://#', '', $cfg['app.url']));
+        printf("  Maintenance Mode ..................................... %s\n", file_exists("$base/storage/framework/down") ? 'ENABLED' : 'OFF');
+        printf("\n  Drivers ............................................................\n");
+        printf("  Cache ................................................ %s\n", $cfg['cache.default']);
+        printf("  Database ............................................. mysql\n");
+        printf("  Queue ................................................ %s\n", $cfg['queue.default']);
+        printf("  Session .............................................. %s\n", $cfg['session.driver']);
+        break;
+    case 'tinker':
+        if (in_array('--help', $args, true)) { echo "Usage:\n  tinker [options] [--] [<include>...]\n\nOptions:\n      --execute=EXECUTE  Execute the given code using Tinker\n"; break; }
+        $i = array_search('--execute', $args, true);
+        $code = $i !== false ? ($args[$i + 1] ?? '') : '';
+        foreach ($args as $a) if (strpos($a, '--execute=') === 0) $code = substr($a, 10);
+        eval($code . ';');
+        echo "\n";
+        break;
+    case 'migrate':
+        try {
+            $pdo = db($env);
+            $pdo->exec('CREATE TABLE IF NOT EXISTS keelson_fake_migrations (id INT AUTO_INCREMENT PRIMARY KEY, migrated_at DATETIME)');
+            $pdo->exec('INSERT INTO keelson_fake_migrations (migrated_at) VALUES (NOW())');
+            echo "\n   INFO  Nothing to migrate.\n";
+        } catch (Throwable $e) {
+            fwrite(STDERR, "\n   Illuminate\\Database\\QueryException  " . $e->getMessage() . "\n");
+            exit(1);
+        }
+        break;
+    case 'migrate:status':
+        echo "  Migration name .............................................. Batch / Status\n  2014_10_12_000000_create_users_table ........................ [1] Ran\n";
+        break;
+    case 'db:seed':
+        try { db($env)->query('SELECT 1'); echo "\n   INFO  Seeding database.\n"; } catch (Throwable $e) { fwrite(STDERR, $e->getMessage() . "\n"); exit(1); }
+        break;
+    case 'storage:link':
+        @mkdir("$base/public", 0775, true);
+        if (!is_link("$base/public/storage")) @symlink("$base/storage/app/public", "$base/public/storage");
+        echo "\n   INFO  The [public/storage] link has been connected to [storage/app/public].\n";
+        break;
+    case 'config:cache': case 'route:cache': case 'view:cache':
+        @mkdir("$base/bootstrap/cache", 0775, true);
+        file_put_contents("$base/bootstrap/cache/" . str_replace(':cache', '', $cmd) . '.php', "<?php return [];\n");
+        echo "\n   INFO  " . ucfirst(str_replace(':cache', '', $cmd)) . " cached successfully.\n";
+        break;
+    case 'down':
+        @mkdir("$base/storage/framework", 0775, true);
+        file_put_contents("$base/storage/framework/down", json_encode(['time' => time()]));
+        echo "\n   INFO  Application is now in maintenance mode.\n";
+        break;
+    case 'up':
+        @unlink("$base/storage/framework/down");
+        echo "\n   INFO  Application is now live.\n";
+        break;
+    case 'schedule:list':
+        echo "  * * * * *  Closure at: app/Console/Kernel.php:21 ........ Next Due: 1 minute from now\n";
+        echo "  0 */8 * * *  php artisan backup:create .................. Next Due: 3 hours from now\n";
+        echo "  0 0 * * 0  php artisan backup:cleanup ................... Next Due: 4 days from now\n";
+        break;
+    case 'schedule:run':
+        @mkdir("$base/storage/logs", 0775, true);
+        file_put_contents("$base/storage/logs/scheduler-ran.log", date('c') . "\n", FILE_APPEND);
+        echo "\n   INFO  Running scheduled tasks.\n";
+        break;
+    case 'queue:restart':
+        echo "\n   INFO  Broadcasting queue restart signal.\n";
+        break;
+    default:
+        fwrite(STDERR, "Command \"$cmd\" is not defined.\n");
+        exit(1);
+}

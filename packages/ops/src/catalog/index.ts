@@ -1,7 +1,17 @@
+import { discoveryOperations } from './discovery';
 import { SCAN_HOST_KEY } from './host-key';
 import type { AnyOperation } from './types';
 
-export const operations: AnyOperation[] = [SCAN_HOST_KEY];
+export const operations: AnyOperation[] = [SCAN_HOST_KEY, ...discoveryOperations];
+
+/** The steps of a full read-only discovery run (Run discovery). */
+export const discoverySteps = [
+  'DISCOVER_SERVER',
+  'DISCOVER_RUNTIME',
+  'DISCOVER_APP',
+  'DISCOVER_PIPELINE',
+  'SCAN_DRIFT',
+] as const;
 
 export function buildRegistry(extra: AnyOperation[] = []): Map<string, AnyOperation> {
   const map = new Map<string, AnyOperation>();
@@ -12,4 +22,5 @@ export function buildRegistry(extra: AnyOperation[] = []): Map<string, AnyOperat
   return map;
 }
 
+export { discoverInput } from './discovery';
 export { knownHostsLine } from './host-key';

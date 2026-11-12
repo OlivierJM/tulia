@@ -1,0 +1,714 @@
+
+
+==================== 0. RUN INFO ====================
+report:          
+date (local):    Thu Nov 12 10:05:00 UTC 2026
+date (UTC):      Thu Nov 12 10:05:00 UTC 2026
+run as:          root (EUID=0)
+base_directory:  /opt/bitnami/nginx/html
+current:         /opt/bitnami/nginx/html/current -> /opt/bitnami/nginx/html/releases/1113
+.env file used:  /opt/bitnami/nginx/html/.env
+app owner:       bitnami
+web user:        daemon
+php binary:      /usr/bin/php
+nginx binary:    /usr/sbin/nginx
+mysql client:    /usr/bin/mysql
+
+
+==================== 8. DEPLOY HOOKS SHIPPED WITH THE CURRENT RELEASE ====================
+
+----- /opt/bitnami/nginx/html/current/.github/deployment/deploy.sh  sha256=64c313d4f92bd03d
+artifacts_path=$1
+base_directory=$2
+php_executable=$3
+
+# If the "$base_directory" starts with a "~", replace it with the path to the home directory.
+if [[ "$base_directory" =~ ^~ ]]; then
+    base_directory="$HOME${base_directory:1}"
+fi
+
+releases_directory="$base_directory/releases"
+current_directory_path="$base_directory/current"
+lock_directory_path="$base_directory/deployment-currently-running"
+
+# If this project has an existing deployment done by Deployer, then we change our defaults to match
+# those of Deployer. This way we don't have to make any changes when migrating to this script.
+if [[ -d "$base_directory/shared/storage" ]] && [[ -f "$base_directory/shared/.env" ]]; then
+    real_storage_directory_path="$base_directory/shared/storage"
+    real_env_file_path="$base_directory/shared/.env"
+else
+    real_storage_directory_path="$base_directory/storage"
+    real_env_file_path="$base_directory/.env"
+fi
+
+is_first_deployment=$([[ -h "$current_directory_path" ]] && echo false || echo true)
+has_created_lock_directory=false
+release_directory_created=false
+release_activated=false
+use_datetime_release_directory_name=false
+
+# By default we use an incrementing id for release directory names. If the existing release directory
+# has a datetime name, then we also use a datetime name. This keeps release directory names consistent
+# when migrating from Laravel Envoyer.
+if [[ -h "$current_directory_path" ]] && [[ "$(realpath "$current_directory_path")" =~ /20[0-9]{12}$ ]]; then
+    use_datetime_release_directory_name=true
+fi
+
+run_hook () {
+    hook_file_name=$1
+    hook_parameters=("${@:2}")
+    hook_entry_directory=$(pwd)
+
+    # Run the hook, and pass down every argument except the first one (the first one is the name of the hook).
+    tar -xf "$artifacts_path" ".github/deployment/hooks/$hook_file_name" -O | bash -se -- "$php_executable" "${hook_parameters[@]}"
+
+    # Make sure the hook didn't change the directory.
+    cd "$hook_entry_directory" || exit 1
+}
+
+on_exit() {
+    script_status_code=$?
+
+    if [[ -f "$artifacts_path" ]]; then
+        echo "Deleting downloaded artifacts."
+
+        rm "$artifacts_path"
+    fi
+
+    if [[ "$release_directory_created" == true && "$release_activated" == false ]]; then
+        echo "Deleting new but unactivated release directory \"$new_release_directory\"."
+
+        rm -rf "$new_release_directory"
+    fi
+
+    if [[ "$release_activated" == true ]] && [[ "$script_status_code" -ne 0 ]]; then
+        echo "::warning::Warning: the new release has been activated!"
+    fi
+
+    if [[ "$has_created_lock_directory" == true ]]; then
+        rmdir "$lock_directory_path"
+    fi
+
+    # Exit this trap with the original status code.
+    exit "$script_status_code"
+}
+# This "trap" command will call the "on_exit" function when we exit this script.
+trap on_exit INT EXIT TERM
+
+mkdir -p "$releases_directory"
+
+# Here we check if the "$releases_directory" is set correctly. Later on in the script we delete old
+# release directories. We don't want to risk deleting something important.
+#
+# Most deployment scripts, including this one, use numeric names for release directories. If any
+# directory inside "$releases_directory" does not have a numeric name, we are probably in the wrong
+# place.
+for release_directory_path in "$releases_directory/"*/ ; do
+    if [[ -e "$release_directory_path" ]] && ! [[ $release_directory_path =~ /[0-9]+/$ ]] ; then
+       echo "::error::The name of existing release directory \"$release_directory_path\" is not fully numeric, this should never happen."
+
+       exit 1
+    fi
+done
+
+if [[ -d "$lock_directory_path" ]]; then
+    echo "::error::The directory \"$lock_directory_path\" exists, this means another deployment is currently running."
+
+    exit 1
+fi
+
+if [[ ! -x "$(command -v "$php_executable")" ]]; then
+    echo "::error::The PHP executable is set to \"$php_executable\", but that file either does not exist, or is not executable."
+
+    exit 1
+elif [[ "$php_executable" != "php" ]]; then
+    echo "Using \"$php_executable\" to run PHP."
+fi
+
+# Create a lock file to ensure we can't run multiple deployments at the same time. (https://mywiki.wooledge.org/BashFAQ/045)
+mkdir "$lock_directory_path"
+
+has_created_lock_directory=true
+
+if [[ "$use_datetime_release_directory_name" == true ]]; then
+    new_release_directory="$releases_directory/$(date +"%Y%m%d%H%M%S")"
+else
+    current_release_id=$(ls "$releases_directory" | sort --numeric-sort | tail -n1) || 0;
+
+    new_release_directory="$releases_directory/$((current_release_id + 1))"
+fi
+
+echo "Creating directory \"$new_release_directory\" for the new release."
+
+mkdir "$new_release_directory"
+
+release_directory_created=true
+
+echo "Creating a symlink to the storage directory."
+
+if [[ ! -d "$real_storage_directory_path" ]]; then
+    mkdir -p "$real_storage_directory_path/"{app/public,framework/{cache/data,sessions,testing,views},logs};
+fi
+
+# Ensure exports and imports directories exist with proper permissions
+if [[ ! -d "$real_storage_directory_path/app/exports" ]]; then
+    mkdir -p "$real_storage_directory_path/app/exports";
+    echo "Created exports directory: $real_storage_directory_path/app/exports"
+fi
+
+if [[ ! -d "$real_storage_directory_path/app/imports" ]]; then
+    mkdir -p "$real_storage_directory_path/app/imports";
+    echo "Created imports directory: $real_storage_directory_path/app/imports"
+fi
+
+ln -nsfr "$real_storage_directory_path" "$new_release_directory/storage"
+
+if [[ ! -s "$real_env_file_path" ]]; then
+    touch "$real_env_file_path"
+
+    echo "::error::Your \"$real_env_file_path\" file is empty. Run the deployment again after you've filled it in."
+
+    exit 1
+fi
+
+echo "Creating a symlink to the .env file."
+
+ln -nsfr "$real_env_file_path" "$new_release_directory/.env"
+
+echo "Extracting deployment artifacts."
+
+cd "$new_release_directory" || exit 1
+
+tar --extract --file="$artifacts_path"
+
+if ! [[ $("$php_executable" artisan tinker --help) =~ "--execute" ]]; then
+    echo "::error::Laravel Tinker is not installed, or you are using an outdated version. Laravel Tinker version ^2.0 is required."
+
+    exit 1
+fi
+
+run_hook "set-file-permissions.sh" "$new_release_directory"
+
+run_hook "before-activation.sh"
+
+if [[ -h "$current_directory_path" ]]; then
+    previous_release_directory_path=$(realpath "$current_directory_path")
+fi
+
+echo "Activating the new release."
+
+# We symlink our new release to the "current" directory. This activates the new release.
+ln -nsfr "$new_release_directory" "$current_directory_path"
+
+release_activated=true
+
+if [[ "$is_first_deployment" == false ]]; then
+    run_hook "flush-opcache.sh" "$current_directory_path" "$previous_release_directory_path"
+fi
+
+run_hook "after-activation.sh"
+
+echo "previous $previous_release_directory_path"
+echo "current $current_directory_path"
+
+# attempt to maintain the uploads directory before deleting the old release directory
+cp -r "$previous_release_directory_path/public/uploads" "$current_directory_path/public/"
+
+# update permission after copying the directory
+chmod -R 777 "$current_directory_path/public/uploads/"
+
+# Keep only the 5 newest release directories.
+for old_release_directory in $(ls "$releases_directory" | sort --numeric-sort --reverse | tail -n+6) ; do
+    old_release_path="${releases_directory:?}/$old_release_directory"
+    echo "Deleting old release directory \"$old_release_path\"."
+
+    # Fix permissions for .well-known directories (used for SSL certificate validation)
+    # This prevents "Permission denied" errors when deleting old releases
+    echo "Fixing permissions for restricted directories in old release."
+    
+    # Fix .well-known directories recursively
+    if [[ -d "$old_release_path/public/.well-known" ]]; then
+        chmod -R 755 "$old_release_path/public/.well-known" 2>/dev/null || true
+        # Also fix files inside
+        find "$old_release_path/public/.well-known" -type f -exec chmod 644 {} \; 2>/dev/null || true
+        find "$old_release_path/public/.well-known" -type d -exec chmod 755 {} \; 2>/dev/null || true
+    fi
+
+    # Find and fix all .well-known directories in the release
+    find "$old_release_path" -type d -name ".well-known" 2>/dev/null | while read -r well_known_dir; do
+        chmod -R 755 "$well_known_dir" 2>/dev/null || true
+        find "$well_known_dir" -type f -exec chmod 644 {} \; 2>/dev/null || true
+        find "$well_known_dir" -type d -exec chmod 755 {} \; 2>/dev/null || true
+    done
+
+    # Fix permissions for the entire release directory to ensure we can delete it
+    chmod -R u+w "$old_release_path" 2>/dev/null || true
+
+    # Delete the old release directory
+    if rm -rf "$old_release_path" 2>/dev/null; then
+        echo "Successfully deleted old release directory \"$old_release_path\"."
+    else
+        # If deletion fails, try with more aggressive permission fixes
+        echo "First deletion attempt failed. Trying more aggressive permission fixes..."
+        
+        # Try to fix ownership if possible (may require sudo, but we try without first)
+        chown -R "$(whoami)" "$old_release_path" 2>/dev/null || true
+        chmod -R 777 "$old_release_path" 2>/dev/null || true
+        
+        # Try deletion again
+        if rm -rf "$old_release_path" 2>/dev/null; then
+            echo "Successfully deleted old release directory after permission fix."
+        else
+            # Last resort: log warning but don't fail deployment
+            echo "::warning::Failed to delete $old_release_path after multiple attempts."
+            echo "::warning::You may need to manually remove it with: sudo rm -rf $old_release_path"
+            # Try one final time
+            rm -rf "$old_release_path" 2>/dev/null || true
+        fi
+    fi
+done
+
+----- /opt/bitnami/nginx/html/current/.github/deployment/prepare.sh  sha256=d8be8080df342f9f
+base_directory=$1
+ssh_user=$2
+ssh_host=$3
+ssh_port=$4
+private_ssh_key=[REDACTED]
+ssh_known_hosts=$6
+php_executable=$7
+
+if [[ -z "$ssh_user" ]]; then
+    echo "::error::The workflow variable \"\$ssh_user\" is not set."
+
+    exit 1
+fi
+
+if [[ -z "$ssh_host" ]]; then
+    echo "::error::The workflow variable \"\$ssh_host\" is not set."
+
+    exit 1
+fi
+
+if [[ -z "$ssh_port" ]]; then
+    echo "::error::The workflow variable \"\$ssh_port\" is not set."
+
+    exit 1
+fi
+
+if [[ -z "$private_ssh_key" ]]; then
+    echo "::error::The workflow variable \"\$private_ssh_key\" is not set. Add this value as a secret to your Github repository."
+
+    exit 1
+elif [[ "$private_ssh_key" =~ ^ssh-rsa[[:blank:]] ]] || [[ "$private_ssh_key" =~ [[:blank:]]PUBLIC[[:blank:]]KEY ]]; then
+    echo "::error::The workflow variable \"\$private_ssh_key\" looks like a public key. It should be a private key."
+
+    exit 1
+fi
+
+if [[ -z "$base_directory" ]]; then
+    echo "::error::The workflow variable \"\$base_directory\" is not set."
+
+    exit 1
+elif [[ "$base_directory" =~ /current/?$ ]]; then
+    echo "::error::The workflow variable \"\$base_directory\" points to the \"current\" directory. It should point one level higher, to the base directory."
+
+    exit 1
+fi
+
+if [[ -z "$php_executable" ]]; then
+    php_executable="php"
+fi
+
+# Remove any trailing slash.
+if [[ "$base_directory" =~ /$ ]]; then
+    base_directory="${base_directory::-1}"
+fi
+
+echo "Preparing to connect to the remote server."
+
+if [[ -n "$ssh_known_hosts" ]]; then
+    mkdir -p ~/.ssh
+
+    echo "$ssh_known_hosts" > ~/.ssh/known_hosts
+
+    chmod 644 ~/.ssh/known_hosts
+else
+    echo "::warning::The workflow variable \"\$ssh_known_hosts\" is not set. We will connect to the remote server without verifying the host."
+
+    # Disable host key verification.
+    echo "StrictHostKeyChecking no" | sudo tee -a /etc/ssh/ssh_config >/dev/null
+
+    # Prevent related warnings.
+    echo "LogLevel ERROR" | sudo tee -a /etc/ssh/ssh_config >/dev/null
+fi
+
+# Start the SSH agent.
+eval "$(ssh-agent)" >/dev/null
+
+# Add our key to the SSH agent.
+echo "$private_ssh_key" | tr -d "\r" | ssh-add -q - 2>/dev/null
+
+# Generate a unique file name for the deployment artifacts.
+remote_artifacts_path="/tmp/deployment-artifacts-$(head -c 512 /dev/urandom | tr -dc 0-9a-f | head -c 8)"
+
+echo "Uploading artifacts to the remote server."
+
+scp -P "$ssh_port" "artifacts.tar.gz" "$ssh_user@$ssh_host:$remote_artifacts_path"
+
+echo "Running the deployment script on the remote server."
+
+ssh "$ssh_user@$ssh_host" -p "$ssh_port" "tar -xf $remote_artifacts_path .github/deployment/deploy.sh -O | bash -seo pipefail -- \"$remote_artifacts_path\" \"$base_directory\" \"$php_executable\""
+
+----- /opt/bitnami/nginx/html/current/.github/deployment/hooks/after-activation.sh  sha256=808e3fc91c909660
+php_executable=$1
+
+# Use 'yes' command to automatically answer 'yes' to prompts
+yes | "$php_executable" artisan queue:restart
+
+if [[ $("$php_executable" artisan list) =~ "horizon:terminate" ]]; then
+  echo "Restarting Laravel Horizon."
+
+  yes | "$php_executable" artisan horizon:terminate
+fi
+
+----- /opt/bitnami/nginx/html/current/.github/deployment/hooks/before-activation.sh  sha256=65a77beb5833229c
+php_executable=$1
+
+yes| "$php_executable" artisan storage:link
+
+yes| "$php_executable" artisan config:cache
+
+yes| "$php_executable" artisan route:cache
+
+yes| "$php_executable" artisan view:cache
+
+"$php_executable" artisan migrate --force
+yes| "$php_executable" artisan db:seed --force
+
+----- /opt/bitnami/nginx/html/current/.github/deployment/hooks/flush-opcache.sh  sha256=ecea19d67973d5d7
+#!/bin/bash
+
+php_executable=$1
+current_release_directory_path=$2
+previous_release_directory_path=$3
+
+has_flushed_opcache=false
+
+# Generate a random PHP file name
+opcache_reset_script_file_name="$(head -c 512 /dev/urandom | tr -dc 0-9a-f | head -c 8).php"
+
+opcache_reset_script_file_path_1="$current_release_directory_path/public/$opcache_reset_script_file_name"
+opcache_reset_script_file_path_2="$previous_release_directory_path/public/$opcache_reset_script_file_name"
+
+on_exit() {
+    script_status_code=$?
+
+    # Clean up temporary files
+    [[ -f "$opcache_reset_script_file_path_1" ]] && rm "$opcache_reset_script_file_path_1"
+    [[ -n "$previous_release_directory_path" && -f "$opcache_reset_script_file_path_2" ]] && rm "$opcache_reset_script_file_path_2"
+
+    # Warn if flush failed
+    if [[ "$has_flushed_opcache" == false ]]; then
+        echo "::error::Failed to flush OPCache. Check your APP_URL or server configuration."
+    fi
+
+    exit "$script_status_code"
+}
+trap on_exit INT EXIT TERM
+
+# Create the PHP file to reset OPCache
+cat << PHP > "$opcache_reset_script_file_path_1"
+<?php
+echo function_exists('opcache_reset') && opcache_reset()
+    ? "✅ OPCache flushed successfully.\n"
+    : "::warning::OPCache is not enabled.\n";
+PHP
+
+# Copy to previous release if exists
+[[ -n "$previous_release_directory_path" ]] && cp "$opcache_reset_script_file_path_1" "$opcache_reset_script_file_path_2"
+
+# Get APP_URL from Laravel config
+app_url=$(yes | "$php_executable" artisan tinker --execute "echo rtrim(config('app.url'), '/')")
+
+echo "⏳ Pinging $app_url to flush OPCache..."
+sleep 1 # wait for Nginx to recognize new release
+
+# Try HTTP flush first
+if curl "$app_url/$opcache_reset_script_file_name" --silent --show-error --fail --retry 5 --max-time 5 --retry-max-time 60; then
+    has_flushed_opcache=true
+else
+    echo "⚠ HTTP flush failed. Using PHP CLI fallback..."
+    php -r 'if(function_exists("opcache_reset")) opcache_reset(); echo "✅ OPCache reset via CLI\n";'
+    has_flushed_opcache=true
+fi
+
+----- /opt/bitnami/nginx/html/current/.github/deployment/hooks/set-file-permissions.sh  sha256=99479b55e36616fd
+# This hook makes sure that your application won't get any file permission errors.
+#
+# For a full explanation on how we tackle file permissions, please visit: https://sjorso.com/laravel-file-permissions
+
+php_executable=$1
+new_release_directory=$2
+
+on_exit() {
+    script_status_code=$?
+
+    if [[ "$script_status_code" -ne 0 ]]; then
+        echo "::warning::For more information about file permissions, please visit: https://sjorso.com/laravel-file-permissions"
+    fi
+
+    # Exit this trap with the original status code.
+    exit "$script_status_code"
+}
+# This "trap" command will call the "on_exit" function when we exit this script.
+trap on_exit INT EXIT TERM
+
+deployment_user=$(whoami)
+
+# This line of code was taken from DeployerPHP (https://github.com/deployphp/deployer/blob/784e7b7b3160c6a61166f915532546fe811ac17d/recipe/deploy/writable.php)
+http_user=$(ps axo comm,user | grep -E "[a]pache|[h]ttpd|[_]www|[w]ww-data|[n]ginx" | grep -v root | sort | awk '{print $NF}' | uniq | head -n1)
+
+if [[ -z "$http_user" ]]; then
+    echo "::error::Could not detect which user serves web requests. You must manually set the \"\$http_user\" variable in the \"set-file-permissions\" hook."
+
+    exit 1
+fi
+
+# We only have to change file permissions if you are using two different users. We don't have to make
+# any changes if the user that runs this deployment is the same user that serves web requests.
+if [[ "$deployment_user" == "$http_user" ]]; then
+    echo "We don't have to change any file permissions."
+
+    exit 0
+fi
+
+if [[ -z "$(command -v "setfacl")" ]]; then
+    echo "::error::We need \"setfacl\" to properly set file permissions, but it is not installed. You can install it using \"sudo apt install acl\"."
+
+    exit 1
+fi
+
+http_user_group=$(id -Gn "$http_user")
+
+if [[ $(wc -w <<< "$http_user_group") != "1" ]]; then
+    echo "::error::Can not set file permissions. The \"$http_user\" user belongs to multiple groups, we can't decide which group we should use. You must manually set the \"\$http_user_group\" variable in the \"set-file-permissions\" hook. User \"$http_user\" belongs to these groups: $http_user_group"
+
+    exit 1
+fi
+
+if ! id -nG "$deployment_user" | grep -q "\b$http_user_group\b"; then
+    echo "::error::Can not set file permissions. The \"$deployment_user\" user should be in the \"$http_user_group\" group. You can do this using \"sudo usermod -aG $http_user_group $deployment_user\"."
+
+    exit 1
+fi
+
+filesystems_config_permission_1=$(yes | "$php_executable" artisan tinker --execute "echo decoct(config('filesystems.disks.local.permissions.dir.public'))")
+filesystems_config_permission_2=$(yes | "$php_executable" artisan tinker --execute "echo decoct(config('filesystems.disks.public.permissions.dir.public'))")
+
+if [[ "$filesystems_config_permission_1" != "775" ]] || [[ "$filesystems_config_permission_2" != "775" ]]; then
+    echo "::error::You must set the default directory permissions to 0775 in your \"filesystems.php\" config file. This must be done for both the \"local\" disk and the \"public\" disk. With the current setting you will get file permission errors. Make sure you set them to 0775, not 775."
+
+    exit 1
+fi
+
+echo "Making newly deployed code writeable for both \"$deployment_user\" and \"$http_user\"."
+
+# We only set file permissions for the "storage" directory if it doesn't contain any files yet. If
+# it already contains files, and the current file permissions are incorrect, then we can't change
+# them without "sudo".
+if [[ $(find -L "$new_release_directory/storage" -type f -print -quit | wc -l) -eq 0 ]]; then
+    echo "Also making the storage directory writeable for both \"$deployment_user\" and \"$http_user\"."
+
+    # The "-L" option makes "find" traverse into our symlinked storage directory.
+    set_storage_directory_permissions="-L"
+else
+    set_storage_directory_permissions=""
+fi
+
+chmod 2775 "$new_release_directory"
+
+# Loop over all files.
+find $set_storage_directory_permissions "$new_release_directory" -type f -not -path "$new_release_directory/vendor/*" -print0 | while read -rd $'\0' file_path
+do
+    chmod 664 "$file_path"
+
+    chown "$deployment_user":"$http_user_group" "$file_path"
+done
+
+# Loop over all directories.
+find $set_storage_directory_permissions "$new_release_directory" -type d -not -path "$new_release_directory/vendor/*" -print0 | while read -rd $'\0' directory_path
+do
+    chmod 2775 "$directory_path"
+
+    chown "$deployment_user":"$http_user_group" "$directory_path"
+
+    setfacl --default -m g::rwX "$directory_path"
+done
+
+# Ensure exports and imports directories exist and have proper permissions (even if they already have files)
+if [[ -L "$new_release_directory/storage" ]]; then
+    # If storage is symlinked, resolve the real path
+    real_storage=$(readlink -f "$new_release_directory/storage")
+    exports_dir="$real_storage/app/exports"
+    imports_dir="$real_storage/app/imports"
+else
+    exports_dir="$new_release_directory/storage/app/exports"
+    imports_dir="$new_release_directory/storage/app/imports"
+fi
+
+# Setup exports directory (non-critical - won't fail deployment if permissions can't be set)
+# Temporarily disable exit-on-error for these non-critical permission commands
+set +e
+if [[ ! -d "$exports_dir" ]]; then
+    echo "Creating exports directory: $exports_dir"
+    mkdir -p "$exports_dir"
+fi
+
+# Try to set permissions (suppress errors - these are non-critical)
+echo "Setting permissions on exports directory: $exports_dir"
+chmod 2775 "$exports_dir" 2>/dev/null || echo "  Note: Could not change permissions (directory may already have correct permissions)"
+chown "$deployment_user":"$http_user_group" "$exports_dir" 2>/dev/null || echo "  Note: Could not change ownership (may require sudo)"
+setfacl --default -m g::rwX "$exports_dir" 2>/dev/null || true
+setfacl -m g::rwX "$exports_dir" 2>/dev/null || true
+echo "Exports directory is ready: $exports_dir"
+
+# Setup imports directory (non-critical - won't fail deployment if permissions can't be set)
+if [[ ! -d "$imports_dir" ]]; then
+    echo "Creating imports directory: $imports_dir"
+    mkdir -p "$imports_dir"
+fi
+
+# Try to set permissions (suppress errors - these are non-critical)
+echo "Setting permissions on imports directory: $imports_dir"
+chmod 2775 "$imports_dir" 2>/dev/null || echo "  Note: Could not change permissions (directory may already have correct permissions)"
+chown "$deployment_user":"$http_user_group" "$imports_dir" 2>/dev/null || echo "  Note: Could not change ownership (may require sudo)"
+setfacl --default -m g::rwX "$imports_dir" 2>/dev/null || true
+setfacl -m g::rwX "$imports_dir" 2>/dev/null || true
+echo "Imports directory is ready: $imports_dir"
+set -e
+
+----- DRIFT SCAN (hooks, app config, cron, supervisor)
+/opt/bitnami/nginx/html/current/.github/deployment/deploy.sh:198:chmod -R 777 "$current_directory_path/public/uploads/"
+/opt/bitnami/nginx/html/current/.github/deployment/deploy.sh:236:        chmod -R 777 "$old_release_path" 2>/dev/null || true
+/opt/bitnami/nginx/html/current/.github/deployment/deploy.sh:244:            echo "::warning::You may need to manually remove it with: sudo rm -rf $old_release_path"
+/opt/bitnami/nginx/html/current/.github/deployment/hooks/set-file-permissions.sh:41:    echo "::error::We need \"setfacl\" to properly set file permissions, but it is not installed. You can install it using \"sudo apt install acl\"."
+/opt/bitnami/nginx/html/current/.github/deployment/hooks/set-file-permissions.sh:55:    echo "::error::Can not set file permissions. The \"$deployment_user\" user should be in the \"$http_user_group\" group. You can do this using \"sudo usermod -aG $http_user_group $deployment_user\"."
+/opt/bitnami/nginx/html/current/.github/deployment/prepare.sh:68:    echo "StrictHostKeyChecking no" | sudo tee -a /etc/ssh/ssh_config >/dev/null
+/opt/bitnami/nginx/html/current/.github/deployment/prepare.sh:71:    echo "LogLevel ERROR" | sudo tee -a /etc/ssh/ssh_config >/dev/null
+/etc/supervisor/conf.d/sekela-queue.conf:2:command=/opt/bitnami/php/bin/php /opt/bitnami/nginx/html/current/artisan queue:work
+
+
+==================== 10. BACKGROUND WORK: QUEUES, HORIZON, CRON, SUPERVISOR, TIMERS ====================
+
+$ ps -eo user,pid,etime,cmd | grep -E '[a]rtisan|[h]orizon|[s]upervisord'
+(exit 1)
+
+--- crontab for root
+no crontab for root
+--- crontab for bitnami
+* * * * * cd /opt/bitnami/nginx/html/current && /opt/bitnami/php/bin/php artisan schedule:run >> /dev/null 2>&1
+--- crontab for daemon
+no crontab for daemon
+--- crontab for www-data
+no crontab for www-data
+
+$ cat /etc/crontab; ls -la /etc/cron.d; for f in /etc/cron.d/*; do echo "--- $f"; grep -vE '^[[:space:]]*(#|$)' "$f"; done
+# /etc/crontab: system-wide crontab
+# Unlike any other crontab you don't have to run the `crontab'
+# command to install the new version when you edit this file
+# and files in /etc/cron.d. These files also have username fields,
+# that none of the other crontabs do.
+
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+
+# Example of job definition:
+# .---------------- minute (0 - 59)
+# |  .------------- hour (0 - 23)
+# |  |  .---------- day of month (1 - 31)
+# |  |  |  .------- month (1 - 12) OR jan,feb,mar,apr ...
+# |  |  |  |  .---- day of week (0 - 6) (Sunday=0 or 7) OR sun,mon,tue,wed,thu,fri,sat
+# |  |  |  |  |
+# *  *  *  *  * user-name command to be executed
+17 *	* * *	root    cd / && run-parts --report /etc/cron.hourly
+25 6	* * *	root	test -x /usr/sbin/anacron || ( cd / && run-parts --report /etc/cron.daily )
+47 6	* * 7	root	test -x /usr/sbin/anacron || ( cd / && run-parts --report /etc/cron.weekly )
+52 6	1 * *	root	test -x /usr/sbin/anacron || ( cd / && run-parts --report /etc/cron.monthly )
+#
+total 12
+drwxr-xr-x 1 root root  30 Nov 12 10:04 .
+drwxr-xr-x 1 root root   6 Nov 12 10:04 ..
+-rw-r--r-- 1 root root 102 Feb 22  2021 .placeholder
+-rw-r--r-- 1 root root 202 Jun  7  2021 e2scrub_all
+-rw-r--r-- 1 root root 712 Oct 21 08:05 php
+--- /etc/cron.d/e2scrub_all
+30 3 * * 0 root test -e /run/systemd/system || SERVICE_MODE=1 /usr/lib/aarch64-linux-gnu/e2fsprogs/e2scrub_all_cron
+10 3 * * * root test -e /run/systemd/system || SERVICE_MODE=1 /sbin/e2scrub_all -A -r
+--- /etc/cron.d/php
+09,39 *     * * *     root   [ -x /usr/lib/php/sessionclean ] && if [ ! -d /run/systemd/system ]; then /usr/lib/php/sessionclean; fi
+
+$ ls -la /etc/supervisor/conf.d /etc/supervisor/supervisord.conf 2>/dev/null; for f in /etc/supervisor/conf.d/*; do echo "--- $f"; cat "$f"; done 2>/dev/null
+/etc/supervisor/conf.d:
+total 4
+drwxr-xr-x 1 root root  34 Nov 12 10:04 .
+drwxr-xr-x 1 root root  12 Nov 12 10:04 ..
+-rw-r--r-- 1 root root 116 Nov 12 10:04 sekela-queue.conf
+--- /etc/supervisor/conf.d/sekela-queue.conf
+[program:queue]
+command=/opt/bitnami/php/bin/php /opt/bitnami/nginx/html/current/artisan queue:work
+autostart=false
+
+$ systemctl list-timers --all --no-pager 2>/dev/null | head -30
+
+$ systemctl list-units --type=service --state=running --no-pager 2>/dev/null
+(exit 1)
+
+
+==================== 10b. REDIS / MAIL / OTHER SERVICES ====================
+
+$ command -v redis-cli && redis-cli INFO server 2>&1 | grep -E 'redis_version|tcp_port' ; redis-cli PING 2>&1
+bash: line 1: redis-cli: command not found
+(exit 127)
+
+$ command -v sendmail postfix exim4 msmtp 2>/dev/null; ls -la /usr/sbin/sendmail 2>/dev/null
+(exit 2)
+
+$ ls /etc/logrotate.d 2>/dev/null
+alternatives
+apt
+dpkg
+mariadb
+nginx
+php8.1-fpm
+
+
+==================== 11. USERS, GROUPS, SUDO ====================
+uid=1(daemon) gid=1(daemon) groups=1(daemon)
+uid=1000(bitnami) gid=1000(bitnami) groups=1000(bitnami),1(daemon)
+uid=33(www-data) gid=33(www-data) groups=33(www-data)
+
+$ getent group daemon www-data bitnami
+daemon:x:1:bitnami
+www-data:x:33:
+bitnami:x:1000:
+
+$ sudo -l -U "bitnami" 2>&1
+Matching Defaults entries for bitnami on 1d8e0ec0e7c0:
+    env_reset, mail_badpass, secure_path=/usr/local/sbin\:/usr/local/bin\:/usr/sbin\:/usr/bin\:/sbin\:/bin
+
+User bitnami may run the following commands on 1d8e0ec0e7c0:
+    (ALL) NOPASSWD: [REDACTED]
+
+$ ls -la /etc/sudoers.d/
+total 8
+drwxr-xr-x 1 root root  20 Nov 12 10:04 .
+drwxr-xr-x 1 root root   6 Nov 12 10:04 ..
+-r--r----- 1 root root  31 Nov 12 10:04 90-bitnami
+-r--r----- 1 root root 958 Jun  4 10:31 README
+
+$ command -v setfacl getfacl
+/usr/bin/setfacl
+/usr/bin/getfacl
+
+
+==================== 8b. CI WORKFLOWS IN THE CURRENT RELEASE ====================

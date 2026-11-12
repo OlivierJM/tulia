@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "PORT=3000 HOST=127.0.0.1 tsx watch --clear-screen=false src/main.ts",
-    "build": "node ../../scripts/bundle.mjs main=src/main.ts supervisor=src/supervisor.ts worker=../worker/src/main.ts cli=../cli/src/index.ts && rm -rf dist/migrations && cp -R ../../packages/db/migrations dist/migrations && rm -rf dist/scripts && cp -R ../../packages/ops/scripts dist/scripts"
+    "build": "node ../../scripts/bundle.mjs main=src/main.ts supervisor=src/supervisor.ts worker=../worker/src/main.ts cli=../cli/src/index.ts && rm -rf dist/migrations && cp -R ../../packages/db/migrations dist/migrations && rm -rf dist/scripts && cp -R ../../packages/ops/scripts dist/scripts && rm -rf dist/policies && cp -R ../../policies dist/policies"
   },
   "dependencies": {
     "@aws-sdk/client-lightsail": "^3.1167.0",
@@ -14,6 +14,7 @@
     "@fastify/static": "^10.1.10",
     "@fastify/swagger": "^9.9.3",
     "@fastify/swagger-ui": "^6.1.3",
+    "@keelson/analyzers": "workspace:*",
     "@keelson/brand": "workspace:*",
     "@keelson/db": "workspace:*",
     "@keelson/integrations": "workspace:*",
@@ -31,6 +32,7 @@
     "pg": "^8.23.1",
     "pino": "^10.4.0",
     "ssh2": "^1.17.0",
+    "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {

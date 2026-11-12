@@ -1,4 +1,4 @@
-# Target server for integration tests: Ubuntu 24.04 with sshd, sudo and the base tools a fresh
+# Build context: tests/fixtures. Target server for integration tests: Ubuntu 24.04 with sshd, sudo and the base tools a fresh
 # Lightsail instance has. Keys are injected at container start (see entrypoint.sh).
 FROM ubuntu:24.04
 ENV DEBIAN_FRONTEND=noninteractive
@@ -10,7 +10,7 @@ RUN apt-get update \
  && echo 'ubuntu ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/90-ubuntu && chmod 440 /etc/sudoers.d/90-ubuntu \
  && sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication no/' /etc/ssh/sshd_config \
  && ssh-keygen -A
-COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+COPY ubuntu-target/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod 755 /usr/local/bin/entrypoint.sh
 EXPOSE 22
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

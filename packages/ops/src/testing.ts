@@ -1,7 +1,7 @@
 /**
  * Integration-test helpers: SSH-reachable containers built from tests/fixtures (Part E.9).
  */
-import { join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { GenericContainer, type StartedTestContainer, Wait } from 'testcontainers';
 import { generateEd25519 } from './ssh/keys';
 
@@ -13,7 +13,7 @@ const built = new Map<string, Promise<GenericContainer>>();
 function image(fixture: string): Promise<GenericContainer> {
   let p = built.get(fixture);
   if (!p) {
-    p = GenericContainer.fromDockerfile(join(fixturesDir, fixture))
+    p = GenericContainer.fromDockerfile(fixturesDir, `${fixture}/Dockerfile`)
       .withCache(true)
       .build(`keelson-test-${fixture}:latest`, { deleteOnExit: false });
     built.set(fixture, p);

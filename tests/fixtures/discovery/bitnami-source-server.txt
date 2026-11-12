@@ -1,0 +1,166 @@
+
+
+==================== 0. RUN INFO ====================
+report:          
+date (local):    Thu Nov 12 10:04:58 UTC 2026
+date (UTC):      Thu Nov 12 10:04:58 UTC 2026
+run as:          root (EUID=0)
+base_directory:  /opt/bitnami/nginx/html
+current:         /opt/bitnami/nginx/html/current -> /opt/bitnami/nginx/html/releases/1113
+.env file used:  /opt/bitnami/nginx/html/.env
+app owner:       bitnami
+web user:        daemon
+php binary:      /usr/bin/php
+nginx binary:    /usr/sbin/nginx
+mysql client:    /usr/bin/mysql
+
+
+==================== 1. OS, HARDWARE, TIME ====================
+
+$ cat /etc/os-release
+PRETTY_NAME="Debian GNU/Linux 11 (bullseye)"
+NAME="Debian GNU/Linux"
+VERSION_ID="11"
+VERSION="11 (bullseye)"
+VERSION_CODENAME=bullseye
+ID=debian
+HOME_URL="https://www.debian.org/"
+SUPPORT_URL="https://www.debian.org/support"
+BUG_REPORT_URL="https://bugs.debian.org/"
+
+$ uname -a
+Linux 1d8e0ec0e7c0 7.2.12-orbstack-00394-gbecdd6130068 #1 SMP PREEMPT Thu Oct 22 22:17:17 UTC 2026 aarch64 GNU/Linux
+
+$ nproc; free -h
+10
+               total        used        free      shared  buff/cache   available
+Mem:           7.8Gi       416Mi       6.3Gi        59Mi       1.2Gi       7.2Gi
+Swap:          8.8Gi          0B       8.8Gi
+
+$ df -hT -x tmpfs -x devtmpfs
+Filesystem     Type     Size  Used Avail Use% Mounted on
+overlay        overlay   34G  6.8G   28G  20% /
+/dev/vdb1      btrfs     34G  6.8G   28G  20% /etc/hosts
+
+$ timedatectl 2>/dev/null || cat /etc/timezone
+Etc/UTC
+
+$ uptime
+ 10:04:58 up  1:56,  0 users,  load average: 0.31, 0.16, 0.14
+
+
+==================== 1b. LIGHTSAIL / EC2 METADATA (IMDSv2) ====================
+metadata service not reachable
+
+
+==================== 2. BITNAMI STACK ====================
+
+$ ls -la /opt/bitnami
+total 8
+drwxr-xr-x 1 root root  6 Nov 12 10:04 .
+drwxr-xr-x 1 root root 14 Nov 12 10:04 ..
+-rw-r--r-- 1 root root 98 Nov 12 10:04 .bitnami_components.json
+-rwxr-xr-x 1 root root 41 Nov 12 10:04 ctlscript.sh
+drwxr-xr-x 1 root root 24 Nov 12 10:04 letsencrypt
+drwxr-xr-x 1 root root  6 Nov 12 10:04 mariadb
+drwxr-xr-x 1 root root  8 Nov 12 10:04 nginx
+drwxr-xr-x 1 root root  6 Nov 12 10:04 php
+drwxr-xr-x 1 root root 18 Nov 12 10:04 phpmyadmin
+
+$ cat /opt/bitnami/.bitnami_components.json 2>/dev/null || cat /opt/bitnami/properties.ini 2>/dev/null
+{"name":"nginx","version":"1.23.4","components":["nginx","php","mariadb","phpmyadmin","varnish"]}
+
+$ /opt/bitnami/ctlscript.sh status 2>/dev/null
+php-fpm already running
+
+$ ls -la /opt/bitnami/letsencrypt /opt/bitnami/bncert-tool* 2>/dev/null
+/opt/bitnami/letsencrypt:
+total 0
+drwxr-xr-x 1 root root 24 Nov 12 10:04 .
+drwxr-xr-x 1 root root  6 Nov 12 10:04 ..
+drwxr-xr-x 1 root root 88 Nov 12 10:04 certificates
+(exit 2)
+
+
+==================== 11. USERS, GROUPS, SUDO ====================
+uid=1(daemon) gid=1(daemon) groups=1(daemon)
+uid=1000(bitnami) gid=1000(bitnami) groups=1000(bitnami),1(daemon)
+uid=33(www-data) gid=33(www-data) groups=33(www-data)
+
+$ getent group daemon www-data bitnami
+daemon:x:1:bitnami
+www-data:x:33:
+bitnami:x:1000:
+
+$ sudo -l -U "bitnami" 2>&1
+Matching Defaults entries for bitnami on 1d8e0ec0e7c0:
+    env_reset, mail_badpass, secure_path=/usr/local/sbin\:/usr/local/bin\:/usr/sbin\:/usr/bin\:/sbin\:/bin
+
+User bitnami may run the following commands on 1d8e0ec0e7c0:
+    (ALL) NOPASSWD: [REDACTED]
+
+$ ls -la /etc/sudoers.d/
+total 8
+drwxr-xr-x 1 root root  20 Nov 12 10:04 .
+drwxr-xr-x 1 root root   6 Nov 12 10:04 ..
+-r--r----- 1 root root  31 Nov 12 10:04 90-bitnami
+-r--r----- 1 root root 958 Jun  4 10:31 README
+
+$ command -v setfacl getfacl
+/usr/bin/setfacl
+/usr/bin/getfacl
+
+
+==================== 12. SSH AND SECURITY ====================
+
+$ sshd -T 2>/dev/null | grep -Ei '^(port|permitrootlogin|passwordauthentication|pubkeyauthentication|kbdinteractiveauthentication|allowusers|allowgroups) '
+port 22
+permitrootlogin without-password
+pubkeyauthentication yes
+passwordauthentication no
+kbdinteractiveauthentication no
+
+$ for f in /etc/ssh/ssh_host_*_key.pub; do ssh-keygen -lf "$f"; done
+1024 SHA256:4oz1V8zWeuaCTYyCFls3heGlL1ALtiYTJVuNQ5WiTqA root@13f4003bf4d3 (DSA)
+256 SHA256:TWdCVi13GAfcyRQXgkq38YoH8RXFRAz0I0zdz/hXt/4 root@13f4003bf4d3 (ECDSA)
+256 SHA256:P+RzOvbRWjv+loetZEl8yj0aovhU7g9S9LfLDAk2Erk root@13f4003bf4d3 (ED25519)
+3072 SHA256:THv88i2U7hvU8U/6yYlQI2jI1ybxrrpDEHJDF3LZJPQ root@13f4003bf4d3 (RSA)
+
+$ for h in /root /home/*; do f="$h/.ssh/authorized_keys"; [ -f "$f" ] && { echo "--- $f"; ssh-keygen -lf "$f"; }; done
+--- /home/bitnami/.ssh/authorized_keys
+256 SHA256:koRWx0+7+RiqdaQpVLDhVC5Y4p2e2M6tGCAgabZeKfo keelson-test (ED25519)
+
+$ ss -tlnp
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess                        
+LISTEN 0      511          0.0.0.0:80        0.0.0.0:*    users:(("nginx",pid=274,fd=6))
+LISTEN 0      128          0.0.0.0:22        0.0.0.0:*    users:(("sshd",pid=1,fd=3))   
+LISTEN 0      80         127.0.0.1:3306      0.0.0.0:*                                  
+LISTEN 0      128             [::]:22           [::]:*    users:(("sshd",pid=1,fd=4))   
+
+$ ufw status verbose 2>/dev/null || echo 'ufw not installed'
+ufw not installed
+
+$ systemctl is-active fail2ban 2>/dev/null; dpkg -l unattended-upgrades 2>/dev/null | tail -1
+
+$ apt-get -s upgrade 2>/dev/null | grep -c '^Inst' | sed 's/^/pending package upgrades: /'
+pending package upgrades: 0
+
+
+==================== 13. OTHER APPS ON THIS SERVER (for fleet reuse) ====================
+
+$ find /opt/bitnami /var/www /home /srv -maxdepth 6 \( -name artisan -o -name wp-config.php \) -type f 2>/dev/null | grep -v '/releases/' | head -20
+
+
+==================== 14. QUICK SUMMARY ====================
+OS:              Debian GNU/Linux 11 (bullseye)
+CPU / RAM:       10 cores / 7.8Gi
+Disk free (/):   28G free of 34G
+PHP:             8.1.34
+Laravel:         Laravel Framework 10.50.4
+Nginx:           1.18.0
+DB connection:   mysql @ 127.0.0.1
+Queue / Session: sync / file
+Base dir:        /opt/bitnami/nginx/html  (current -> /opt/bitnami/nginx/html/releases/1113)
+Releases kept:   6
+Uploads size:    8.0K
+App owner / web: bitnami / daemon

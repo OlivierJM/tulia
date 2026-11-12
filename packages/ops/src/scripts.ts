@@ -23,7 +23,11 @@ export function loadScript(name: string): { content: string; sha256: string } {
   if (!s) {
     const dir = scriptsDir();
     const lib = readFileSync(join(dir, 'lib.sh'), 'utf8');
-    const body = readFileSync(join(dir, name), 'utf8');
+    // `# keelson:include other.sh` lines are replaced by that file (one level, no recursion).
+    const body = readFileSync(join(dir, name), 'utf8').replace(
+      /^# keelson:include ([\w.-]+\.sh)$/gm,
+      (_m, inc: string) => readFileSync(join(dir, inc), 'utf8'),
+    );
     // Scripts are self-contained when sent: the shared library is prepended.
     const content = `${lib}\n# ---- ${name}\n${body}`;
     s = { content, sha256: createHash('sha256').update(content).digest('hex') };

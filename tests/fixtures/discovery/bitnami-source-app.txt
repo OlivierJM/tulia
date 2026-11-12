@@ -1,0 +1,265 @@
+
+
+==================== 0. RUN INFO ====================
+report:          
+date (local):    Thu Nov 12 10:05:00 UTC 2026
+date (UTC):      Thu Nov 12 10:05:00 UTC 2026
+run as:          root (EUID=0)
+base_directory:  /opt/bitnami/nginx/html
+current:         /opt/bitnami/nginx/html/current -> /opt/bitnami/nginx/html/releases/1113
+.env file used:  /opt/bitnami/nginx/html/.env
+app owner:       bitnami
+web user:        daemon
+php binary:      /usr/bin/php
+nginx binary:    /usr/sbin/nginx
+mysql client:    /usr/bin/mysql
+
+
+==================== 5. DEPLOYMENT LAYOUT (releases / current / shared) ====================
+
+$ ls -la "/opt/bitnami/nginx/html"
+total 16
+drwxrwsr-x 1 bitnami daemon 104 Nov 12 10:04 .
+drwxr-xr-x 1 root    root     8 Nov 12 10:04 ..
+-rw-r----- 1 bitnami daemon 700 Nov 12 10:04 .env
+-rw-r--r-- 1 bitnami daemon 700 Nov 12 10:04 .env.save1
+-rw-r--r-- 1 bitnami daemon 700 Nov 12 10:04 .env\
+lrwxrwxrwx 1 bitnami daemon  37 Nov 12 10:04 current -> /opt/bitnami/nginx/html/releases/1113
+drwxrwsr-x 1 bitnami daemon  46 Nov 12 10:04 releases
+drwxrwsr-x 1 bitnami daemon  32 Nov 12 10:04 storage
+drwxrwsr-x 1 bitnami daemon   0 Nov 12 10:04 temp-folder
+
+$ ls -la "/opt/bitnami/nginx/html/releases" 2>/dev/null
+total 0
+drwxrwsr-x 1 bitnami daemon  46 Nov 12 10:04 .
+drwxrwsr-x 1 bitnami daemon 104 Nov 12 10:04 ..
+drwxrwsr-x 1 bitnami daemon 192 Nov 12 10:04 1109
+drwxrwsr-x 1 bitnami daemon 192 Nov 12 10:04 1110
+drwxrwsr-x 1 bitnami daemon 192 Nov 12 10:04 1111
+drwxrwsr-x 1 bitnami daemon 192 Nov 12 10:04 1112
+drwxrwsr-x 1 bitnami daemon 192 Nov 12 10:04 1113
+drwxrwsr-x 1 bitnami daemon 192 Nov 12 10:04 894
+
+$ readlink "/opt/bitnami/nginx/html/current"; readlink -f "/opt/bitnami/nginx/html/current"
+/opt/bitnami/nginx/html/releases/1113
+/opt/bitnami/nginx/html/releases/1113
+lock directory: not present (good)
+
+$ ls -la "/opt/bitnami/nginx/html/current/" | head -60
+total 28
+drwxrwsr-x 1 bitnami daemon  192 Nov 12 10:04 .
+drwxrwsr-x 1 bitnami daemon   46 Nov 12 10:04 ..
+lrwxrwxrwx 1 bitnami daemon   28 Nov 12 10:04 .env -> /opt/bitnami/nginx/html/.env
+drwxrwsr-x 1 bitnami daemon   20 Nov 12 10:04 .github
+-rw-r--r-- 1 bitnami daemon  832 Nov 12 09:37 README.md
+drwxrwsr-x 1 bitnami daemon   16 Nov 12 09:37 app
+-rwxr-xr-x 1 bitnami daemon 6941 Nov 12 09:37 artisan
+drwxrwsr-x 1 bitnami daemon   10 Nov 12 09:37 bootstrap
+-rw-r--r-- 1 bitnami daemon  719 Nov 12 09:37 composer.json
+-rw-r--r-- 1 bitnami daemon 1626 Nov 12 09:37 composer.lock
+drwxrwsr-x 1 bitnami daemon   44 Nov 12 09:37 config
+drwxrwsr-x 1 bitnami daemon   66 Nov 12 09:37 public
+drwxrwsr-x 1 bitnami daemon   14 Nov 12 09:37 routes
+lrwxrwxrwx 1 bitnami daemon   31 Nov 12 10:04 storage -> /opt/bitnami/nginx/html/storage
+drwxrwsr-x 1 bitnami daemon   16 Nov 12 09:37 vendor
+
+$ ls -la "/opt/bitnami/nginx/html/current/storage" "/opt/bitnami/nginx/html/current/.env" "/opt/bitnami/nginx/html/current/public/storage" 2>&1
+ls: cannot access '/opt/bitnami/nginx/html/current/public/storage': No such file or directory
+lrwxrwxrwx 1 bitnami daemon 28 Nov 12 10:04 /opt/bitnami/nginx/html/current/.env -> /opt/bitnami/nginx/html/.env
+lrwxrwxrwx 1 bitnami daemon 31 Nov 12 10:04 /opt/bitnami/nginx/html/current/storage -> /opt/bitnami/nginx/html/storage
+(exit 2)
+
+$ ls -la "/opt/bitnami/nginx/html/shared" 2>/dev/null
+(exit 2)
+
+
+==================== 5b. SIZES (disk planning) ====================
+
+$ du -sh "/opt/bitnami/nginx/html" 2>/dev/null
+604K	/opt/bitnami/nginx/html
+
+$ for r in "/opt/bitnami/nginx/html"/releases/*/; do printf '%-50s %8s  uploads=%s\n' "$r" "$(du -sh "$r" 2>/dev/null | cut -f1)" "$(du -sh "$r/public/uploads" 2>/dev/null | cut -f1)"; done
+/opt/bitnami/nginx/html/releases/1109/                  96K  uploads=8.0K
+/opt/bitnami/nginx/html/releases/1110/                  96K  uploads=8.0K
+/opt/bitnami/nginx/html/releases/1111/                  96K  uploads=8.0K
+/opt/bitnami/nginx/html/releases/1112/                  96K  uploads=8.0K
+/opt/bitnami/nginx/html/releases/1113/                  96K  uploads=8.0K
+/opt/bitnami/nginx/html/releases/894/                   96K  uploads=8.0K
+
+$ du -sh "/opt/bitnami/nginx/html/current/public/uploads" 2>/dev/null; find "/opt/bitnami/nginx/html/current/public/uploads" -type f 2>/dev/null | wc -l
+8.0K	/opt/bitnami/nginx/html/current/public/uploads
+2
+
+$ du -sh "/opt/bitnami/nginx/html/storage" "/opt/bitnami/nginx/html/storage"/* 2>/dev/null
+12K	/opt/bitnami/nginx/html/storage
+
+$ du -sh "/opt/bitnami/nginx/html/storage"/app/* 2>/dev/null
+4.0K	/opt/bitnami/nginx/html/storage/app/backups
+4.0K	/opt/bitnami/nginx/html/storage/app/public
+
+
+==================== 5c. PERMISSIONS / OWNERSHIP ====================
+
+$ stat -c '%U:%G %a %n' "/opt/bitnami/nginx/html" "/opt/bitnami/nginx/html/current" "/opt/bitnami/nginx/html/releases/1113" "/opt/bitnami/nginx/html/storage" "/opt/bitnami/nginx/html/.env" "/opt/bitnami/nginx/html/current/public/uploads" "/opt/bitnami/nginx/html/current/bootstrap/cache" 2>&1
+bitnami:daemon 2775 /opt/bitnami/nginx/html
+bitnami:daemon 777 /opt/bitnami/nginx/html/current
+bitnami:daemon 2775 /opt/bitnami/nginx/html/releases/1113
+bitnami:daemon 2775 /opt/bitnami/nginx/html/storage
+bitnami:daemon 640 /opt/bitnami/nginx/html/.env
+bitnami:daemon 2777 /opt/bitnami/nginx/html/current/public/uploads
+bitnami:daemon 2775 /opt/bitnami/nginx/html/current/bootstrap/cache
+
+$ find "/opt/bitnami/nginx/html/current/public/uploads" ! -user "bitnami" -printf '%u:%g %m %p\n' 2>/dev/null | head -20
+
+$ find "/opt/bitnami/nginx/html/current/public/uploads" ! -readable 2>/dev/null | head -20
+
+$ getfacl -p "/opt/bitnami/nginx/html/storage" 2>/dev/null | head -20
+# file: /opt/bitnami/nginx/html/storage
+# owner: bitnami
+# group: daemon
+# flags: -s-
+user::rwx
+group::rwx
+other::r-x
+
+
+
+==================== 6. .ENV (names; values only for non-secret keys) ====================
+APP_NAME=Sekela
+APP_ENV=staging
+APP_KEY=[REDACTED]
+APP_DEBUG=true
+APP_URL=https://testapi.sekela.app
+LOG_CHANNEL=stack
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE= sekela
+DB_USERNAME=<hidden>
+DB_PASSWORD=[REDACTED]
+SESSION_DRIVER=database
+SESSION_LIFETIME=120
+QUEUE_CONNECTION=sync
+CACHE_DRIVER=file
+FILESYSTEM_DISK=local
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=<hidden>
+MAIL_PASSWORD=[REDACTED]
+MAIL_ENCRYPTION=tls
+BACKUP_TEMP_PATH=/opt/bitnami/nginx/html/storage/app/backup-temp
+   ^ DRIFT: BACKUP_TEMP_PATH references /opt/bitnami
+JWT_SECRET=[REDACTED]
+SESSION_DRIVER=file
+SESSION_LIFETIME=60
+
+
+==================== 7. LARAVEL / COMPOSER ====================
+
+$ php artisan --version
+Laravel Framework 10.50.4
+
+$ php artisan about
+
+  Environment ........................................................
+  Application Name ..................................... Sekela
+  Laravel Version ...................................... 10.50.4
+  PHP Version .......................................... 8.1.34
+  Environment .......................................... staging
+  Debug Mode ........................................... ENABLED
+  URL .................................................. testapi.sekela.app
+  Maintenance Mode ..................................... OFF
+
+  Drivers ............................................................
+  Cache ................................................ file
+  Database ............................................. mysql
+  Queue ................................................ sync
+  Session .............................................. database
+
+$ php artisan tinker (selected config values)
+app.env                                  "staging"
+app.debug                                true
+app.url                                  "https:\/\/testapi.sekela.app"
+app.timezone                             "UTC"
+database.default                         "mysql"
+database.connections.mysql.driver        "mysql"
+queue.default                            "sync"
+cache.default                            "file"
+session.driver                           "database"
+filesystems.default                      "local"
+mail.default                             "smtp"
+logging.default                          "stack"
+broadcasting.default                     "log"
+filesystems local dir perm               775
+filesystems public dir perm              775
+
+
+$ php artisan migrate:status
+  Migration name .............................................. Batch / Status
+  2014_10_12_000000_create_users_table ........................ [1] Ran
+
+$ php artisan schedule:list
+  * * * * *  Closure at: app/Console/Kernel.php:21 ........ Next Due: 1 minute from now
+  0 */8 * * *  php artisan backup:create .................. Next Due: 3 hours from now
+  0 0 * * 0  php artisan backup:cleanup ................... Next Due: 4 days from now
+
+$ ls -la "/opt/bitnami/nginx/html/current/bootstrap/cache"
+total 0
+drwxrwsr-x 1 bitnami daemon 20 Nov 12 09:37 .
+drwxrwsr-x 1 bitnami daemon 10 Nov 12 09:37 ..
+-rw-r--r-- 1 bitnami daemon  0 Nov 12 09:37 .gitignore
+
+
+==================== 7b. composer.json ====================
+[require]
+  php: ^8.1
+  guzzlehttp/guzzle: ^7.2
+  laravel/framework: ^10.10
+  laravel/sanctum: ^3.3
+  laravel/tinker: ^2.8
+  lcobucci/jwt: ^5.3
+  spatie/laravel-backup: ^8.4
+[require-dev]
+  fakerphp/faker: ^1.9.1
+  phpunit/phpunit: ^10.1
+[config.platform] {"php":"8.1.0"}
+[scripts] post-autoload-dump
+
+
+==================== 7c. composer.lock (installed packages and platform requirements) ====================
+[packages]
+  guzzlehttp/guzzle 7.8.1
+  laravel/framework v10.50.4
+  laravel/sanctum v3.3.3
+  laravel/tinker v2.11.1
+  lcobucci/clock 3.2.0
+  lcobucci/jwt 5.3.0
+  nesbot/carbon 2.72.6
+  spatie/laravel-backup 8.8.2
+  symfony/http-kernel v6.4.18
+  symfony/mime v6.4.18
+[packages-dev count] 2
+[platform] {"php":"^8.1"}
+[platform-overrides] {"php":"8.1.0"}
+[php / ext requirements from installed packages]
+  ext-ctype <- laravel/framework (*)
+  ext-filter <- laravel/framework (*)
+  ext-hash <- laravel/framework (*)
+  ext-json <- guzzlehttp/guzzle (*), laravel/sanctum (*), nesbot/carbon (*)
+  ext-mbstring <- laravel/framework (*)
+  ext-openssl <- laravel/framework (*), lcobucci/jwt (*)
+  ext-session <- laravel/framework (*)
+  ext-sodium <- lcobucci/jwt (*)
+  ext-tokenizer <- laravel/framework (*)
+  ext-zip <- spatie/laravel-backup (^1.14.0)
+  php <- guzzlehttp/guzzle (^7.2.5 || ^8.0), laravel/framework (^8.1), laravel/sanctum (^8.0.2), laravel/tinker (^7.2.5|^8.0), lcobucci/clock (~8.1.0 || ~8.2.0 || ~8.3.0), lcobucci/jwt (~8.1.0 || ~8.2.0 || ~8.3.0), nesbot/carbon (^7.1.8 || ^8.0), spatie/laravel-backup (^8.1), symfony/http-kernel (>=8.1), symfony/mime (>=8.1)
+
+
+==================== 7d. vendor platform check ====================
+
+$ grep -oE 'PHP_VERSION_ID >= [0-9]+|extension_loaded\(.[a-z_]+.\)' "/opt/bitnami/nginx/html/current/vendor/composer/platform_check.php" 2>/dev/null | sort -u
+PHP_VERSION_ID >= 80100
+extension_loaded('mbstring')
+extension_loaded('openssl')
+extension_loaded('zip')

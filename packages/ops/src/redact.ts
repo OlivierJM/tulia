@@ -14,6 +14,7 @@ const patterns: [RegExp, string][] = [
     '$1[REDACTED]',
   ],
   [/(IDENTIFIED BY(?: PASSWORD)? )'[^']*'/gi, "$1'[REDACTED]'"],
+  [/(USING(?: PASSWORD\()? )'[^']*'/gi, "$1'[REDACTED]'"],
   [
     /((?:fastcgi_param|env|set)[ \t]+[$A-Za-z0-9_]*(?:pass|secret|token|key)[A-Za-z0-9_]*[ \t]+)[^;\n]+/gi,
     '$1[REDACTED]',

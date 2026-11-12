@@ -265,6 +265,7 @@ export const discoveries = pgTable(
     /** Sanitized, parsed discovery (no secrets). */
     data: jsonb('data').$type<Record<string, unknown>>().notNull(),
     reportSha256: text('report_sha256'),
+    runId: uuid('run_id'),
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

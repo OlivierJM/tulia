@@ -50,6 +50,9 @@ importers:
       '@fastify/swagger-ui':
         specifier: ^6.1.3
         version: 6.1.3
+      '@keelson/analyzers':
+        specifier: workspace:*
+        version: link:../../packages/analyzers
       '@keelson/brand':
         specifier: workspace:*
         version: link:../../packages/brand
@@ -101,6 +104,9 @@ importers:
       ssh2:
         specifier: ^1.17.0
         version: 1.17.0
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -214,6 +220,18 @@ importers:
         specifier: ^4.23.15
         version: 4.23.15
 
+  packages/analyzers:
+    dependencies:
+      '@keelson/shared':
+        specifier: workspace:*
+        version: link:../shared
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
   packages/brand:
     devDependencies:
       '@types/react':
@@ -278,6 +296,9 @@ importers:
 
   packages/ops:
     dependencies:
+      '@keelson/analyzers':
+        specifier: workspace:*
+        version: link:../analyzers
       '@keelson/db':
         specifier: workspace:*
         version: link:../db

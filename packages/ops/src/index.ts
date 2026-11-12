@@ -1,4 +1,10 @@
-export { buildRegistry, knownHostsLine, operations } from './catalog';
+export {
+  buildRegistry,
+  discoverInput,
+  discoverySteps,
+  knownHostsLine,
+  operations,
+} from './catalog';
 export type {
   AnyOperation,
   OpContext,
@@ -7,6 +13,14 @@ export type {
   ServerRow,
 } from './catalog/types';
 export { defineOperation } from './catalog/types';
+export {
+  latestDiscovery,
+  type NewFinding,
+  persistDiscovery,
+  recomputeServerStatus,
+  runDriftScan,
+  syncFindings,
+} from './discovery';
 export { checkApproval } from './engine/approvals';
 export { Engine, type EngineDeps, RemoteNotAllowedError } from './engine/engine';
 export {
@@ -16,6 +30,7 @@ export {
   type StepSpec,
   type WorkflowRunner,
 } from './engine/runs';
+export { policiesDir, readPolicy } from './policies';
 export { Redactor, redact } from './redact';
 export { inputHash, loadScript, scriptsDir, sha256 } from './scripts';
 export {

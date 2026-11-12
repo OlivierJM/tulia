@@ -17,8 +17,8 @@ Current phase: 2 · Last verified: 2026-11-12T13:10Z · `pnpm verify`: passing
 
 ## Phase 2 — SSH runner, discovery and drift  ⏳
 - [x] 2.1 Operation framework and ssh2 runner with pinning
-- [ ] 2.2 SCAN_HOST_KEY, DISCOVER_*, SCAN_DRIFT; discovery parsers   ← next
-- [ ] 2.3 Report upload
+- [x] 2.2 SCAN_HOST_KEY, DISCOVER_*, SCAN_DRIFT; discovery parsers
+- [ ] 2.3 Report upload   ← next
 - [ ] 2.4 Bitnami source fixture container
 - [ ] 2.5 UI: Add server, Discovery tabs, Findings, Operations catalog
 
@@ -62,7 +62,7 @@ Current phase: 2 · Last verified: 2026-11-12T13:10Z · `pnpm verify`: passing
 - [ ] 9.4 README, runbooks, CHANGELOG v1.0.0
 
 ## Operator actions
-- (none yet)
+- [ ] GATE 2: register the real staging server, pin its host key, allowlist it, set KEELSON_ALLOW_REMOTE=1 and run discovery from the UI (see Part F, Phase 2)
 
 ## Decisions
 - [0001](docs/decisions/0001-biome-instead-of-eslint-prettier.md) Use Biome instead of ESLint + Prettier

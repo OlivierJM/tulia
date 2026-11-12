@@ -1,0 +1,338 @@
+
+
+==================== 0. RUN INFO ====================
+report:          
+date (local):    Thu Nov 12 10:05:00 UTC 2026
+date (UTC):      Thu Nov 12 10:05:00 UTC 2026
+run as:          root (EUID=0)
+base_directory:  /opt/bitnami/nginx/html
+current:         /opt/bitnami/nginx/html/current -> /opt/bitnami/nginx/html/releases/1113
+.env file used:  /opt/bitnami/nginx/html/.env
+app owner:       bitnami
+web user:        daemon
+php binary:      /usr/bin/php
+nginx binary:    /usr/sbin/nginx
+mysql client:    /usr/bin/mysql
+
+
+==================== 3. PHP ====================
+
+$ "/usr/bin/php" -v
+PHP 8.1.34 (cli) (built: Oct 21 2026 08:22:23) (NTS)
+Copyright (c) The PHP Group
+Zend Engine v4.1.34, Copyright (c) Zend Technologies
+    with Zend OPcache v8.1.34, Copyright (c), by Zend Technologies
+
+$ "/usr/bin/php" --ini
+Configuration File (php.ini) Path: /etc/php/8.1/cli
+Loaded Configuration File:         /etc/php/8.1/cli/php.ini
+Scan for additional .ini files in: /etc/php/8.1/cli/conf.d
+Additional .ini files parsed:      /etc/php/8.1/cli/conf.d/10-mysqlnd.ini,
+/etc/php/8.1/cli/conf.d/10-opcache.ini,
+/etc/php/8.1/cli/conf.d/10-pdo.ini,
+/etc/php/8.1/cli/conf.d/15-xml.ini,
+/etc/php/8.1/cli/conf.d/20-bcmath.ini,
+/etc/php/8.1/cli/conf.d/20-calendar.ini,
+/etc/php/8.1/cli/conf.d/20-ctype.ini,
+/etc/php/8.1/cli/conf.d/20-curl.ini,
+/etc/php/8.1/cli/conf.d/20-dom.ini,
+/etc/php/8.1/cli/conf.d/20-exif.ini,
+/etc/php/8.1/cli/conf.d/20-ffi.ini,
+/etc/php/8.1/cli/conf.d/20-fileinfo.ini,
+/etc/php/8.1/cli/conf.d/20-ftp.ini,
+/etc/php/8.1/cli/conf.d/20-gd.ini,
+/etc/php/8.1/cli/conf.d/20-gettext.ini,
+/etc/php/8.1/cli/conf.d/20-gmp.ini,
+/etc/php/8.1/cli/conf.d/20-iconv.ini,
+/etc/php/8.1/cli/conf.d/20-intl.ini,
+/etc/php/8.1/cli/conf.d/20-mbstring.ini,
+/etc/php/8.1/cli/conf.d/20-mysqli.ini,
+/etc/php/8.1/cli/conf.d/20-pdo_mysql.ini,
+/etc/php/8.1/cli/conf.d/20-pdo_sqlite.ini,
+/etc/php/8.1/cli/conf.d/20-phar.ini,
+/etc/php/8.1/cli/conf.d/20-posix.ini,
+/etc/php/8.1/cli/conf.d/20-readline.ini,
+/etc/php/8.1/cli/conf.d/20-shmop.ini,
+/etc/php/8.1/cli/conf.d/20-simplexml.ini,
+/etc/php/8.1/cli/conf.d/20-soap.ini,
+/etc/php/8.1/cli/conf.d/20-sockets.ini,
+/etc/php/8.1/cli/conf.d/20-sqlite3.ini,
+/etc/php/8.1/cli/conf.d/20-sysvmsg.ini,
+/etc/php/8.1/cli/conf.d/20-sysvsem.ini,
+/etc/php/8.1/cli/conf.d/20-sysvshm.ini,
+/etc/php/8.1/cli/conf.d/20-tokenizer.ini,
+/etc/php/8.1/cli/conf.d/20-xmlreader.ini,
+/etc/php/8.1/cli/conf.d/20-xmlwriter.ini,
+/etc/php/8.1/cli/conf.d/20-xsl.ini,
+/etc/php/8.1/cli/conf.d/20-zip.ini
+
+
+$ "/usr/bin/php" -m
+[PHP Modules]
+bcmath
+calendar
+Core
+ctype
+curl
+date
+dom
+exif
+FFI
+fileinfo
+filter
+ftp
+gd
+gettext
+gmp
+hash
+iconv
+intl
+json
+libxml
+mbstring
+mysqli
+mysqlnd
+openssl
+pcntl
+pcre
+PDO
+pdo_mysql
+pdo_sqlite
+Phar
+posix
+readline
+Reflection
+session
+shmop
+SimpleXML
+soap
+sockets
+sodium
+SPL
+sqlite3
+standard
+sysvmsg
+sysvsem
+sysvshm
+tokenizer
+xml
+xmlreader
+xmlwriter
+xsl
+Zend OPcache
+zip
+zlib
+
+[Zend Modules]
+Zend OPcache
+
+
+$ "/usr/bin/php" -r 'foreach(["memory_limit","upload_max_filesize","post_max_size","max_execution_time","max_input_time","max_input_vars","date.timezone","display_errors","expose_php","opcache.enable","opcache.enable_cli","opcache.validate_timestamps","opcache.revalidate_freq","opcache.revalidate_path","opcache.memory_consumption","realpath_cache_size","disable_functions"] as $k) printf("%-30s %s\n", $k, var_export(ini_get($k), true));'
+memory_limit                   '-1'
+upload_max_filesize            '2M'
+post_max_size                  '8M'
+max_execution_time             '0'
+max_input_time                 '-1'
+max_input_vars                 '1000'
+date.timezone                  ''
+display_errors                 ''
+expose_php                     '1'
+opcache.enable                 '1'
+opcache.enable_cli             '0'
+opcache.validate_timestamps    '1'
+opcache.revalidate_freq        '2'
+opcache.revalidate_path        '0'
+opcache.memory_consumption     '128'
+realpath_cache_size            '4096K'
+disable_functions              ''
+
+$ ls -la /usr/bin/php* /opt/bitnami/php/bin 2>/dev/null; ls /etc/php 2>/dev/null
+lrwxrwxrwx 1 root root      21 Nov 12 10:04 /usr/bin/php -> /etc/alternatives/php
+-rwxr-xr-x 1 root root 5436416 Oct 21 08:22 /usr/bin/php8.1
+
+/opt/bitnami/php/bin:
+total 4
+drwxr-xr-x 1 root root  6 Nov 12 10:04 .
+drwxr-xr-x 1 root root  6 Nov 12 10:04 ..
+lrwxrwxrwx 1 root root 15 Nov 12 10:04 php -> /usr/bin/php8.1
+8.1
+
+
+==================== 3b. PHP-FPM ====================
+
+$ ps -eo user,group,pid,etime,cmd | grep -E '[p]hp-fpm'
+root     root         272       00:03 php-fpm: master process (/etc/php/8.1/fpm/php-fpm.conf)
+
+$ for f in /opt/bitnami/php/etc/php-fpm.conf /opt/bitnami/php/etc/php-fpm.d/*.conf /etc/php/*/fpm/php-fpm.conf /etc/php/*/fpm/pool.d/*.conf; do [ -f "$f" ] && { echo "--- $f"; grep -vE '^[[:space:]]*(;|$)' "$f"; }; done
+--- /etc/php/8.1/fpm/php-fpm.conf
+[global]
+error_log = /var/log/php8.1-fpm.log
+include=/etc/php/8.1/fpm/pool.d/*.conf
+--- /etc/php/8.1/fpm/pool.d/www.conf
+[www]
+user = daemon
+group = daemon
+listen = /opt/bitnami/php/var/run/www.sock
+listen.owner = daemon
+listen.group = daemon
+listen.mode = 0660
+pm = ondemand
+pm.max_children = 5
+request_terminate_timeout = 300
+php_admin_value[memory_limit] = 128M
+php_admin_value[upload_max_filesize] = 40M
+php_admin_value[post_max_size] = 40M
+
+$ ls -la /opt/bitnami/php/var/run/ /run/php/ 2>/dev/null
+/opt/bitnami/php/var/run/:
+total 0
+drwxr-xr-x 1 root   root   16 Nov 12 10:04 .
+drwxr-xr-x 1 root   root    6 Nov 12 10:04 ..
+srw-rw---- 1 daemon daemon  0 Nov 12 10:04 www.sock
+(exit 2)
+
+
+==================== 4. NGINX / APACHE ====================
+
+$ "/usr/sbin/nginx" -V
+nginx version: nginx/1.18.0
+built with OpenSSL 1.1.1w  11 Sep 2023
+TLS SNI support enabled
+configure arguments: --with-cc-opt='-g -O2 -ffile-prefix-map=/build/reproducible-path/nginx-1.18.0=. -fstack-protector-strong -Wformat -Werror=format-security -fPIC -Wdate-time -D_FORTIFY_SOURCE=2' --with-ld-opt='-Wl,-z,relro -Wl,-z,now -fPIC' --prefix=/usr/share/nginx --conf-path=/etc/nginx/nginx.conf --http-log-path=/var/log/nginx/access.log --error-log-path=/var/log/nginx/error.log --lock-path=/var/lock/nginx.lock --pid-path=/run/nginx.pid --modules-path=/usr/lib/nginx/modules --http-client-body-temp-path=/var/lib/nginx/body --http-fastcgi-temp-path=/var/lib/nginx/fastcgi --http-proxy-temp-path=/var/lib/nginx/proxy --http-scgi-temp-path=/var/lib/nginx/scgi --http-uwsgi-temp-path=/var/lib/nginx/uwsgi --with-compat --with-debug --with-pcre-jit --with-http_ssl_module --with-http_stub_status_module --with-http_realip_module --with-http_auth_request_module --with-http_v2_module --with-http_dav_module --with-http_slice_module --with-threads --with-http_gzip_static_module --without-http_browser_module --without-http_geo_module --without-http_limit_req_module --without-http_limit_conn_module --without-http_memcached_module --without-http_referer_module --without-http_split_clients_module --without-http_userid_module
+
+$ "/usr/sbin/nginx" -T 2>&1 | grep -vE '^[[:space:]]*#|^[[:space:]]*$' | grep -vE '^[[:space:]]+[a-z]+/[a-z0-9.+-]+[[:space:]]+[a-z0-9 ]+;$'
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+user daemon daemon;
+worker_processes 1;
+pid /run/nginx.pid;
+events { worker_connections 256; }
+http {
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+    client_max_body_size 40M;
+    server {
+        listen 80 default_server;
+        server_name testapi.sekela.app;
+        root /opt/bitnami/nginx/html/current/public;
+        index index.php;
+        location / { try_files $uri $uri/ /index.php?$query_string; }
+        location ~ \.php$ {
+            fastcgi_pass unix:/opt/bitnami/php/var/run/www.sock;
+            fastcgi_index index.php;
+            include /etc/nginx/fastcgi_params;
+            fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+            fastcgi_read_timeout 300;
+        }
+    }
+}
+types {
+}
+fastcgi_param  QUERY_STRING       $query_string;
+fastcgi_param  REQUEST_METHOD     $request_method;
+fastcgi_param  CONTENT_TYPE       $content_type;
+fastcgi_param  CONTENT_LENGTH     $content_length;
+fastcgi_param  SCRIPT_NAME        $fastcgi_script_name;
+fastcgi_param  REQUEST_URI        $request_uri;
+fastcgi_param  DOCUMENT_URI       $document_uri;
+fastcgi_param  DOCUMENT_ROOT      $document_root;
+fastcgi_param  SERVER_PROTOCOL    $server_protocol;
+fastcgi_param  REQUEST_SCHEME     $scheme;
+fastcgi_param  HTTPS              $https if_not_empty;
+fastcgi_param  GATEWAY_INTERFACE  CGI/1.1;
+fastcgi_param  SERVER_SOFTWARE    nginx/$nginx_version;
+fastcgi_param  REMOTE_ADDR        $remote_addr;
+fastcgi_param  REMOTE_PORT        $remote_port;
+fastcgi_param  REMOTE_USER        $remote_user;
+fastcgi_param  SERVER_ADDR        $server_addr;
+fastcgi_param  SERVER_PORT        $server_port;
+fastcgi_param  SERVER_NAME        $server_name;
+fastcgi_param  REDIRECT_STATUS    200;
+fastcgi_param  HTTP_HOST        $host;
+
+$ ps -eo user,cmd | grep -E '[a]pache2|[h]ttpd' | head -5
+
+
+==================== 4b. SSL CERTIFICATES (public parts only) ====================
+
+$ ls -la /etc/letsencrypt/live 2>/dev/null; ls -la /opt/bitnami/letsencrypt/certificates 2>/dev/null
+total 8
+drwxr-xr-x 1 root root   88 Nov 12 10:04 .
+drwxr-xr-x 1 root root   24 Nov 12 10:04 ..
+-rw-r--r-- 1 root root 1139 Nov 12 10:04 testapi.sekela.app.crt
+-rw------- 1 root root 1704 Nov 12 10:04 testapi.sekela.app.key
+
+
+==================== 9. DATABASE ====================
+DB_CONNECTION=mysql  DB_HOST=127.0.0.1  DB_PORT=3306  DB_DATABASE=sekela  DB_SOCKET=
+
+$ ps -eo user,cmd | grep -E '[m]ysqld|[m]ariadbd|[p]ostgres' | head -3
+root     /bin/sh /usr/bin/mysqld_safe --bind-address=127.0.0.1
+mysql    /usr/sbin/mariadbd --basedir=/usr --datadir=/var/lib/mysql --plugin-dir=/usr/lib/mysql/plugin --user=mysql --bind-address=127.0.0.1 --skip-log-error --pid-file=/run/mysqld/mysqld.pid --socket=/run/mysqld/mysqld.sock
+root     logger -t mysqld -p daemon error
+
+-- server
++---------------------------+-----------+---------+--------------------+-------------------------------------------------------------------------------------------+--------+--------+---------+------------+------+
+| version                   | comment   | charset | collation          | sql_mode                                                                                  | tz     | sys_tz | log_bin | max_packet | lctn |
++---------------------------+-----------+---------+--------------------+-------------------------------------------------------------------------------------------+--------+--------+---------+------------+------+
+| 10.5.29-MariaDB-0+deb11u1 | Debian 11 | utf8mb4 | utf8mb4_general_ci | STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION | SYSTEM | UTC    |       0 |   16777216 |    0 |
++---------------------------+-----------+---------+--------------------+-------------------------------------------------------------------------------------------+--------+--------+---------+------------+------+
+
+-- schemas and sizes (MB)
++--------------------+--------+------+
+| table_schema       | tables | mb   |
++--------------------+--------+------+
+| information_schema |     82 |  0.2 |
+| mysql              |     31 |  2.9 |
+| performance_schema |     80 |  0.0 |
+| sekela             |      5 |  0.1 |
++--------------------+--------+------+
+
+-- engines in sekela
++--------+---+
+| engine | n |
++--------+---+
+| InnoDB | 5 |
++--------+---+
+
+-- table collations in sekela
++--------------------+---+
+| table_collation    | n |
++--------------------+---+
+| utf8mb4_unicode_ci | 5 |
++--------------------+---+
+
+-- largest tables
++-------------+------------+------+
+| table_name  | table_rows | mb   |
++-------------+------------+------+
+| users       |          2 |  0.0 |
+| jobs        |          0 |  0.0 |
+| migrations  |          1 |  0.0 |
+| sessions    |          0 |  0.0 |
+| failed_jobs |          0 |  0.0 |
++-------------+------------+------+
+
+-- routines / triggers / events / views
++----------+----------+--------+-------+
+| routines | triggers | events | views |
++----------+----------+--------+-------+
+|        0 |        0 |      0 |     0 |
++----------+----------+--------+-------+
+
+-- definers used (must exist on target)
+
+-- app user grants
++---------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Grants for root@localhost                                                                                                                                                 |
++---------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| GRANT ALL PRIVILEGES ON *.* TO `root`@`localhost` IDENTIFIED VIA unix_socket OR mysql_native_password USING '[REDACTED]' WITH GRANT OPTION |
+| GRANT PROXY ON ''@'%' TO 'root'@'localhost' WITH GRANT OPTION                                                                                                             |
++---------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+
+-- queue backlog (if database queue)
++--------------+-------------+
+| pending_jobs | failed_jobs |
++--------------+-------------+
+|            0 |           0 |
++--------------+-------------+

@@ -1,0 +1,121 @@
+# Drift rules (Part E.5). Data, not code: add or tune rules without changing Keelson.
+# targets: hooks (server-side deploy scripts), ci-hooks (scripts that run on the CI runner),
+#          workflows, cron, config (grep hits from config/*.php), env, database.
+# A rule has either `pattern` (regular expression, evaluated per line) or `check` (a built-in).
+version: 1
+rules:
+  - id: drift.bitnami_path
+    title: Bitnami paths
+    severity: high
+    targets: [hooks, cron, config, workflows]
+    pattern: "/opt/bitnami"
+    message: References a Bitnami path that will not exist on the new server.
+    fix: Use the base directory and PHP binary passed in by the deploy job, or the profile's paths.
+
+  - id: drift.ctlscript
+    title: Bitnami ctlscript calls
+    severity: high
+    targets: [hooks, cron]
+    pattern: '\bctlscript(\.sh)?\b'
+    message: Calls Bitnami's ctlscript, which only exists on Bitnami stacks.
+    fix: Reload services with `sudo -n systemctl reload <service>` from the sudo allowlist.
+
+  - id: drift.bitnami_fpm_service
+    title: Bitnami PHP-FPM service name
+    severity: high
+    targets: [hooks, cron]
+    pattern: 'bitnami\.php-fpm'
+    message: Uses the Bitnami PHP-FPM service name.
+    fix: Detect the FPM service (php*-fpm) as the kit's flush-opcache.sh does.
+
+  - id: drift.daemon_user
+    title: Bitnami web user `daemon`
+    severity: medium
+    targets: [hooks]
+    pattern: '(^|[^$\w-])daemon([^\w-]|$)'
+    ignoreComments: true
+    message: Assumes the web server runs as `daemon` (Bitnami). The new server uses www-data.
+    fix: Detect the web user from running processes, as set-file-permissions.sh already does.
+
+  - id: drift.bare_php
+    title: Bare `php` where `$php_executable` is available
+    severity: medium
+    targets: [hooks]
+    pattern: '(^|[\s;|&(])php -r'
+    requires: "php_executable"
+    ignoreComments: true
+    message: Calls `php` directly although the script receives `$php_executable`; on the new server `php` may be a different version.
+    fix: Use "$php_executable" -r … instead.
+
+  - id: drift.strict_host_key_checking
+    title: Host key checking disabled
+    severity: high
+    targets: [hooks, ci-hooks, workflows]
+    pattern: 'StrictHostKeyChecking\s+no'
+    message: SSH host keys are not verified, so a deploy could be sent to an impostor.
+    fix: Pass the server's known_hosts line (Keelson shows it on the server page) and remove StrictHostKeyChecking no.
+
+  - id: drift.chmod_777
+    title: World-writable files (chmod -R 777)
+    severity: high
+    targets: [hooks]
+    pattern: 'chmod\s+-R\s+777'
+    ignoreComments: true
+    message: Makes files writable by every user on the server.
+    fix: Rely on the deploy group and default ACLs (APPLY_PERMISSIONS). Moving uploads to a shared directory is tracked separately.
+
+  - id: drift.sudo_not_allowlisted
+    title: sudo calls outside the allowlist
+    severity: medium
+    targets: [hooks]
+    check: sudo_allowlist
+    message: Runs sudo for a command that is not on the deploy user's sudo allowlist; it will fail on the new server.
+    fix: Add the command to the profile's sudoAllowlist only if it is truly needed, or remove the call.
+
+  - id: drift.ssh_known_hosts_empty
+    title: Empty ssh_known_hosts in the deploy job
+    severity: high
+    targets: [workflows]
+    check: empty_known_hosts
+    message: The deploy job passes an empty known_hosts, so the host key is not verified.
+    fix: Store the known_hosts line in a repository secret; SET_CI_TARGET does this at cutover.
+
+  - id: drift.env_bitnami_path
+    title: .env values with Bitnami paths
+    severity: medium
+    targets: [env]
+    check: env_bitnami
+    message: A .env value points into /opt/bitnami.
+    fix: The target .env builder rewrites it to the new base directory; check the key after restore.
+
+  - id: drift.app_debug
+    title: APP_DEBUG=true outside local
+    severity: high
+    targets: [env]
+    check: app_debug
+    message: Debug mode is on in a non-local environment, which can expose stack traces and configuration.
+    fix: The target .env sets APP_DEBUG=false.
+
+  - id: drift.env_duplicate_keys
+    title: Duplicate .env keys
+    severity: medium
+    targets: [env]
+    check: env_duplicates
+    message: Some keys appear more than once; the first value is in effect, which is easy to misread.
+    fix: The target .env keeps the first value and removes the duplicates.
+
+  - id: drift.db_root_user
+    title: The app connects to the database as root
+    severity: high
+    targets: [database]
+    check: db_root_user
+    message: The application uses the database root account.
+    fix: INSTALL_DATABASE creates a least-privilege app user on the target.
+
+  - id: drift.deploy_lock_present
+    title: Stale deploy lock
+    severity: high
+    targets: [layout]
+    check: deploy_lock
+    message: The directory deployment-currently-running exists, so the next deploy will refuse to start.
+    fix: Confirm no deploy is running, then remove the directory.
