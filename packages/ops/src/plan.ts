@@ -247,6 +247,13 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
       path: `${base}/.env`,
       mode: '640',
       owner: `${prof.ssh.user}:${prof.runtime.webUser}`,
+      transform: 'env-target',
+      transformOptions: {
+        database: prof.database.name,
+        appUser: prof.database.appUser,
+        baseDirectory: base,
+        sourceBaseDirectory: srcBase,
+      },
     },
     `Builds the target .env in memory: APP_DEBUG=false, duplicate SESSION_* removed (first values kept), DB_* pointed at ${prof.database.appUser}. Values are never shown.`,
     ['drift.app_debug', 'drift.env_duplicate_keys', 'drift.env_bitnami_path'],
@@ -266,7 +273,12 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     'restore',
     'RESTORE_RELEASE',
     'target',
-    { baseDirectory: base, sourceRelease: d.app.currentRelease },
+    {
+      baseDirectory: base,
+      sourceRelease: d.app.currentRelease,
+      owner: prof.ssh.user,
+      group: prof.runtime.webUser,
+    },
     `releases/1 from source release ${d.app.currentRelease ?? '?'} with public/uploads, .env and storage links, then current → releases/1. Never creates deployment-currently-running.`,
   );
   add(
@@ -286,6 +298,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
       phpExecutable: prof.runtime.phpExecutable,
       baseDirectory: base,
       webUser: prof.runtime.webUser,
+      deployUser: prof.ssh.user,
     },
     'Services up, artisan about as www-data, HTTPS through --resolve to the target IP, database reachable, and the four deploy-hook prerequisites.',
     [],
@@ -460,6 +473,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
       phpExecutable: prof.runtime.phpExecutable,
       baseDirectory: base,
       webUser: prof.runtime.webUser,
+      deployUser: prof.ssh.user,
     },
     'HTTP, error rate in the logs, PHP-FPM, disk and certificate expiry during the agreed window.',
     [],

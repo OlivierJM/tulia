@@ -180,3 +180,56 @@ describe('migration plans and approvals (Phase 3 acceptance)', () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe('stage runs (fake executor)', () => {
+  it('runs Prepare target, which creates and registers the new instance, then gates Restore', async () => {
+    const servers = (await owner.get('/api/v1/servers')).body.items as {
+      id: string;
+      name: string;
+    }[];
+    const profiles = (await owner.get('/api/v1/profiles')).body.items as {
+      id: string;
+      name: string;
+    }[];
+    const created = await owner.post('/api/v1/migrations', {
+      name: 'Prepare test',
+      sourceServerId: servers.find((s) => s.name === 'sekela-production-bitnami')!.id,
+      targetName: 'sekela-prod-new',
+      profileId: profiles.find((p) => p.name === 'sekela-staging')!.id,
+    });
+    const id = created.body.id;
+    await owner.post(`/api/v1/migrations/${id}/plans`);
+    const early = await owner.post(`/api/v1/migrations/${id}/stages/prepare/run`);
+    expect(early.status).toBe(409);
+    expect(early.body.error.message).toMatch(/not approved/);
+    const m = await owner.get(`/api/v1/migrations/${id}`);
+    await owner.post(`/api/v1/plans/${m.body.plan.id}/request-approvals`);
+    const inbox = await approver.get('/api/v1/approvals');
+    const planApproval = inbox.body.items.find(
+      (a: { tier: string; migrationId: string }) => a.tier === 'additive' && a.migrationId === id,
+    );
+    expect(
+      (await approver.post(`/api/v1/approvals/${planApproval.id}/decide`, { decision: 'approved' }))
+        .status,
+    ).toBe(200);
+
+    const restoreFirst = await owner.post(`/api/v1/migrations/${id}/stages/restore/run`);
+    expect(restoreFirst.status).toBe(409);
+
+    const run = await owner.post(`/api/v1/migrations/${id}/stages/prepare/run`);
+    expect(run.status).toBe(200);
+    await (t.ctx.runner as unknown as { idle: () => Promise<void> }).idle();
+    const detail = await owner.get(`/api/v1/runs/${run.body.runId}`);
+    expect(
+      detail.body.state,
+      JSON.stringify(detail.body.steps.map((s: { error: string }) => s.error)),
+    ).toBe('succeeded');
+    const after = await owner.get(`/api/v1/migrations/${id}`);
+    expect(after.body.target.name).toBe('sekela-prod-new');
+    expect(after.body.stageRuns.prepare.state).toBe('succeeded');
+    expect(after.body.stage).toBe('prepare');
+    const target = (await owner.get(`/api/v1/servers/${after.body.target.id}`)).body;
+    expect(target.hostKeyPinnedAt).toBeTruthy();
+    expect(target.phpVersion).toBe('8.3.36');
+  });
+});

@@ -3,6 +3,7 @@
  * leaves the process: host keys are derived from the host name, discovery returns recorded reports,
  * and other scripts answer with a plausible success.
  */
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { PassThrough, type Readable } from 'node:stream';
@@ -51,6 +52,38 @@ function ubuntuReport(server: ServerRow): string {
 
 const SCRIPT_NAME = /^# ---- ([\w.-]+\.sh)$/m;
 
+const sha = (s: string) => createHash('sha256').update(s).digest('hex');
+
+/** Plausible structured results for simulated scripts (demo workspace and E2E only). */
+const SIMULATED_RESULTS: Record<string, (args: string[]) => Record<string, string | number>> = {
+  'provision-base.sh': () => ({ ufw: 'Status: active', ram_mb: 2048 }),
+  'install-php.sh': (a) => ({
+    version: a[0] === '8.4' ? '8.4.27' : a[0] === '8.5' ? '8.5.12' : '8.3.36',
+    fpm_running: 1,
+  }),
+  'install-database.sh': () => ({ version: '10.11.14-MariaDB-0ubuntu0.24.04.1' }),
+  'create-deploy-user.sh': (a) => ({ web_user_groups: 1, groups: `${a[0]} ${a[1]}` }),
+  'write-sudoers.sh': () => ({ lines: 2 }),
+  'write-nginx-site.sh': () => ({ nginx_ok: 1 }),
+  'install-scheduler.sh': () => ({ enabled: 0 }),
+  'toggle-scheduler.sh': (a) => ({ active: a[1] === 'on' ? 1 : 0 }),
+  'backup-database.sh': (a) => ({
+    path: `${a[2]}/database.sql.gz`,
+    sha256: sha(`db-${a[0]}`),
+    bytes: 7_340_032,
+    tables: 153,
+    database: a[0] ?? '',
+  }),
+  'backup-files.sh': (a) => ({
+    path: `${a[1]}/files.tar.gz`,
+    sha256: sha(`files-${a[0]}`),
+    bytes: 155_189_248,
+    files: 2_412,
+  }),
+  'verify-backup.sh': () => ({ verified: 1, restoredTables: 153, files: 2_412 }),
+  'file-info.sh': () => ({ exists: 0, bytes: 0 }),
+};
+
 export class FakeExecutor implements RemoteExecutor {
   readonly kind = 'fake' as const;
   /** Every exec, for tests and the demo's run view. */
@@ -80,7 +113,12 @@ export class FakeExecutor implements RemoteExecutor {
       };
       stdout = keepSections(full, sections[script] ?? []);
     } else {
-      stdout = `Simulated ${script} on ${target.host}\n::change:: Simulated: ${script.replace(/\.sh$/, '')}\n`;
+      const extra = (SIMULATED_RESULTS[script] ?? (() => ({})))(req.args);
+      stdout = `Simulated ${script} on ${target.host}\n::change:: Simulated: ${script.replace(/\.sh$/, '')}\n${Object.entries(
+        extra,
+      )
+        .map(([k, v]) => `::result:: ${k}=${v}\n`)
+        .join('')}`;
     }
     for (const chunk of stdout.match(/[\s\S]{1,4000}/g) ?? []) {
       req.onOutput?.(chunk, 'stdout');

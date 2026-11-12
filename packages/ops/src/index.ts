@@ -13,6 +13,7 @@ export {
   readSmallFile,
   streamFile,
 } from './catalog/backup';
+export { buildTargetEnv, type EnvBuildOptions } from './catalog/restore';
 export { results } from './catalog/results';
 export type {
   AnyOperation,

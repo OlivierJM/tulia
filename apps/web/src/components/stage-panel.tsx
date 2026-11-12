@@ -1,0 +1,163 @@
+import { type PlanStep, type Stage, stageLabels } from '@keelson/shared';
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  StatusBadge,
+} from '@keelson/ui';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { Play } from 'lucide-react';
+import { toast } from 'sonner';
+import { api, errorMessage } from '../lib/api';
+import type { MigrationDetail } from '../lib/migrations';
+import { usePermission } from '../lib/shell-data';
+import { TierBadge } from './plan';
+import { StepStatusBadge } from './run-status';
+
+const runnable = ['prepare', 'restore', 'rehearse', 'cutover', 'monitor'] as const;
+
+const purpose: Record<(typeof runnable)[number], string> = {
+  prepare:
+    'Builds the target from the profile: base system, PHP, database, deploy user, sudo allowlist, Nginx, scheduler (off) and log rotation. The source is not touched.',
+  restore:
+    'Backs up the source, verifies the backup, copies it, then restores the database, release, .env and storage on the target and checks its health.',
+  rehearse: 'Two real CI deploys to the target. Both must pass before cutover unlocks.',
+  cutover:
+    'Moves live traffic: maintenance, final sync, scheduler switch and the static IP. A rehearsed rollback stays one click away.',
+  monitor: 'Watches the new server for the agreed window before the old one is stopped.',
+};
+
+/** The stage that needs attention next: the first runnable stage that has not succeeded. */
+export function focusStage(m: MigrationDetail): (typeof runnable)[number] | null {
+  if (!m.plan) return null;
+  for (const s of runnable) {
+    if (!m.plan.steps.some((x) => x.stage === s)) continue;
+    if (m.stageRuns[s]?.state !== 'succeeded') return s;
+  }
+  return null;
+}
+
+interface Bundle {
+  bundleId: string;
+  ramGb: number;
+  cpuCount: number;
+  diskGb: number;
+  priceUsdMonthly: number;
+}
+
+export function StagePanel({ migration: m }: { migration: MigrationDetail }) {
+  const stage = focusStage(m);
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const canRun = usePermission('operations.run');
+  const bundle = (m.profile?.spec.instance as { bundle?: string } | undefined)?.bundle;
+  const bundles = useQuery({
+    queryKey: ['bundles'],
+    queryFn: () => api<{ items: Bundle[] }>('/integrations/lightsail/bundles'),
+    retry: false,
+    enabled: stage === 'prepare',
+  });
+  const start = useMutation({
+    mutationFn: (s: string) =>
+      api<{ runId: string }>(`/migrations/${m.id}/stages/${s}/run`, { method: 'POST' }),
+    onSuccess: (r) => {
+      qc.invalidateQueries({ queryKey: ['migration', m.id] });
+      navigate({ to: '/runs/$runId', params: { runId: r.runId } });
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+  if (!m.plan || !stage) return null;
+  const steps = m.plan.steps.filter((s) => s.stage === stage);
+  const run = m.stageRuns[stage];
+  const statusOf = (s: PlanStep) => run?.steps.find((x) => x.key === s.key)?.status ?? 'pending';
+  const planApproved = m.approvals.some(
+    (a) => !a.invalidated && a.stepKey === null && a.decision === 'approved',
+  );
+  const price = bundles.data?.items.find((b) => b.bundleId === bundle);
+  const busy = run && ['queued', 'running', 'waiting_approval'].includes(run.state);
+  const done = steps.filter((s) => statusOf(s) === 'succeeded').length;
+
+  return (
+    <Card className="border-accent/50">
+      <CardHeader className="flex-row flex-wrap items-start justify-between gap-4">
+        <div className="flex max-w-2xl flex-col gap-1">
+          <CardTitle>Next: {stageLabels[stage as Stage]}</CardTitle>
+          <CardDescription>{purpose[stage]}</CardDescription>
+        </div>
+        {canRun ? (
+          busy ? (
+            <Button asChild>
+              <Link to="/runs/$runId" params={{ runId: run.runId }}>
+                Open the run
+              </Link>
+            </Button>
+          ) : (
+            <Button onClick={() => start.mutate(stage)} disabled={start.isPending || !planApproved}>
+              <Play aria-hidden="true" />
+              {run?.state === 'failed'
+                ? `Run ${stageLabels[stage as Stage]} again`
+                : `Start ${stageLabels[stage as Stage]}`}
+            </Button>
+          )
+        ) : null}
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {!planApproved ? (
+          <p className="text-sm text-attention">
+            The plan needs its approval before this stage can start.
+          </p>
+        ) : null}
+        {stage === 'prepare' && bundle ? (
+          <p className="rounded-md bg-muted p-3 text-sm">
+            Bundle {bundle}
+            {price ? (
+              <>
+                {' '}
+                ({price.ramGb} GB RAM, {price.cpuCount} vCPU, {price.diskGb} GB SSD): estimated{' '}
+                <strong>${price.priceUsdMonthly} per month</strong>. The static IP is free while
+                attached.
+              </>
+            ) : (
+              '. Connect AWS to see the monthly price.'
+            )}
+          </p>
+        ) : null}
+        <div className="flex items-center justify-between text-sm">
+          <span className="text-muted-foreground">
+            {done} of {steps.length} steps done
+          </span>
+          {run ? (
+            <StatusBadge
+              status={
+                run.state === 'succeeded'
+                  ? 'healthy'
+                  : run.state === 'failed'
+                    ? 'blocked'
+                    : run.state === 'waiting_approval'
+                      ? 'attention'
+                      : 'running'
+              }
+              label={run.state.replace('_', ' ')}
+            />
+          ) : null}
+        </div>
+        <ol
+          className="flex flex-col divide-y divide-border rounded-md border border-border"
+          aria-label={`${stageLabels[stage as Stage]} checklist`}
+        >
+          {steps.map((s) => (
+            <li key={s.key} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
+              <StepStatusBadge status={statusOf(s) as never} />
+              <span className="flex-1">{s.title}</span>
+              <TierBadge tier={s.tier} />
+            </li>
+          ))}
+        </ol>
+      </CardContent>
+    </Card>
+  );
+}

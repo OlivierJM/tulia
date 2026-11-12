@@ -5,6 +5,7 @@ import {
   migrations,
   plans,
   rehearsals,
+  runSteps,
   runs,
   serverProfiles,
   servers,
@@ -28,6 +29,7 @@ import {
   requestApprovals,
 } from '../services/plans';
 import { serializeFinding } from '../services/serialize';
+import { latestStageRun, runnableStages, startStage } from '../services/stages';
 import { serializeRun } from './runs';
 
 const planStepSchema = z.object({
@@ -275,6 +277,30 @@ export const migrationRoutes = (ctx: AppContext) =>
           .where(eq(runs.migrationId, m.id))
           .orderBy(desc(runs.createdAt))
           .limit(30);
+        const stageRuns: Record<
+          string,
+          {
+            runId: string;
+            state: string;
+            steps: { key: string; status: string; error: string | null }[];
+          }
+        > = {};
+        if (plan) {
+          for (const st of runnableStages) {
+            const r = await latestStageRun(ctx, m.id, st, plan.version);
+            if (!r) continue;
+            const rs = await ctx.db
+              .select()
+              .from(runSteps)
+              .where(eq(runSteps.runId, r.id))
+              .orderBy(asc(runSteps.position));
+            stageRuns[st] = {
+              runId: r.id,
+              state: r.state,
+              steps: rs.map((x) => ({ key: x.stepKey, status: x.status, error: x.error })),
+            };
+          }
+        }
         const backupRows = await ctx.db
           .select()
           .from(backups)
@@ -339,6 +365,7 @@ export const migrationRoutes = (ctx: AppContext) =>
             serializeFinding(f, serverRows.find((s) => s.id === f.serverId)?.name),
           ),
           runs: runRows.map((r) => serializeRun(r)),
+          stageRuns,
           backups: backupRows.map((b) => ({
             id: b.id,
             kind: b.kind,
@@ -359,6 +386,27 @@ export const migrationRoutes = (ctx: AppContext) =>
             createdAt: r.createdAt.toISOString(),
           })),
         };
+      },
+    );
+
+    app.post(
+      '/migrations/:id/stages/:stage/run',
+      {
+        schema: {
+          tags: ['migrations'],
+          params: z.object({ id: z.uuid(), stage: z.enum(runnableStages) }),
+        },
+      },
+      async (req) => {
+        const auth = requirePermission(req, 'operations.run');
+        const runId = await startStage(
+          ctx,
+          auth.workspaceId,
+          req.params.id,
+          req.params.stage,
+          actorOf(req),
+        );
+        return { runId };
       },
     );
 

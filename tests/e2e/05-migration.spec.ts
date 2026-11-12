@@ -47,6 +47,21 @@ test('new migration wizard → plan review → request approval → approve', as
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Approve', exact: true }).click();
   await expect(page.getByText('Approved').first()).toBeVisible();
+
+  // Prepare target: checklist, monthly cost, then a live run that creates the instance.
+  await page.goto('/migrations');
+  await page
+    .getByRole('link', { name: /sekela-staging-e2e/ })
+    .first()
+    .click();
+  await expect(page.getByRole('heading', { name: 'Next: Prepare target' })).toBeVisible();
+  await expect(page.getByText(/estimated \$12 per month/)).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Start Prepare target' }).click();
+  await expect(page).toHaveURL(/\/runs\//);
+  await expect(page.getByText('Succeeded').first()).toBeVisible({ timeout: 60_000 });
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Next: Restore' })).toBeVisible();
 });
 
 test('approvals inbox works on a phone', async ({ page }) => {

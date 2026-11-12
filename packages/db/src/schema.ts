@@ -469,7 +469,7 @@ export const backups = pgTable('backups', {
   migrationId: uuid('migration_id').references(() => migrations.id, { onDelete: 'cascade' }),
   serverId: uuid('server_id').references(() => servers.id, { onDelete: 'set null' }),
   runId: uuid('run_id').references(() => runs.id, { onDelete: 'set null' }),
-  kind: text('kind').$type<'database' | 'files'>().notNull(),
+  kind: text('kind').$type<'database' | 'files' | 'release'>().notNull(),
   manifest: jsonb('manifest').$type<Record<string, unknown>>().notNull(),
   checksums: jsonb('checksums').$type<Record<string, string>>().notNull().default({}),
   location: text('location').notNull(),

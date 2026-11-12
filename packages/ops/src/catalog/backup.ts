@@ -10,7 +10,7 @@ import { type AnyOperation, defineOperation, type OpContext, type ServerRow } fr
 
 export interface BackupArtifact {
   backupId: string;
-  kind: 'database' | 'files';
+  kind: 'database' | 'files' | 'release';
   serverId: string;
   path: string;
   sha256: string;
@@ -125,7 +125,15 @@ export const BACKUP_FILES = defineOperation({
     baseDirectory: absPath,
     exclude: z.array(z.string()).default(['storage/app/backups']),
   }),
-  output: z.object({ path: z.string(), sha256: z.string(), bytes: z.number(), files: z.number() }),
+  output: z.object({
+    path: z.string(),
+    sha256: z.string(),
+    bytes: z.number(),
+    files: z.number(),
+    release: z
+      .object({ path: z.string(), sha256: z.string(), bytes: z.number(), name: z.string() })
+      .nullable(),
+  }),
   timeoutMs: 3_600_000,
   allowedPaths: ['/var/backups/keelson'],
   privilege: 'root',
@@ -139,6 +147,14 @@ export const BACKUP_FILES = defineOperation({
       sha256: need(r, 'sha256'),
       bytes: Number(need(r, 'bytes')),
       files: Number(need(r, 'files')),
+      release: r.release_path
+        ? {
+            path: r.release_path,
+            sha256: need(r, 'release_sha256'),
+            bytes: Number(need(r, 'release_bytes')),
+            name: r.release_name ?? '',
+          }
+        : null,
     };
   },
   persist: async (out, _i, ctx) => {
@@ -165,6 +181,22 @@ export const BACKUP_FILES = defineOperation({
         ],
       },
     );
+    if (out.release) {
+      await recordBackup(
+        ctx,
+        {
+          kind: 'release',
+          serverId: ctx.server!.id,
+          path: out.release.path,
+          sha256: out.release.sha256,
+          bytes: out.release.bytes,
+        },
+        {
+          release: out.release.name,
+          files: [{ ...out.release, name: 'release.tar.gz', release: out.release.name }],
+        },
+      );
+    }
   },
 });
 
@@ -312,7 +344,11 @@ export const TRANSFER_ARTIFACT = defineOperation({
     'Streams the verified backups from the source to the target through Keelson, checks SHA-256 on arrival and resumes a partial copy. No copy is written to the Keelson worker.',
   tier: 'additive',
   kind: 'local',
-  input: z.object({ kinds: z.array(z.enum(['database', 'files'])).default(['database', 'files']) }),
+  input: z.object({
+    kinds: z
+      .array(z.enum(['database', 'files', 'release']))
+      .default(['database', 'files', 'release']),
+  }),
   output: z.object({
     files: z.array(
       z.object({ kind: z.string(), path: z.string(), bytes: z.number(), resumedFrom: z.number() }),
@@ -403,6 +439,8 @@ export const TRANSFER_SECRET = defineOperation({
     mode: z.string().regex(/^[0-7]{3,4}$/),
     owner: z.string().regex(/^[a-z_][a-z0-9_-]*:[a-z_][a-z0-9_-]*$/),
     transform: z.string().optional(),
+    /** Options for the transform (non-secret): target database, app user, directories. */
+    transformOptions: z.record(z.string(), z.string()).optional(),
   }),
   output: z.object({ path: z.string(), bytes: z.number(), changedKeys: z.array(z.string()) }),
   timeoutMs: 120_000,
@@ -432,6 +470,7 @@ export const TRANSFER_SECRET = defineOperation({
     }
     let changes: string[] = [];
     if (input.transform) {
+      ctx.runState.envOptions = input.transformOptions ?? {};
       const t = envTransforms[input.transform];
       if (!t) throw new Error(`Unknown transform ${input.transform}`);
       const r = await t(content, ctx);

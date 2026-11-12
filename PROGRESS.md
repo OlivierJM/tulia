@@ -38,10 +38,10 @@ Current phase: 5 · Last verified: 2026-11-12T19:40Z · `pnpm verify`: passing
 ## Phase 5 — Target provisioning  ⏳
 - [x] 5.1 Provisioning operations
 - [x] 5.2 Templates rendered and validated
-- [ ] 5.3 UI: Prepare target stage   ← next
+- [x] 5.3 UI: Prepare target stage
 
-## Phase 6 — Restore and permissions
-- [ ] 6.1 RESTORE_DATABASE, RESTORE_RELEASE, APPLY_PERMISSIONS, HEALTH_CHECK
+## Phase 6 — Restore and permissions  ⏳
+- [ ] 6.1 RESTORE_DATABASE, RESTORE_RELEASE, APPLY_PERMISSIONS, HEALTH_CHECK   ← next (operations written, acceptance test pending)
 - [ ] 6.2 `.env` builder
 
 ## Phase 7 — Pipeline kit and rehearsal gate

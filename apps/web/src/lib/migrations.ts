@@ -85,6 +85,10 @@ export interface MigrationDetail {
   blockingFindings: Finding[];
   findings: Finding[];
   runs: RunSummary[];
+  stageRuns: Record<
+    string,
+    { runId: string; state: string; steps: { key: string; status: string; error: string | null }[] }
+  >;
   backups: {
     id: string;
     kind: 'database' | 'files';
@@ -117,6 +121,8 @@ export function useMigration(id: string) {
   return useQuery({
     queryKey: ['migration', id],
     queryFn: () => api<MigrationDetail>(`/migrations/${id}`),
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 }
 

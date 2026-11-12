@@ -18,3 +18,18 @@ result sha256 "$(sha256sum "$out/files.tar.gz" | cut -d' ' -f1)"
 result bytes "$(stat -c %s "$out/files.tar.gz")"
 result files "$count"
 change "Wrote $out/files.tar.gz on the source (files only read)"
+
+# The code of the current release (without uploads, storage, .env and caches), so the target's
+# releases/1 is exactly the code running today.
+release_dir=$(readlink -f "$base/current" 2>/dev/null || true)
+if [[ -d "$release_dir" && "$release_dir" != "$base" ]]; then
+    tar --create --gzip --file "$out/release.tar.gz" -C "$release_dir" \
+        --exclude='./storage' --exclude='./.env' --exclude='./public/uploads' --exclude='./public/storage' \
+        --exclude='./bootstrap/cache/*.php' --exclude='./node_modules' .
+    chmod 600 "$out/release.tar.gz"
+    result release_path "$out/release.tar.gz"
+    result release_sha256 "$(sha256sum "$out/release.tar.gz" | cut -d' ' -f1)"
+    result release_bytes "$(stat -c %s "$out/release.tar.gz")"
+    result release_name "$(basename "$release_dir")"
+    change "Wrote $out/release.tar.gz (release $(basename "$release_dir")) on the source"
+fi

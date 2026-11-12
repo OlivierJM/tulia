@@ -7,11 +7,20 @@ v="$1"; exts="$2"; pool_b64="$3"; ini_b64="$4"; web_user="$5"
 apt_ready
 . /etc/os-release
 if [[ "$ID" == "ubuntu" ]]; then
-    if ! grep -rqs 'ondrej/php' /etc/apt/sources.list.d/; then
-        apt_install software-properties-common
-        add-apt-repository -y ppa:ondrej/php && change "Added ppa:ondrej/php"
-        apt-get update -q
+    # ppa:ondrej/php as a deb822 source pinned to the PPA's signing key (no Launchpad API call).
+    if [[ ! -f /etc/apt/sources.list.d/keelson-ondrej-php.sources ]]; then
+        apt_install curl gpg ca-certificates
+        key_fpr=14AA40EC0831756756D7F66C4F4EA0AAE5267A6C
+        for attempt in 1 2 3; do
+            curl -fsS --max-time 60 "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x$key_fpr" | gpg --dearmor > /usr/share/keyrings/keelson-ondrej-php.gpg && break
+            echo "Fetching the PPA key failed (attempt $attempt); retrying…"; sleep $((attempt * 5))
+        done
+        gpg --show-keys --with-colons /usr/share/keyrings/keelson-ondrej-php.gpg | grep -q "$key_fpr" || fail "Could not fetch the ppa:ondrej/php signing key."
+        printf 'Types: deb\nURIs: https://ppa.launchpadcontent.net/ondrej/php/ubuntu\nSuites: %s\nComponents: main\nSigned-By: /usr/share/keyrings/keelson-ondrej-php.gpg\n' "$VERSION_CODENAME" \
+            > /etc/apt/sources.list.d/keelson-ondrej-php.sources
+        change "Added ppa:ondrej/php"
     fi
+    apt-get update -q -o Acquire::Retries=3
     origin="LP-PPA-ondrej-php"
 else
     if [[ ! -f /etc/apt/sources.list.d/php.list ]]; then
@@ -21,6 +30,12 @@ else
     fi
     origin="deb.sury.org"
 fi
+# Distro builds backport fixes under old version strings, so only the PPA build is acceptable (E.6).
+candidate=$(apt-cache policy "php$v-fpm" | awk '/Candidate:/{print $2}')
+if [[ "$candidate" != *sury* ]]; then
+    fail "php$v-fpm would come from the distribution ($candidate), not from $origin. Check that the server can reach the PHP repository; nothing was installed."
+fi
+echo "php$v-fpm candidate: $candidate"
 pkgs=()
 for e in $exts; do
     case "$e" in fpm|cli|mysql|mbstring|xml|curl|gd|zip|bcmath|intl|gmp|soap|sqlite3|redis|imagick|opcache) pkgs+=("php$v-$e");; *) fail "Extension $e is not on the allowed list";; esac

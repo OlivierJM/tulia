@@ -20,6 +20,7 @@ import { toast } from 'sonner';
 import { BackupsCard } from '../components/backups-card';
 import { PlanReview, StageTracker, TierBadge } from '../components/plan';
 import { RunStateBadge } from '../components/run-status';
+import { StagePanel } from '../components/stage-panel';
 import { api, errorMessage } from '../lib/api';
 import { type Approval, useMigration } from '../lib/migrations';
 import { usePermission } from '../lib/shell-data';
@@ -160,6 +161,7 @@ export default function MigrationPage() {
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-6">
+          <StagePanel migration={d} />
           <Card>
             <CardHeader>
               <CardTitle>{d.stage === 'done' ? 'Done' : `${stageLabels[d.stage]} stage`}</CardTitle>
