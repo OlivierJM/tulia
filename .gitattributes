@@ -1,0 +1,4 @@
+* text=auto eol=lf
+tests/fixtures/sekela-deployment/** -text
+tools/discover/** -text
+*.png binary

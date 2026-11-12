@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Rejects commit messages that carry AI attribution trailers (Part A.3 of docs/BUILD_PLAN.md).
+set -euo pipefail
+
+msg_file="$1"
+
+if grep -Eiq '^(co-authored-by|generated with|claude-session):' "$msg_file"; then
+    echo "commit-msg: attribution trailers (Co-Authored-By, Generated with, claude-session) are not allowed." >&2
+    exit 1
+fi
+
+if grep -Fiq 'Generated with Claude' "$msg_file"; then
+    echo "commit-msg: \"Generated with Claude\" is not allowed in commit messages." >&2
+    exit 1
+fi
+
+exit 0

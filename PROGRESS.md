@@ -1,0 +1,73 @@
+# Keelson build progress
+Current phase: 0 · Last verified: — · `pnpm verify`: not yet run
+
+## Phase 0 — Foundation and tooling  ⏳
+- [x] 0.1 Repository bootstrap
+- [ ] 0.2 setup / dev / verify / e2e scripts; dev Postgres compose   ← next
+- [ ] 0.3 Keelson CI workflow
+- [ ] 0.4 Brand and UI packages, app shell, empty Overview
+- [ ] 0.5 Dockerfile and production compose with healthchecks
+
+## Phase 1 — Workspace, auth and fleet registry
+- [ ] 1.1 Drizzle schema and envelope encryption
+- [ ] 1.2 Auth: setup token, owner, login/logout, sessions, roles, TOTP, rate limits, CSRF
+- [ ] 1.3 Servers CRUD, SSH keys, audit events
+- [ ] 1.4 Fake integrations, demo seed, `keelson` CLI
+- [ ] 1.5 UI: wizard, login, Fleet, Server detail, Settings, Audit log
+
+## Phase 2 — SSH runner, discovery and drift
+- [ ] 2.1 Operation framework and ssh2 runner with pinning
+- [ ] 2.2 SCAN_HOST_KEY, DISCOVER_*, SCAN_DRIFT; discovery parsers
+- [ ] 2.3 Report upload
+- [ ] 2.4 Bitnami source fixture container
+- [ ] 2.5 UI: Add server, Discovery tabs, Findings, Operations catalog
+
+## Phase 3 — Compatibility, PHP policy and plans
+- [ ] 3.1 Composer constraint parser
+- [ ] 3.2 PHP policy engine and daily fleet check
+- [ ] 3.3 Server profiles with Sekela staging seed
+- [ ] 3.4 Plan generator, plan versions, approvals service
+- [ ] 3.5 UI: Policies, compliance badges, New migration wizard, plan review, Approvals inbox
+
+## Phase 4 — Backup and transfer
+- [ ] 4.1 BACKUP_DATABASE, BACKUP_FILES, manifests
+- [ ] 4.2 VERIFY_BACKUP with scratch restore
+- [ ] 4.3 TRANSFER_ARTIFACT (resumable), TRANSFER_SECRET (in-memory)
+- [ ] 4.4 UI: Run view, backups list
+
+## Phase 5 — Target provisioning
+- [ ] 5.1 Provisioning operations
+- [ ] 5.2 Templates rendered and validated
+- [ ] 5.3 UI: Prepare target stage
+
+## Phase 6 — Restore and permissions
+- [ ] 6.1 RESTORE_DATABASE, RESTORE_RELEASE, APPLY_PERMISSIONS, HEALTH_CHECK
+- [ ] 6.2 `.env` builder
+
+## Phase 7 — Pipeline kit and rehearsal gate
+- [ ] 7.1 kits/laravel-release and generator
+- [ ] 7.2 SET_CI_TARGET, DISPATCH_REHEARSAL, rehearsal checks
+- [ ] 7.3 Cutover unlock rule
+- [ ] 7.4 UI: Rehearsal stage
+
+## Phase 8 — Cutover and rollback
+- [ ] 8.1 Cutover workflow (G.9)
+- [ ] 8.2 Rollback workflow and monitoring checks
+- [ ] 8.3 UI: Cutover stage
+
+## Phase 9 — Fleet operations and polish
+- [ ] 9.1 Overview dashboard, notifications, CSV exports
+- [ ] 9.2 Optional IPsec module
+- [ ] 9.3 Optional AI advisor (feature flag)
+- [ ] 9.4 README, runbooks, CHANGELOG v1.0.0
+
+## Operator actions
+- (none yet)
+
+## Decisions
+- [0001](docs/decisions/0001-biome-instead-of-eslint-prettier.md) Use Biome instead of ESLint + Prettier
+- [0002](docs/decisions/0002-pnpm-run-setup.md) `pnpm run setup` because `pnpm setup` is a pnpm built-in
+- [0003](docs/decisions/0003-toolchain-versions.md) Toolchain versions and source-first workspace packages
+
+## Known issues
+- (none)

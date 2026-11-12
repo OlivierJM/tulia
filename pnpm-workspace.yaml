@@ -1,0 +1,10 @@
+packages:
+  - apps/*
+  - packages/*
+  - kits/*
+onlyBuiltDependencies:
+  - argon2
+  - esbuild
+  - ssh2
+  - cpu-features
+  - libsodium
