@@ -530,8 +530,14 @@ export const migrationRoutes = (ctx: AppContext) =>
               ? a.decision === 'pending' && !a.invalidatedAt && a.expiresAt > new Date()
               : a.decision !== 'pending',
         );
+        // Approvals requested before the target existed resolve their server through the step's role.
+        const serverOf = (r: (typeof filtered)[number]) => {
+          if (r.a.serverId) return r.a.serverId;
+          const role = (r.plan.steps as PlanStep[]).find((x) => x.key === r.a.stepKey)?.server;
+          return role === 'source' ? r.migration.sourceServerId : r.migration.targetServerId;
+        };
         const serverIds = [
-          ...new Set(filtered.map((r) => r.a.serverId).filter((x): x is string => Boolean(x))),
+          ...new Set(filtered.map(serverOf).filter((x): x is string => Boolean(x))),
         ];
         const names = serverIds.length
           ? await ctx.db
@@ -548,7 +554,8 @@ export const migrationRoutes = (ctx: AppContext) =>
               return serializeApproval(a, {
                 migrationId: migration.id,
                 migrationName: migration.name,
-                serverName: names.find((n) => n.id === a.serverId)?.name ?? null,
+                serverName:
+                  names.find((n) => n.id === serverOf({ a, plan, migration }))?.name ?? null,
                 step: step ?? null,
                 planSummary: step
                   ? null

@@ -89,7 +89,13 @@ switch ($cmd) {
         }
         break;
     case 'migrate:status':
-        echo "  Migration name .............................................. Batch / Status\n  2014_10_12_000000_create_users_table ........................ [1] Ran\n";
+        try {
+            $n = db($env)->query('SELECT COUNT(*) FROM migrations')->fetchColumn();
+            echo "  Migration name .............................................. Batch / Status\n  2014_10_12_000000_create_users_table ........................ [1] Ran\n";
+        } catch (Throwable $e) {
+            fwrite(STDERR, "\n   Illuminate\\Database\\QueryException  " . $e->getMessage() . "\n");
+            exit(1);
+        }
         break;
     case 'db:seed':
         try { db($env)->query('SELECT 1'); echo "\n   INFO  Seeding database.\n"; } catch (Throwable $e) { fwrite(STDERR, $e->getMessage() . "\n"); exit(1); }

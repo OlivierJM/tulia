@@ -200,33 +200,38 @@ export function buildTargetEnv(
     }
     const key = m[2]!;
     if (seen.has(key)) {
-      changes.push(`${key}: removed a duplicate line (the first value is kept, as today)`);
+      changes.push(`${key} duplicate line removed (the first value is kept, as today)`);
       continue;
     }
     seen.add(key);
     const raw = m[3]!;
     if (key in set) {
       const current = raw.trim().replace(/^["']|["']$/g, '');
-      if (current !== set[key])
-        changes.push(
-          `${key}: ${key === 'DB_PASSWORD' ? 'set to the new app user password' : key === 'DB_DATABASE' && raw !== raw.trim() ? 'trimmed and set to the target database' : 'updated'}`,
-        );
+      if (current !== set[key] || raw !== raw.trim()) {
+        const why =
+          key === 'DB_PASSWORD'
+            ? 'set to the new app user password'
+            : current === set[key]
+              ? 'trimmed'
+              : 'updated';
+        changes.push(`${key} ${why}`);
+      }
       out.push(`${key}=${quote(set[key]!)}`);
       continue;
     }
     if (o.sourceBaseDirectory && raw.includes(o.sourceBaseDirectory)) {
       out.push(`${key}=${raw.split(o.sourceBaseDirectory).join(o.baseDirectory)}`);
-      changes.push(`${key}: ${o.sourceBaseDirectory} replaced with ${o.baseDirectory}`);
+      changes.push(`${key} now uses ${o.baseDirectory} instead of ${o.sourceBaseDirectory}`);
       continue;
     }
     if (raw.includes('/opt/bitnami'))
-      changes.push(`${key}: still references /opt/bitnami; check it after the restore`);
+      changes.push(`${key} still references /opt/bitnami; check it after the restore`);
     out.push(line);
   }
   for (const key of Object.keys(set)) {
     if (!seen.has(key)) {
       out.push(`${key}=${quote(set[key]!)}`);
-      changes.push(`${key}: added`);
+      changes.push(`${key} added`);
     }
   }
   return { content: `${out.join('\n').replace(/\n+$/, '')}\n`, changes };

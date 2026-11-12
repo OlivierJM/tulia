@@ -41,8 +41,8 @@ Current phase: 6 · Last verified: 2026-11-12T21:30Z · `pnpm verify`: passing
 - [x] 5.3 UI: Prepare target stage
 
 ## Phase 6 — Restore and permissions  ⏳
-- [ ] 6.1 RESTORE_DATABASE, RESTORE_RELEASE, APPLY_PERMISSIONS, HEALTH_CHECK   ← next (operations written, acceptance test pending)
-- [ ] 6.2 `.env` builder
+- [x] 6.1 RESTORE_DATABASE, RESTORE_RELEASE, APPLY_PERMISSIONS, HEALTH_CHECK
+- [x] 6.2 `.env` builder
 
 ## Phase 7 — Pipeline kit and rehearsal gate
 - [ ] 7.1 kits/laravel-release and generator

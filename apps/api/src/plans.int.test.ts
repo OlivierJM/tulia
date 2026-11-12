@@ -231,5 +231,39 @@ describe('stage runs (fake executor)', () => {
     const target = (await owner.get(`/api/v1/servers/${after.body.target.id}`)).body;
     expect(target.hostKeyPinnedAt).toBeTruthy();
     expect(target.phpVersion).toBe('8.3.36');
+
+    // Restore waits for the individual approval of RESTORE_DATABASE, then resumes.
+    const restore = await owner.post(`/api/v1/migrations/${id}/stages/restore/run`);
+    expect(restore.status, JSON.stringify(restore.body)).toBe(200);
+    await (t.ctx.runner as unknown as { idle: () => Promise<void> }).idle();
+    let r = await owner.get(`/api/v1/runs/${restore.body.runId}`);
+    expect(r.body.state).toBe('waiting_approval');
+    expect(
+      r.body.steps.find((s: { stepKey: string }) => s.stepKey === 'restore.restore_database')
+        .status,
+    ).toBe('waiting_approval');
+    const pendingRestore = (await approver.get('/api/v1/approvals')).body.items.find(
+      (a: { stepKey: string; migrationId: string }) =>
+        a.stepKey === 'restore.restore_database' && a.migrationId === id,
+    );
+    const decided = await approver.post(`/api/v1/approvals/${pendingRestore.id}/decide`, {
+      decision: 'approved',
+      confirmName: 'sekela-prod-new',
+    });
+    expect(decided.status, JSON.stringify(decided.body)).toBe(200);
+    await (t.ctx.runner as unknown as { idle: () => Promise<void> }).idle();
+    r = await owner.get(`/api/v1/runs/${restore.body.runId}`);
+    expect(r.body.state, JSON.stringify(r.body.steps.map((s: { error: string }) => s.error))).toBe(
+      'succeeded',
+    );
+    const env = r.body.steps.find((s: { stepKey: string }) => s.stepKey === 'restore.transfer_env');
+    expect(env.output).toContain('APP_DEBUG');
+    const m2 = await owner.get(`/api/v1/migrations/${id}`);
+    expect(m2.body.stageRuns.restore.state).toBe('succeeded');
+    expect(m2.body.backups.map((b: { kind: string }) => b.kind).sort()).toEqual([
+      'database',
+      'files',
+      'release',
+    ]);
   });
 });

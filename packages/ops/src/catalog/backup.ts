@@ -495,7 +495,7 @@ export const TRANSFER_SECRET = defineOperation({
     const bytes = Buffer.byteLength(content);
     content = '';
     return {
-      output: { path: input.path, bytes, changedKeys: changes.map((c) => c.split(':')[0] ?? c) },
+      output: { path: input.path, bytes, changedKeys: changes.map((c) => c.split(' ')[0] ?? c) },
       changes: [`Installed ${input.path} on ${ctx.server.name}`],
     };
   },

@@ -309,9 +309,14 @@ export async function decideApproval(
       }
     }
     if (a.tier === 'destructive' || a.tier === 'cutover') {
-      const [srv] = a.serverId
-        ? await ctx.db.select().from(servers).where(eq(servers.id, a.serverId))
+      // The step may target a server created after the approval was requested (CREATE_INSTANCE).
+      const role = (plan.steps as PlanStep[]).find((x) => x.key === a.stepKey)?.server;
+      const serverId = a.serverId ?? (role === 'source' ? m.sourceServerId : m.targetServerId);
+      const [srv] = serverId
+        ? await ctx.db.select().from(servers).where(eq(servers.id, serverId))
         : [];
+      if (srv && !a.serverId)
+        await ctx.db.update(approvals).set({ serverId: srv.id }).where(eq(approvals.id, a.id));
       const expected = srv?.name ?? m.name;
       if ((input.confirmName ?? '').trim() !== expected) {
         throw new ApiError(

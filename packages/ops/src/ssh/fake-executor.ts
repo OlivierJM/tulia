@@ -79,6 +79,31 @@ const SIMULATED_RESULTS: Record<string, (args: string[]) => Record<string, strin
     sha256: sha(`files-${a[0]}`),
     bytes: 155_189_248,
     files: 2_412,
+    release_path: `${a[1]}/release.tar.gz`,
+    release_sha256: sha(`release-${a[0]}`),
+    release_bytes: 48_234_496,
+    release_name: '1113',
+  }),
+  'prepare-dir.sh': () => ({}),
+  'write-secret.sh': () => ({}),
+  'restore-database.sh': () => ({ tables: 153 }),
+  'restore-release.sh': () => ({ current: 'releases/1', uploads: 2_412 }),
+  'apply-permissions.sh': () => ({ env_mode: '640' }),
+  'health-check.sh': () => ({
+    check_nginx: 1,
+    check_fpm: 1,
+    check_fpm_user: 1,
+    check_db_running: 1,
+    check_artisan: 1,
+    check_https: 1,
+    check_db_app: 1,
+    check_acl: 1,
+    check_deploy_group: 1,
+    check_web_groups: 1,
+    check_fs_perms: 1,
+    check_no_lock: 1,
+    check_storage_writable: 1,
+    healthy: 1,
   }),
   'verify-backup.sh': () => ({ verified: 1, restoredTables: 153, files: 2_412 }),
   'file-info.sh': () => ({ exists: 0, bytes: 0 }),
@@ -113,7 +138,22 @@ export class FakeExecutor implements RemoteExecutor {
       };
       stdout = keepSections(full, sections[script] ?? []);
     } else {
-      const extra = (SIMULATED_RESULTS[script] ?? (() => ({})))(req.args);
+      let extra: Record<string, string | number> = (SIMULATED_RESULTS[script] ?? (() => ({})))(
+        req.args,
+      );
+      if (script === 'file-info.sh') {
+        const f = this.files.get(req.args[0] ?? '');
+        extra = f
+          ? { exists: 1, bytes: f.bytes, ...(req.args[1] === 'sha' ? { sha256: f.sha256 } : {}) }
+          : { exists: 0, bytes: 0 };
+      }
+      for (const key of ['path', 'release_path']) {
+        const p = extra[key];
+        const sum = extra[key === 'path' ? 'sha256' : 'release_sha256'];
+        const size = extra[key === 'path' ? 'bytes' : 'release_bytes'];
+        if (typeof p === 'string' && typeof sum === 'string')
+          this.files.set(p, { sha256: sum, bytes: Number(size ?? 0) });
+      }
       stdout = `Simulated ${script} on ${target.host}\n::change:: Simulated: ${script.replace(/\.sh$/, '')}\n${Object.entries(
         extra,
       )
@@ -127,14 +167,20 @@ export class FakeExecutor implements RemoteExecutor {
     return { code: 0, stdout, stderr: '' };
   }
 
-  async readFile(): Promise<Readable> {
+  /** Simulated files: path → { sha256, bytes } (backups, transferred copies). */
+  readonly files = new Map<string, { sha256: string; bytes: number }>();
+
+  async readFile(_t: Target, path: string): Promise<Readable> {
     const s = new PassThrough();
-    s.end(Buffer.from('simulated file contents\n'));
+    const f = this.files.get(path);
+    s.end(Buffer.from(f ? `keelson-sim:${f.sha256}:${f.bytes}` : 'simulated file contents\n'));
     return s;
   }
 
-  async writeFile(_t: Target, _p: string, data: Readable): Promise<void> {
-    data.resume();
-    await new Promise((r) => data.on('end', r));
+  async writeFile(_t: Target, path: string, data: Readable): Promise<void> {
+    let text = '';
+    for await (const c of data) text += c.toString();
+    const m = /^keelson-sim:([0-9a-f]{64}):(\d+)$/.exec(text);
+    if (m) this.files.set(path, { sha256: m[1]!, bytes: Number(m[2]) });
   }
 }
