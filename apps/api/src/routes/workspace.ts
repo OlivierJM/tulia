@@ -17,6 +17,7 @@ const workspaceSchema = z.object({
   settings: z.object({
     remoteAllowlist: z.array(z.string()).default([]),
     approvalTtlHours: z.number().default(72),
+    aiAdvisor: z.boolean().default(false),
     notifications: z
       .object({
         emailRecipients: z.array(z.string()).default([]),
@@ -39,6 +40,7 @@ const updateSchema = z.object({
     .max(500)
     .optional(),
   approvalTtlHours: z.number().int().min(1).max(720).optional(),
+  aiAdvisor: z.boolean().optional(),
   notifications: z
     .object({
       emailRecipients: z.array(z.email()).max(50),
@@ -77,6 +79,7 @@ export const workspaceRoutes = (ctx: AppContext) =>
           ...ws!.settings,
           ...(settings.remoteAllowlist ? { remoteAllowlist: settings.remoteAllowlist } : {}),
           ...(settings.approvalTtlHours ? { approvalTtlHours: settings.approvalTtlHours } : {}),
+          ...(settings.aiAdvisor !== undefined ? { aiAdvisor: settings.aiAdvisor } : {}),
           ...(settings.notifications
             ? { notifications: { ...ws!.settings.notifications, ...settings.notifications } }
             : {}),

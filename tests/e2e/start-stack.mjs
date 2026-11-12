@@ -47,6 +47,8 @@ const env = {
   KEELSON_DEMO: '0',
   KEELSON_SETUP_TOKEN: 'e2e-setup-token-0123456789',
   KEELSON_FAKE_INTEGRATIONS: '1',
+  // The simulated AI advisor (no model is called in fake mode).
+  KEELSON_AI_ADVISOR: '1',
   KEELSON_LOG_LEVEL: 'warn',
 };
 if (existsSync('apps/api/dist/cli.js')) {

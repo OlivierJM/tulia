@@ -76,3 +76,24 @@ test('the bell lists pending approvals and notifications', async ({ page }) => {
   await menu.getByRole('menuitem', { name: /Pending approvals/ }).click();
   await expect(page).toHaveURL(/\/approvals/);
 });
+
+test('the optional AI advisor explains a finding once an owner switches it on', async ({
+  page,
+}) => {
+  await page.goto('/findings');
+  await expect(page.getByRole('heading', { level: 1, name: 'Findings' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Explain' })).toHaveCount(0);
+  await page.goto('/settings');
+  const toggle = page.getByLabel('Explain findings with the AI advisor');
+  await expect(toggle).not.toBeChecked();
+  await toggle.check();
+  await expect(toggle).toBeChecked();
+  await page.goto('/findings');
+  await page.getByRole('button', { name: 'Explain' }).first().click();
+  const panel = page.getByRole('region', { name: 'Advisor explanation' }).first();
+  await expect(panel.getByText(/simulated explanation/)).toBeVisible();
+  await expect(panel.getByText(/Keelson never runs them/)).toBeVisible();
+  await expectAccessible(page);
+  await page.goto('/settings');
+  await page.getByLabel('Explain findings with the AI advisor').uncheck();
+});

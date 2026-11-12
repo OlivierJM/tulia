@@ -59,8 +59,8 @@ Current phase: 7 · Last verified: 2026-11-12T22:40Z · `pnpm verify`: passing
 - [x] 9.1 Overview dashboard, notifications bell, CSV export of findings (audit CSV since Phase 1)
 
 - [x] 9.2 Optional IPsec module (CONFIGURE/CHECK/DISABLE_IPSEC behind the profile's tunnels)
-- [ ] 9.3 Optional AI advisor (feature flag)   ← next
-- [ ] 9.4 README, runbooks, CHANGELOG v1.0.0
+- [x] 9.3 Optional AI advisor (KEELSON_AI_ADVISOR=1 + per-workspace switch; explains findings, read-only)
+- [ ] 9.4 README, runbooks, CHANGELOG v1.0.0   ← next
 
 ## Operator actions
 - [ ] GATE 8: staging cutover from the UI, verify, rehearse the rollback, cut over again (then production); certbot issuance and the final normal CI deploy are checked here (ADR 0011)
@@ -81,6 +81,7 @@ Current phase: 7 · Last verified: 2026-11-12T22:40Z · `pnpm verify`: passing
 - [0010](docs/decisions/0010-nginx-http2-directive.md) `http2 on;` on Nginx older than 1.25.1
 - [0011](docs/decisions/0011-cutover-and-rollback.md) Cutover and rollback approvals and workflows
 - [0012](docs/decisions/0012-ipsec-module.md) Optional IPsec module
+- [0013](docs/decisions/0013-ai-advisor.md) Optional AI advisor
 
 ## Known issues
 - Deleting a workspace is blocked by the append-only audit trigger (by design for v1; no delete-workspace feature).

@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { AppContext } from '../context';
+import { advisorRoutes } from './advisor';
 import { auditRoutes } from './audit';
 import { authRoutes } from './auth';
 import { connectionRoutes } from './connections';
@@ -47,4 +48,5 @@ export async function registerApiRoutes(
   await api.register(policyRoutes(ctx));
   await api.register(kitRoutes(ctx));
   await api.register(overviewRoutes(ctx));
+  await api.register(advisorRoutes(ctx));
 }

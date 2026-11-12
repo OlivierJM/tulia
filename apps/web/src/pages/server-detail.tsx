@@ -35,6 +35,7 @@ import {
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { AddServerFlow, UploadReport } from '../components/add-server';
+import { ExplainFinding } from '../components/advice-panel';
 import { CopyButton, Fact, PolicyBadge } from '../components/common';
 import { DiscoveryView } from '../components/discovery-view';
 import { osLabel } from '../components/os-label';
@@ -347,6 +348,7 @@ function FindingItems({ items, showServer }: { items: Finding[]; showServer?: bo
             {showServer && f.serverName ? `${f.serverName} · ` : ''}
             {f.source} · <span className="font-mono">{f.rule}</span>
           </p>
+          <ExplainFinding findingId={f.id} />
         </li>
       ))}
     </ul>

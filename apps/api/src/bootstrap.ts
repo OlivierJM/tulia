@@ -2,6 +2,7 @@
  * Builds the application context: keys (generated on first boot), database, migrations, and the
  * one-time setup URL printed to the logs while no owner exists.
  */
+
 import { createDb, createPool, runMigrations, workspaces } from '@keelson/db';
 import { loadOrCreateInstanceKeys, Vault } from '@keelson/db/crypto';
 import { seedDemoWorkspace } from '@keelson/db/seed';
@@ -11,6 +12,7 @@ import type { Config } from './config';
 import type { AppContext } from './context';
 import { registerDemoExtensions } from './demo/extensions';
 import { needsSetup } from './routes/setup';
+import { ClaudeAdvisor, FakeAdvisor } from './services/advisor';
 import { createEngine, createRunner } from './services/engine';
 import { IntegrationProvider } from './services/integrations';
 import { issueSetupToken } from './services/setup-token';
@@ -45,6 +47,12 @@ export async function bootstrap(config: Config, log: (msg: string) => void): Pro
     registry,
     runner: createRunner(base, engine),
     fakeExecutor,
+    advisor:
+      config.KEELSON_AI_ADVISOR === '1'
+        ? config.KEELSON_FAKE_INTEGRATIONS === '1'
+          ? new FakeAdvisor()
+          : new ClaudeAdvisor()
+        : null,
   };
   return ctx;
 }

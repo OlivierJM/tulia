@@ -15,6 +15,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { FormError } from '../../components/common';
 import { TotpEnrollment } from '../../components/totp-enrollment';
+import { useAdvisor } from '../../lib/advisor';
 import { api, errorMessage } from '../../lib/api';
 import { keys, useSession } from '../../lib/queries';
 import { usePermission } from '../../lib/shell-data';
@@ -27,6 +28,7 @@ export interface WorkspaceInfo {
   settings: {
     remoteAllowlist: string[];
     approvalTtlHours: number;
+    aiAdvisor: boolean;
     notifications: { emailRecipients: string[]; events: string[] };
   };
 }
@@ -129,6 +131,7 @@ export function WorkspaceSettings() {
         </CardContent>
       </Card>
       <div className="flex flex-col gap-4">
+        <AdvisorSetting enabled={ws.data?.settings.aiAdvisor ?? false} canManage={canManage} />
         <h2 className="text-sm font-semibold">Your account</h2>
         {session.data?.user.totpEnabled ? (
           <p className="text-sm text-muted-foreground">
@@ -139,5 +142,53 @@ export function WorkspaceSettings() {
         )}
       </div>
     </div>
+  );
+}
+
+/** The optional AI advisor switch (ADR 0013): shown only when the instance enables the feature. */
+function AdvisorSetting({ enabled, canManage }: { enabled: boolean; canManage: boolean }) {
+  const advisor = useAdvisor();
+  const qc = useQueryClient();
+  const [on, setOn] = useState(enabled);
+  useEffect(() => setOn(enabled), [enabled]);
+  const toggle = useMutation({
+    mutationFn: (aiAdvisor: boolean) => api('/workspace', { method: 'PATCH', body: { aiAdvisor } }),
+    onSuccess: (_d, on) => {
+      toast.success(on ? 'AI advisor switched on' : 'AI advisor switched off');
+      qc.invalidateQueries({ queryKey: ['workspace'] });
+      qc.invalidateQueries({ queryKey: ['advisor'] });
+    },
+    onError: (e, requested) => {
+      setOn(!requested);
+      toast.error(errorMessage(e));
+    },
+  });
+  if (!advisor.data?.available) return null;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>AI advisor</CardTitle>
+        <CardDescription>
+          Adds an Explain button to findings. The finding is sent with secrets, IP addresses, e-mail
+          addresses and server names removed; the answer is text only and nothing is run.
+          {advisor.data.provider === 'fake' ? ' This instance uses a simulated advisor.' : ''}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="size-4 accent-[var(--color-accent)]"
+            checked={on}
+            disabled={!canManage}
+            onChange={(e) => {
+              setOn(e.target.checked);
+              toggle.mutate(e.target.checked);
+            }}
+          />
+          Explain findings with the AI advisor
+        </label>
+      </CardContent>
+    </Card>
   );
 }

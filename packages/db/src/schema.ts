@@ -80,6 +80,8 @@ export interface WorkspaceSettings {
   wizard?: { completedSteps: string[]; skippedSteps: string[]; finishedAt?: string };
   notifications?: { emailRecipients?: string[]; slackChannel?: string; events?: string[] };
   approvalTtlHours?: number;
+  /** The optional AI advisor, switched on by an owner (also needs KEELSON_AI_ADVISOR=1). */
+  aiAdvisor?: boolean;
 }
 
 export const users = pgTable('users', {
