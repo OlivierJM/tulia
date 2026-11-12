@@ -1,5 +1,5 @@
 # Keelson build progress
-Current phase: 5 · Last verified: 2026-11-12T19:40Z · `pnpm verify`: passing
+Current phase: 6 · Last verified: 2026-11-12T21:30Z · `pnpm verify`: passing
 
 ## Phase 0 — Foundation and tooling  ✅ (tag phase-0)
 - [x] 0.1 Repository bootstrap
@@ -35,7 +35,7 @@ Current phase: 5 · Last verified: 2026-11-12T19:40Z · `pnpm verify`: passing
 - [x] 4.3 TRANSFER_ARTIFACT (resumable), TRANSFER_SECRET (in-memory)
 - [x] 4.4 UI: Run view, backups list
 
-## Phase 5 — Target provisioning  ⏳
+## Phase 5 — Target provisioning  ✅ (tag phase-5)
 - [x] 5.1 Provisioning operations
 - [x] 5.2 Templates rendered and validated
 - [x] 5.3 UI: Prepare target stage
@@ -62,6 +62,7 @@ Current phase: 5 · Last verified: 2026-11-12T19:40Z · `pnpm verify`: passing
 - [ ] 9.4 README, runbooks, CHANGELOG v1.0.0
 
 ## Operator actions
+- [ ] GATE 5: launch a throwaway Lightsail Nginx instance, run Prepare target against it, confirm OS, default user, Nginx version (≥ 1.25.1 avoids ADR 0010's translation) and that ppa:ondrej/php offers PHP 8.3 ≥ 8.3.36 (open item H.1), then delete it
 - [ ] GATE 2: register the real staging server, pin its host key, allowlist it, set KEELSON_ALLOW_REMOTE=1 and run discovery from the UI (see Part F, Phase 2)
 
 ## Decisions

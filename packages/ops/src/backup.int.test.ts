@@ -80,7 +80,7 @@ describe('backup and transfer (Phase 4 acceptance)', () => {
     expect(r.state, steps.map((s) => s.error).join(' | ')).toBe('succeeded');
     expect(steps[2]!.output).toContain('restore test table count');
     const rows = await h.t.db.select().from(backups);
-    expect(rows.map((b) => b.kind).sort()).toEqual(['database', 'files']);
+    expect(rows.map((b) => b.kind).sort()).toEqual(['database', 'files', 'release']);
     expect(rows.every((b) => b.verifiedAt)).toBe(true);
     const files = rows.find((b) => b.kind === 'files')!;
     const listing = await source.sh(
