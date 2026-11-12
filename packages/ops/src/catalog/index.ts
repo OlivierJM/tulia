@@ -3,6 +3,7 @@ import { ciOperations } from './ci';
 import { cutoverOperations } from './cutover';
 import { discoveryOperations } from './discovery';
 import { SCAN_HOST_KEY } from './host-key';
+import { ipsecOperations } from './ipsec';
 import { policyOperations } from './policy';
 import { provisionOperations } from './provision';
 import { restoreOperations } from './restore';
@@ -17,6 +18,7 @@ export const operations: AnyOperation[] = [
   ...restoreOperations,
   ...ciOperations,
   ...cutoverOperations,
+  ...ipsecOperations,
 ];
 
 /** The steps of a full read-only discovery run (Run discovery). */

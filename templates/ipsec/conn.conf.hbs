@@ -1,0 +1,14 @@
+conn keelson-{{name}}
+    keyexchange=ikev2
+    left=%defaultroute
+    leftid={{identity}}
+    leftsubnet={{innerAddress}}
+    right={{peer}}
+    rightid={{peer}}
+    rightsubnet={{remoteSubnets}}
+    authby=secret
+    ike=aes256-sha256-modp2048!
+    esp=aes256-sha256!
+    dpdaction=restart
+    dpddelay=30s
+    auto={{auto}}

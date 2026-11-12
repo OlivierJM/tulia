@@ -66,6 +66,12 @@ const SIMULATED_RESULTS: Record<string, (args: string[]) => Record<string, strin
   'write-sudoers.sh': () => ({ lines: 2 }),
   'write-nginx-site.sh': () => ({ nginx_ok: 1 }),
   'install-scheduler.sh': () => ({ enabled: 0 }),
+  'ipsec.sh': (a): Record<string, string | number> =>
+    a[0] === 'configure'
+      ? { snat_rules: (a[4] ?? '').split(',').filter(Boolean).length, configured: 1 }
+      : a[0] === 'check'
+        ? { check_sa: a[5] === '1' ? 1 : 0, check_tcp_0: 1, snat_rules: 1, healthy: 1 }
+        : { snat_rules: 0, configured: 0 },
   'maintenance.sh': (a) => ({ down: a[1] === 'on' ? 1 : 0 }),
   'sync-files.sh': (a): Record<string, string | number> =>
     a[0] === 'manifest'

@@ -58,8 +58,8 @@ Current phase: 7 · Last verified: 2026-11-12T22:40Z · `pnpm verify`: passing
 ## Phase 9 — Fleet operations and polish
 - [x] 9.1 Overview dashboard, notifications bell, CSV export of findings (audit CSV since Phase 1)
 
-- [ ] 9.2 Optional IPsec module   ← next
-- [ ] 9.3 Optional AI advisor (feature flag)
+- [x] 9.2 Optional IPsec module (CONFIGURE/CHECK/DISABLE_IPSEC behind the profile's tunnels)
+- [ ] 9.3 Optional AI advisor (feature flag)   ← next
 - [ ] 9.4 README, runbooks, CHANGELOG v1.0.0
 
 ## Operator actions
@@ -80,6 +80,7 @@ Current phase: 7 · Last verified: 2026-11-12T22:40Z · `pnpm verify`: passing
 - [0009](docs/decisions/0009-approvals.md) Approvals: four eyes, typed confirmation, invalidation on edit
 - [0010](docs/decisions/0010-nginx-http2-directive.md) `http2 on;` on Nginx older than 1.25.1
 - [0011](docs/decisions/0011-cutover-and-rollback.md) Cutover and rollback approvals and workflows
+- [0012](docs/decisions/0012-ipsec-module.md) Optional IPsec module
 
 ## Known issues
 - Deleting a workspace is blocked by the append-only audit trigger (by design for v1; no delete-workspace feature).

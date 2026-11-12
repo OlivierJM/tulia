@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import {
   AttachStaticIpCommand,
   LightsailClient as AwsSdkLightsail,
+  CloseInstancePublicPortsCommand,
   CreateInstanceSnapshotCommand,
   CreateInstancesCommand,
   DetachStaticIpCommand,
@@ -15,6 +16,7 @@ import {
   GetInstancesCommand,
   GetRegionsCommand,
   GetStaticIpCommand,
+  OpenInstancePublicPortsCommand,
   PutInstancePublicPortsCommand,
   StopInstanceCommand,
 } from '@aws-sdk/client-lightsail';
@@ -47,6 +49,13 @@ export interface LightsailBundle {
   ipv6Only: boolean;
 }
 
+export interface PeerRule {
+  protocol: 'udp' | 'tcp';
+  ports: number[];
+  /** A single address, as a /32 CIDR. */
+  cidr: string;
+}
+
 export interface StaticIp {
   name: string;
   ipAddress: string;
@@ -70,6 +79,9 @@ export interface LightsailClient {
   listBundles(region: string): Promise<LightsailBundle[]>;
   createInstance(region: string, input: CreateInstanceInput): Promise<LightsailInstance>;
   setFirewall(region: string, instanceName: string, ports: number[]): Promise<void>;
+  /** Opens ports for one source address only (IPsec peers), leaving other rules alone. */
+  openPortsFor(region: string, instanceName: string, rule: PeerRule): Promise<void>;
+  closePortsFor(region: string, instanceName: string, rule: PeerRule): Promise<void>;
   getStaticIp(region: string, name: string): Promise<StaticIp | null>;
   attachStaticIp(region: string, staticIpName: string, instanceName: string): Promise<StaticIp>;
   detachStaticIp(region: string, staticIpName: string): Promise<StaticIp>;
@@ -131,6 +143,8 @@ export const lightsailIamPolicy = {
         'lightsail:CreateInstances',
         'lightsail:TagResource',
         'lightsail:PutInstancePublicPorts',
+        'lightsail:OpenInstancePublicPorts',
+        'lightsail:CloseInstancePublicPorts',
         'lightsail:AttachStaticIp',
         'lightsail:DetachStaticIp',
         'lightsail:CreateInstanceSnapshot',
@@ -195,6 +209,8 @@ export interface FakeLightsailState {
   instances: Map<string, LightsailInstance>;
   staticIps: Map<string, StaticIp>;
   snapshots: string[];
+  /** Per-instance rules opened for one address (IPsec peers). */
+  peerRules: Map<string, { protocol: string; port: number; cidr: string }[]>;
   calls: { method: string; args: unknown[] }[];
 }
 
@@ -204,6 +220,7 @@ export class FakeLightsail implements LightsailClient {
     instances: new Map(),
     staticIps: new Map(),
     snapshots: [],
+    peerRules: new Map(),
     calls: [],
   };
   private ipCounter = 10;
@@ -275,6 +292,28 @@ export class FakeLightsail implements LightsailClient {
   async setFirewall(_region: string, name: string, ports: number[]) {
     this.record('setFirewall', name, ports);
     this.must(name).openPorts = [...ports].sort((a, b) => a - b);
+  }
+  async openPortsFor(_region: string, name: string, rule: PeerRule) {
+    this.record('openPortsFor', name, rule);
+    this.must(name);
+    const rules = this.state.peerRules.get(name) ?? [];
+    for (const port of rule.ports)
+      if (
+        !rules.some((r) => r.protocol === rule.protocol && r.port === port && r.cidr === rule.cidr)
+      )
+        rules.push({ protocol: rule.protocol, port, cidr: rule.cidr });
+    this.state.peerRules.set(name, rules);
+  }
+  async closePortsFor(_region: string, name: string, rule: PeerRule) {
+    this.record('closePortsFor', name, rule);
+    const rules = this.state.peerRules.get(name) ?? [];
+    this.state.peerRules.set(
+      name,
+      rules.filter(
+        (r) =>
+          !(r.protocol === rule.protocol && rule.ports.includes(r.port) && r.cidr === rule.cidr),
+      ),
+    );
   }
   async getStaticIp(_region: string, name: string) {
     const s = this.state.staticIps.get(name);
@@ -433,6 +472,24 @@ export class AwsLightsailClient implements LightsailClient {
         portInfos: ports.map((p) => ({ fromPort: p, toPort: p, protocol: 'tcp' })),
       }),
     );
+  }
+  async openPortsFor(region: string, instanceName: string, rule: PeerRule) {
+    for (const port of rule.ports)
+      await this.sdk(region).send(
+        new OpenInstancePublicPortsCommand({
+          instanceName,
+          portInfo: { fromPort: port, toPort: port, protocol: rule.protocol, cidrs: [rule.cidr] },
+        }),
+      );
+  }
+  async closePortsFor(region: string, instanceName: string, rule: PeerRule) {
+    for (const port of rule.ports)
+      await this.sdk(region).send(
+        new CloseInstancePublicPortsCommand({
+          instanceName,
+          portInfo: { fromPort: port, toPort: port, protocol: rule.protocol, cidrs: [rule.cidr] },
+        }),
+      );
   }
   async getStaticIp(region: string, name: string) {
     try {

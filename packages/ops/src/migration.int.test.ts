@@ -883,3 +883,91 @@ describe('cutover and rollback (Phase 8 acceptance)', () => {
     expect(draft.rollbackWrites.changedTables).toEqual(['keelson_cutover_marker']);
   });
 });
+
+describe('optional IPsec module (Phase 9.2, G.8)', () => {
+  const psk = 'fixture-ipsec-psk-0123456789abcdef';
+  const tunnel = {
+    name: 'cbe',
+    peer: '197.156.127.97',
+    identity: '35.158.230.232',
+    innerAddress: '192.168.60.2/32',
+    remoteHosts: ['172.30.113.10', '172.30.113.11'],
+    pskSecret: 'ipsec-cbe-psk',
+    hostMappings: [{ host: 'api.cbebirr.com', ip: '172.30.113.10' }],
+    enabled: false,
+  };
+  const step = (stepKey: string, operationId: string, input: Record<string, unknown>) => ({
+    stepKey,
+    operationId,
+    input,
+    serverId: null,
+    role: 'target' as const,
+  });
+  const snat = async () =>
+    (await box.sh("iptables -t nat -S POSTROUTING | grep -c 'keelson-cbe' || true")).output.trim();
+  let configured = '';
+  let outputs = '';
+
+  beforeAll(async () => {
+    await h.t.db.insert(secrets).values({
+      workspaceId: h.workspaceId,
+      name: 'ipsec-cbe-psk',
+      valueEnc: await h.vault.encrypt(psk),
+    });
+    // Twice: the second run must change nothing and add no duplicate rules.
+    const r = await h.run('IPsec', [
+      step('ipsec_1', 'CONFIGURE_IPSEC', tunnel),
+      step('ipsec_2', 'CONFIGURE_IPSEC', tunnel),
+      step('ipsec_check', 'CHECK_IPSEC', tunnel),
+    ]);
+    const rows = await h.t.db
+      .select()
+      .from(runSteps)
+      .where(eq(runSteps.runId, r.id))
+      .orderBy(asc(runSteps.position));
+    configured = `${r.state}: ${rows.map((s) => `${s.stepKey}=${s.status}${s.error ? ` (${s.error})` : ''}`).join(', ')}`;
+    outputs = rows.map((s) => s.output).join('\n');
+  }, 900_000);
+
+  it('configures the tunnel idempotently', () => {
+    expect(configured, configured).toMatch(/^succeeded/);
+  });
+
+  it('writes the connection and keeps the PSK in a 600 file only', async () => {
+    const conf = (await box.sh('cat /etc/ipsec.conf')).output;
+    expect(conf).toContain('conn keelson-cbe');
+    expect(conf).toContain('rightsubnet=172.30.113.10/32,172.30.113.11/32');
+    expect(conf).toContain('auto=add');
+    expect(conf.match(/# BEGIN keelson cbe/g)).toHaveLength(1);
+    expect((await box.sh('stat -c %a /etc/ipsec.secrets')).output.trim()).toBe('600');
+    expect((await box.sh('cat /etc/ipsec.secrets')).output).toContain(psk);
+    expect(outputs).not.toContain(psk);
+  });
+
+  it('adds one SNAT rule per remote host, a managed hosts block and a peer-only firewall rule', async () => {
+    expect(await snat()).toBe('2');
+    expect((await box.sh('getent hosts api.cbebirr.com')).output).toContain('172.30.113.10');
+    expect(h.lightsail.state.peerRules.get('sekela-staging')).toEqual([
+      { protocol: 'udp', port: 500, cidr: '197.156.127.97/32' },
+      { protocol: 'udp', port: 4500, cidr: '197.156.127.97/32' },
+    ]);
+  });
+
+  it('reports a disabled tunnel as down without failing', () => {
+    expect(outputs, outputs.slice(-1500)).toContain('keelson-cbe is not established');
+    expect(outputs, outputs.slice(-1500)).toContain('api.cbebirr.com resolves to 172.30.113.10');
+  });
+
+  it('removes everything on disable', async () => {
+    const r = await h.run('IPsec off', [
+      step('ipsec_off', 'DISABLE_IPSEC', { name: 'cbe', peer: tunnel.peer }),
+    ]);
+    expect(r.state).toBe('succeeded');
+    expect(await snat()).toBe('0');
+    expect(
+      (await box.sh('grep -c keelson /etc/ipsec.conf /etc/ipsec.secrets /etc/hosts || true'))
+        .output,
+    ).not.toMatch(/:[1-9]/);
+    expect(h.lightsail.state.peerRules.get('sekela-staging')).toEqual([]);
+  });
+});

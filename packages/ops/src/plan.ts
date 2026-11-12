@@ -205,6 +205,29 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     'Weekly rotation of storage/logs, 8 kept.',
   );
 
+  // Optional IPsec tunnels (G.8), only when the profile lists them.
+  for (const t of prof.tunnels) {
+    add(
+      'prepare',
+      'CONFIGURE_IPSEC',
+      'target',
+      {
+        name: t.name,
+        peer: t.peer,
+        identity: t.identity ?? prof.instance.staticIp ?? undefined,
+        innerAddress: t.innerAddress.includes('/') ? t.innerAddress : `${t.innerAddress}/32`,
+        remoteHosts: t.remoteHosts,
+        pskSecret: t.pskSecret,
+        hostMappings: t.hostMappings,
+        enabled: t.enabled,
+      },
+      `strongSwan IKEv2 to ${t.peer} for ${t.remoteHosts.length} hosts, SNAT to ${t.innerAddress}, UDP 500/4500 open to the peer only. ${t.enabled ? 'Brought up once the static IP has moved.' : 'Configured but left down (the profile does not enable it).'}`,
+      [],
+      `prepare.ipsec_${t.name}`,
+      `Configure the ${t.name} tunnel`,
+    );
+  }
+
   // ---------------------------------------------------------------- restore (G.5 order)
   add(
     'restore',
@@ -546,6 +569,23 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     'monitor.health_check',
     'Post-cutover checks',
   );
+  for (const t of prof.tunnels) {
+    add(
+      'monitor',
+      'CHECK_IPSEC',
+      'target',
+      {
+        name: t.name,
+        remoteHosts: t.remoteHosts,
+        hostMappings: t.hostMappings,
+        enabled: t.enabled,
+      },
+      'The tunnel is established from the static IP, names resolve and the partner hosts answer.',
+      [],
+      `monitor.ipsec_${t.name}`,
+      `Check the ${t.name} tunnel`,
+    );
+  }
 
   // ---------------------------------------------------------------- rollback (G.9, only if needed)
   // Approved with the plan so it can start at once. The scheduler is disabled on the new server

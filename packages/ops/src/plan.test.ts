@@ -83,3 +83,42 @@ describe('plan generator (Sekela staging)', () => {
       expect(operationMeta[op.id]?.tier, op.id).toBe(op.tier);
   });
 });
+
+describe('optional IPsec tunnels (G.8)', () => {
+  it('adds no tunnel steps for Sekela (tunnels: [])', () => {
+    expect(plan.steps.some((s) => s.operationId.includes('IPSEC'))).toBe(false);
+  });
+
+  it('configures and checks each tunnel listed in the profile', () => {
+    const withTunnel = generatePlan({
+      sourceName: 'sekela-staging-bitnami',
+      targetName: 'sekela-staging',
+      discovery: parseDiscoveryReport(report),
+      profile: serverProfileSpecSchema.parse({
+        ...(profileTemplate('sekela-staging') as Record<string, unknown>),
+        tunnels: [
+          {
+            name: 'cbe',
+            peer: '197.156.127.97',
+            innerAddress: '192.168.60.2/32',
+            remoteHosts: ['172.30.113.10', '172.30.113.11'],
+            pskSecret: 'ipsec-cbe-psk',
+            hostMappings: [{ host: 'api.cbebirr.com', ip: '172.30.113.10' }],
+          },
+        ],
+      }),
+      targetExists: false,
+      findingRules: [],
+      kit: 'laravel-release',
+    });
+    const configure = withTunnel.steps.find((s) => s.key === 'prepare.ipsec_cbe')!;
+    expect(configure.operationId).toBe('CONFIGURE_IPSEC');
+    expect(configure.input.identity).toBe('35.158.230.232');
+    expect(configure.input.enabled).toBe(false);
+    expect(withTunnel.steps.find((s) => s.key === 'monitor.ipsec_cbe')?.operationId).toBe(
+      'CHECK_IPSEC',
+    );
+    const registry = buildRegistry();
+    expect(() => registry.get('CONFIGURE_IPSEC')!.input.parse(configure.input)).not.toThrow();
+  });
+});
