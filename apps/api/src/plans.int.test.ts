@@ -1,0 +1,173 @@
+import { findings } from '@keelson/db';
+import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { setupOwner, startTestApp, type TestApp, TestClient } from './testing';
+
+let t: TestApp;
+let owner: TestClient;
+let approver: TestClient;
+let migrationId: string;
+let sourceId: string;
+
+beforeAll(async () => {
+  t = await startTestApp();
+  owner = await setupOwner(t, true);
+  await owner.post('/api/v1/members', {
+    name: 'Ann Approver',
+    email: 'ann@example.test',
+    role: 'approver',
+    password: 'approver password 123',
+  });
+  approver = new TestClient(t.app);
+  await approver.post('/api/v1/auth/login', {
+    email: 'ann@example.test',
+    password: 'approver password 123',
+  });
+});
+afterAll(async () => {
+  await t?.stop();
+});
+
+describe('migration plans and approvals (Phase 3 acceptance)', () => {
+  it('generates a plan that targets PHP 8.3 with the reason', async () => {
+    const servers = (await owner.get('/api/v1/servers')).body.items as {
+      id: string;
+      name: string;
+    }[];
+    sourceId = servers.find((s) => s.name === 'sekela-staging-bitnami')!.id;
+    const profiles = (await owner.get('/api/v1/profiles')).body.items as {
+      id: string;
+      name: string;
+    }[];
+    const created = await owner.post('/api/v1/migrations', {
+      name: 'Sekela staging to Nginx',
+      sourceServerId: sourceId,
+      targetName: 'sekela-staging-v2',
+      profileId: profiles.find((p) => p.name === 'sekela-staging')!.id,
+    });
+    expect(created.status).toBe(201);
+    migrationId = created.body.id;
+    const plan = await owner.post(`/api/v1/migrations/${migrationId}/plans`);
+    expect(plan.status).toBe(201);
+    const m = await owner.get(`/api/v1/migrations/${migrationId}`);
+    expect(m.body.plan.reasons.targetPhp).toBe('8.3');
+    expect(m.body.plan.reasons.phpReasons.join(' ')).toMatch(
+      /lcobucci\/jwt requires ~8\.1\.0 \|\| ~8\.2\.0 \|\| ~8\.3\.0/,
+    );
+    expect(
+      m.body.plan.steps.find((s: { operationId: string }) => s.operationId === 'CREATE_INSTANCE'),
+    ).toBeTruthy();
+    expect(m.body.stage).toBe('plan');
+  });
+
+  it('requests one plan approval plus individual destructive and cutover approvals', async () => {
+    const m = await owner.get(`/api/v1/migrations/${migrationId}`);
+    const res = await owner.post(`/api/v1/plans/${m.body.plan.id}/request-approvals`);
+    expect(res.body.created).toBe(1 + m.body.plan.approvalsNeeded.individual);
+    const inbox = await approver.get('/api/v1/approvals');
+    expect(
+      inbox.body.items.some(
+        (a: { tier: string; stepKey: string | null }) =>
+          a.tier === 'additive' && a.stepKey === null,
+      ),
+    ).toBe(true);
+  });
+
+  it('lets a blocking finding prevent plan approval', async () => {
+    const [f] = await t.ctx.db
+      .insert(findings)
+      .values({
+        workspaceId: (await owner.get('/api/v1/auth/session')).body.workspace.id,
+        serverId: sourceId,
+        source: 'compatibility',
+        rule: 'compat.test_block',
+        severity: 'critical',
+        title: 'Test blocker',
+        message: 'x',
+        blocking: true,
+      })
+      .returning();
+    const inbox = await approver.get('/api/v1/approvals');
+    const planApproval = inbox.body.items.find((a: { tier: string }) => a.tier === 'additive');
+    expect(planApproval.blockingFindings).toHaveLength(1);
+    const res = await approver.post(`/api/v1/approvals/${planApproval.id}/decide`, {
+      decision: 'approved',
+    });
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('blocked');
+    await t.ctx.db.update(findings).set({ status: 'resolved' }).where(eq(findings.id, f!.id));
+    const ok = await approver.post(`/api/v1/approvals/${planApproval.id}/decide`, {
+      decision: 'approved',
+      comment: 'Looks right',
+    });
+    expect(ok.status).toBe(200);
+  });
+
+  it('stops requesters approving their own request when someone else can', async () => {
+    const inbox = await owner.get('/api/v1/approvals');
+    const a = inbox.body.items.find(
+      (x: { operationId: string }) => x.operationId === 'RESTORE_DATABASE',
+    );
+    const res = await owner.post(`/api/v1/approvals/${a.id}/decide`, {
+      decision: 'approved',
+      confirmName: 'x',
+    });
+    expect(res.status).toBe(403);
+  });
+
+  it('requires the server name typed for destructive and cutover approvals', async () => {
+    const inbox = await approver.get('/api/v1/approvals');
+    const a = inbox.body.items.find(
+      (x: { operationId: string }) => x.operationId === 'MOVE_STATIC_IP',
+    );
+    const wrong = await approver.post(`/api/v1/approvals/${a.id}/decide`, {
+      decision: 'approved',
+      confirmName: 'nope',
+    });
+    expect(wrong.status).toBe(400);
+    expect(wrong.body.error.code).toBe('confirmation_mismatch');
+    const rejectNoComment = await approver.post(`/api/v1/approvals/${a.id}/decide`, {
+      decision: 'rejected',
+    });
+    expect(rejectNoComment.status).toBe(400);
+  });
+
+  it('invalidates approvals when the plan is edited', async () => {
+    const m = await owner.get(`/api/v1/migrations/${migrationId}`);
+    const steps = m.body.plan.steps.filter(
+      (s: { key: string }) => s.key !== 'prepare.write_logrotate',
+    );
+    const edited = await owner.request({
+      method: 'PUT',
+      url: `/api/v1/plans/${m.body.plan.id}/steps`,
+      payload: { steps },
+    });
+    expect(edited.status).toBe(200);
+    expect(edited.body.version).toBe(2);
+    const after = await owner.get(`/api/v1/migrations/${migrationId}`);
+    expect(after.body.plan.version).toBe(2);
+    expect(after.body.approvals).toHaveLength(0);
+    const all = await owner.get('/api/v1/approvals?status=all');
+    expect(all.body.items.every((a: { invalidated: boolean }) => a.invalidated)).toBe(true);
+    const pending = await approver.get('/api/v1/approvals');
+    expect(pending.body.items).toHaveLength(0);
+    const diff = await owner.get(`/api/v1/plans/${after.body.plan.id}/diff`);
+    expect(diff.body.againstVersion).toBe(1);
+    expect(diff.body.removed.map((s: { key: string }) => s.key)).toEqual([
+      'prepare.write_logrotate',
+    ]);
+  });
+
+  it('refuses edits that change an operation tier', async () => {
+    const m = await owner.get(`/api/v1/migrations/${migrationId}`);
+    const steps = m.body.plan.steps.map((s: { operationId: string; tier: string }) =>
+      s.operationId === 'RESTORE_DATABASE' ? { ...s, tier: 'additive' } : s,
+    );
+    const res = await owner.request({
+      method: 'PUT',
+      url: `/api/v1/plans/${m.body.plan.id}/steps`,
+      payload: { steps },
+    });
+    expect(res.status).toBe(400);
+  });
+});

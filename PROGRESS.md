@@ -26,8 +26,8 @@ Current phase: 3 · Last verified: 2026-11-12T16:20Z · `pnpm verify`: passing
 - [x] 3.1 Composer constraint parser
 - [x] 3.2 PHP policy engine and daily fleet check
 - [x] 3.3 Server profiles with Sekela staging seed
-- [ ] 3.4 Plan generator, plan versions, approvals service   ← next
-- [ ] 3.5 UI: Policies, compliance badges, New migration wizard, plan review, Approvals inbox
+- [x] 3.4 Plan generator, plan versions, approvals service
+- [ ] 3.5 UI: Policies, compliance badges, New migration wizard, plan review, Approvals inbox   ← next
 
 ## Phase 4 — Backup and transfer
 - [ ] 4.1 BACKUP_DATABASE, BACKUP_FILES, manifests
@@ -73,6 +73,7 @@ Current phase: 3 · Last verified: 2026-11-12T16:20Z · `pnpm verify`: passing
 - [0006](docs/decisions/0006-demo-mode-and-fakes.md) Demo mode, fake integrations and member passwords
 - [0007](docs/decisions/0007-operation-engine.md) Operation engine: scripts on stdin, positional args, approvals at step start
 - [0008](docs/decisions/0008-fake-executor-and-runner.md) Fake executor in demo mode; pg-boss runner with inline runner for tests
+- [0009](docs/decisions/0009-approvals.md) Approvals: four eyes, typed confirmation, invalidation on edit
 
 ## Known issues
 - Deleting a workspace is blocked by the append-only audit trigger (by design for v1; no delete-workspace feature).

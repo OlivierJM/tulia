@@ -1,0 +1,538 @@
+import {
+  approvals,
+  findings,
+  migrations,
+  plans,
+  rehearsals,
+  runs,
+  serverProfiles,
+  servers,
+  users,
+} from '@keelson/db';
+import { approvalsNeeded, diffPlans } from '@keelson/ops';
+import { idParam, operationMeta, type PlanStep, stages } from '@keelson/shared';
+import { and, asc, desc, eq, inArray, isNull, or } from 'drizzle-orm';
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import { actorOf, requirePermission } from '../auth/plugin';
+import type { AppContext } from '../context';
+import { ApiError, badRequest, conflict, notFound } from '../errors';
+import { audit } from '../services/audit';
+import {
+  blockingFindings,
+  createPlanVersion,
+  currentPlan,
+  decideApproval,
+  loadMigration,
+  requestApprovals,
+} from '../services/plans';
+import { serializeFinding } from '../services/serialize';
+import { serializeRun } from './runs';
+
+const planStepSchema = z.object({
+  key: z.string().regex(/^[a-z0-9_.-]+$/),
+  stage: z.enum(stages),
+  operationId: z.string(),
+  title: z.string(),
+  tier: z.enum(['read', 'additive', 'destructive', 'cutover']),
+  server: z.enum(['source', 'target', 'none']),
+  input: z.record(z.string(), z.unknown()),
+  why: z.string(),
+  resolves: z.array(z.string()),
+});
+
+function serializeApproval(a: typeof approvals.$inferSelect, extra: Record<string, unknown> = {}) {
+  const now = new Date();
+  return {
+    id: a.id,
+    planId: a.planId,
+    planVersion: a.planVersion,
+    stepKey: a.stepKey,
+    operationId: a.operationId,
+    serverId: a.serverId,
+    tier: a.tier,
+    decision: a.decision,
+    comment: a.comment,
+    requestedBy: a.requestedBy,
+    decidedBy: a.decidedBy,
+    decidedAt: a.decidedAt?.toISOString() ?? null,
+    expiresAt: a.expiresAt.toISOString(),
+    expired: a.decision === 'pending' && a.expiresAt <= now,
+    invalidated: Boolean(a.invalidatedAt),
+    invalidatedReason: a.invalidatedReason,
+    consumed: Boolean(a.consumedAt),
+    ...extra,
+  };
+}
+
+function stageProgress(stage: string) {
+  const i = stages.indexOf(stage as (typeof stages)[number]);
+  return { index: Math.max(i, 0), total: stages.length };
+}
+
+export const migrationRoutes = (ctx: AppContext) =>
+  (async (app) => {
+    app.get('/migrations', { schema: { tags: ['migrations'] } }, async (req) => {
+      const auth = requirePermission(req, 'read');
+      const rows = await ctx.db
+        .select()
+        .from(migrations)
+        .where(eq(migrations.workspaceId, auth.workspaceId))
+        .orderBy(desc(migrations.createdAt));
+      const ids = [
+        ...new Set(
+          rows
+            .flatMap((m) => [m.sourceServerId, m.targetServerId])
+            .filter((x): x is string => Boolean(x)),
+        ),
+      ];
+      const names = ids.length
+        ? await ctx.db
+            .select({ id: servers.id, name: servers.name })
+            .from(servers)
+            .where(inArray(servers.id, ids))
+        : [];
+      const byId = new Map(names.map((n) => [n.id, n.name]));
+      const pending = rows.length
+        ? await ctx.db
+            .select({ planId: approvals.planId, migrationId: plans.migrationId })
+            .from(approvals)
+            .innerJoin(plans, eq(plans.id, approvals.planId))
+            .where(
+              and(
+                eq(approvals.workspaceId, auth.workspaceId),
+                eq(approvals.decision, 'pending'),
+                isNull(approvals.invalidatedAt),
+              ),
+            )
+        : [];
+      return {
+        items: rows.map((m) => ({
+          id: m.id,
+          name: m.name,
+          stage: m.stage,
+          status: m.status,
+          progress: stageProgress(m.stage),
+          sourceServerId: m.sourceServerId,
+          sourceName: byId.get(m.sourceServerId) ?? null,
+          targetServerId: m.targetServerId,
+          targetName: m.targetServerId
+            ? (byId.get(m.targetServerId) ?? null)
+            : ((m.draft.targetName as string | undefined) ?? null),
+          pendingApprovals: pending.filter((p) => p.migrationId === m.id).length,
+          createdAt: m.createdAt.toISOString(),
+        })),
+      };
+    });
+
+    app.post(
+      '/migrations',
+      {
+        schema: {
+          tags: ['migrations'],
+          body: z.object({
+            name: z.string().trim().min(2).max(80),
+            sourceServerId: z.uuid(),
+            targetServerId: z.uuid().optional(),
+            targetName: z
+              .string()
+              .regex(/^[a-z0-9][a-z0-9-]*$/)
+              .optional(),
+            profileId: z.uuid().optional(),
+            kit: z.literal('laravel-release').default('laravel-release'),
+          }),
+        },
+      },
+      async (req, reply) => {
+        const auth = requirePermission(req, 'migrations.write');
+        const b = req.body;
+        const ids = [b.sourceServerId, b.targetServerId].filter((x): x is string => Boolean(x));
+        const found = await ctx.db
+          .select({ id: servers.id })
+          .from(servers)
+          .where(and(eq(servers.workspaceId, auth.workspaceId), inArray(servers.id, ids)));
+        if (found.length !== ids.length)
+          throw badRequest('A selected server does not exist in this workspace.');
+        if (b.targetServerId === b.sourceServerId)
+          throw badRequest('The source and the target must be different servers.');
+        const [m] = await ctx.db
+          .insert(migrations)
+          .values({
+            workspaceId: auth.workspaceId,
+            name: b.name,
+            sourceServerId: b.sourceServerId,
+            targetServerId: b.targetServerId ?? null,
+            profileId: b.profileId ?? null,
+            kit: b.kit,
+            stage: 'discover',
+            draft: { targetName: b.targetName ?? null },
+            createdBy: auth.userId,
+          })
+          .returning();
+        await audit(
+          ctx.db,
+          auth.workspaceId,
+          actorOf(req),
+          'migration.created',
+          { type: 'migration', id: m!.id },
+          { name: m!.name },
+        );
+        reply.code(201);
+        return { id: m!.id };
+      },
+    );
+
+    app.patch(
+      '/migrations/:id',
+      {
+        schema: {
+          tags: ['migrations'],
+          params: idParam,
+          body: z.object({
+            name: z.string().trim().min(2).max(80).optional(),
+            targetServerId: z.uuid().nullable().optional(),
+            targetName: z
+              .string()
+              .regex(/^[a-z0-9][a-z0-9-]*$/)
+              .optional(),
+            profileId: z.uuid().optional(),
+            draft: z.record(z.string(), z.unknown()).optional(),
+          }),
+        },
+      },
+      async (req) => {
+        const auth = requirePermission(req, 'migrations.write');
+        const m = await loadMigration(ctx, auth.workspaceId, req.params.id);
+        const { draft, targetName, ...rest } = req.body;
+        await ctx.db
+          .update(migrations)
+          .set({
+            ...rest,
+            draft: { ...m.draft, ...(draft ?? {}), ...(targetName ? { targetName } : {}) },
+          })
+          .where(eq(migrations.id, m.id));
+        return { ok: true };
+      },
+    );
+
+    app.get(
+      '/migrations/:id',
+      { schema: { tags: ['migrations'], params: idParam } },
+      async (req) => {
+        const auth = requirePermission(req, 'read');
+        const m = await loadMigration(ctx, auth.workspaceId, req.params.id);
+        const serverRows = await ctx.db
+          .select()
+          .from(servers)
+          .where(
+            inArray(
+              servers.id,
+              [m.sourceServerId, m.targetServerId].filter((x): x is string => Boolean(x)),
+            ),
+          );
+        const source = serverRows.find((s) => s.id === m.sourceServerId);
+        const target = serverRows.find((s) => s.id === m.targetServerId);
+        const [profile] = m.profileId
+          ? await ctx.db.select().from(serverProfiles).where(eq(serverProfiles.id, m.profileId))
+          : [];
+        const plan = await currentPlan(ctx, m.id);
+        const planApprovals = plan
+          ? await ctx.db
+              .select()
+              .from(approvals)
+              .where(eq(approvals.planId, plan.id))
+              .orderBy(asc(approvals.createdAt))
+          : [];
+        const deciders = planApprovals
+          .map((a) => a.decidedBy)
+          .filter((x): x is string => Boolean(x));
+        const names = deciders.length
+          ? await ctx.db
+              .select({ id: users.id, name: users.name })
+              .from(users)
+              .where(inArray(users.id, deciders))
+          : [];
+        const blockers = await blockingFindings(ctx, m);
+        const migFindings = await ctx.db
+          .select()
+          .from(findings)
+          .where(
+            and(
+              eq(findings.status, 'open'),
+              or(
+                eq(findings.migrationId, m.id),
+                inArray(
+                  findings.serverId,
+                  serverRows.map((s) => s.id),
+                ),
+              ),
+            ),
+          );
+        const runRows = await ctx.db
+          .select()
+          .from(runs)
+          .where(eq(runs.migrationId, m.id))
+          .orderBy(desc(runs.createdAt))
+          .limit(30);
+        const rehearsalRows = await ctx.db
+          .select()
+          .from(rehearsals)
+          .where(eq(rehearsals.migrationId, m.id))
+          .orderBy(desc(rehearsals.createdAt));
+        const steps = (plan?.steps ?? []) as PlanStep[];
+        const need = approvalsNeeded(steps);
+        return {
+          id: m.id,
+          name: m.name,
+          stage: m.stage,
+          status: m.status,
+          kit: m.kit,
+          draft: m.draft,
+          signedOffAt: m.signedOffAt?.toISOString() ?? null,
+          source: source
+            ? {
+                id: source.id,
+                name: source.name,
+                host: source.host,
+                phpVersion: source.phpVersion,
+                status: source.status,
+              }
+            : null,
+          target: target
+            ? {
+                id: target.id,
+                name: target.name,
+                host: target.host,
+                phpVersion: target.phpVersion,
+                status: target.status,
+              }
+            : null,
+          targetName: target?.name ?? (m.draft.targetName as string | null | undefined) ?? null,
+          profile: profile
+            ? { id: profile.id, name: profile.name, version: profile.version, spec: profile.spec }
+            : null,
+          plan: plan
+            ? {
+                id: plan.id,
+                version: plan.version,
+                status: plan.status,
+                steps,
+                reasons: plan.reasons,
+                createdAt: plan.createdAt.toISOString(),
+                approvalsNeeded: { planWide: need.planWide, individual: need.individual.length },
+              }
+            : null,
+          approvals: planApprovals.map((a) =>
+            serializeApproval(a, {
+              decidedByName: names.find((n) => n.id === a.decidedBy)?.name ?? null,
+            }),
+          ),
+          blockingFindings: blockers.map((f) => serializeFinding(f)),
+          findings: migFindings.map((f) =>
+            serializeFinding(f, serverRows.find((s) => s.id === f.serverId)?.name),
+          ),
+          runs: runRows.map((r) => serializeRun(r)),
+          rehearsals: rehearsalRows.map((r) => ({
+            id: r.id,
+            planVersion: r.planVersion,
+            status: r.status,
+            checks: r.checks,
+            githubRunUrl: r.githubRunUrl,
+            createdAt: r.createdAt.toISOString(),
+          })),
+        };
+      },
+    );
+
+    app.post(
+      '/migrations/:id/plans',
+      { schema: { tags: ['migrations'], params: idParam } },
+      async (req, reply) => {
+        const auth = requirePermission(req, 'migrations.write');
+        const m = await loadMigration(ctx, auth.workspaceId, req.params.id);
+        const plan = await createPlanVersion(ctx, m, actorOf(req));
+        reply.code(201);
+        return { id: plan.id, version: plan.version };
+      },
+    );
+
+    app.put(
+      '/plans/:id/steps',
+      {
+        schema: {
+          tags: ['migrations'],
+          params: idParam,
+          body: z.object({ steps: z.array(planStepSchema).min(1) }),
+        },
+      },
+      async (req) => {
+        const auth = requirePermission(req, 'migrations.write');
+        const [plan] = await ctx.db
+          .select()
+          .from(plans)
+          .where(and(eq(plans.id, req.params.id), eq(plans.workspaceId, auth.workspaceId)));
+        if (!plan) throw notFound('Plan');
+        const latest = await currentPlan(ctx, plan.migrationId);
+        if (latest?.id !== plan.id) throw conflict('Edit the newest plan version.');
+        for (const s of req.body.steps) {
+          const meta = operationMeta[s.operationId];
+          if (!meta) throw badRequest(`${s.operationId} is not in the operation catalog.`);
+          if (meta.tier !== s.tier)
+            throw badRequest(
+              `${s.operationId} is a ${meta.tier} operation; its tier cannot be changed.`,
+            );
+        }
+        const keys = req.body.steps.map((s) => s.key);
+        if (new Set(keys).size !== keys.length) throw badRequest('Step keys must be unique.');
+        const m = await loadMigration(ctx, auth.workspaceId, plan.migrationId);
+        const next = await createPlanVersion(ctx, m, actorOf(req), req.body.steps as PlanStep[]);
+        return { id: next.id, version: next.version };
+      },
+    );
+
+    app.get(
+      '/plans/:id/diff',
+      { schema: { tags: ['migrations'], params: idParam } },
+      async (req) => {
+        const auth = requirePermission(req, 'read');
+        const [plan] = await ctx.db
+          .select()
+          .from(plans)
+          .where(and(eq(plans.id, req.params.id), eq(plans.workspaceId, auth.workspaceId)));
+        if (!plan) throw notFound('Plan');
+        // Compare with the newest earlier version that had approvals decided (the last approved one).
+        const earlier = await ctx.db
+          .select()
+          .from(plans)
+          .where(eq(plans.migrationId, plan.migrationId))
+          .orderBy(desc(plans.version));
+        let base: typeof plan | undefined;
+        for (const p of earlier.filter((x) => x.version < plan.version)) {
+          const [a] = await ctx.db
+            .select()
+            .from(approvals)
+            .where(and(eq(approvals.planId, p.id), eq(approvals.decision, 'approved')))
+            .limit(1);
+          if (a) {
+            base = p;
+            break;
+          }
+        }
+        base ??= earlier.find((x) => x.version === plan.version - 1);
+        if (!base) return { againstVersion: null, added: [], removed: [], changed: [] };
+        return {
+          againstVersion: base.version,
+          ...diffPlans(base.steps as PlanStep[], plan.steps as PlanStep[]),
+        };
+      },
+    );
+
+    app.post(
+      '/plans/:id/request-approvals',
+      { schema: { tags: ['approvals'], params: idParam } },
+      async (req) => {
+        const auth = requirePermission(req, 'migrations.write');
+        const created = await requestApprovals(ctx, req.params.id, auth, actorOf(req));
+        return { created };
+      },
+    );
+
+    app.get(
+      '/approvals',
+      {
+        schema: {
+          tags: ['approvals'],
+          querystring: z.object({
+            status: z.enum(['pending', 'decided', 'all']).default('pending'),
+          }),
+        },
+      },
+      async (req) => {
+        const auth = requirePermission(req, 'read');
+        const rows = await ctx.db
+          .select({ a: approvals, plan: plans, migration: migrations })
+          .from(approvals)
+          .innerJoin(plans, eq(plans.id, approvals.planId))
+          .innerJoin(migrations, eq(migrations.id, plans.migrationId))
+          .where(eq(approvals.workspaceId, auth.workspaceId))
+          .orderBy(desc(approvals.createdAt))
+          .limit(200);
+        const filtered = rows.filter(({ a }) =>
+          req.query.status === 'all'
+            ? true
+            : req.query.status === 'pending'
+              ? a.decision === 'pending' && !a.invalidatedAt && a.expiresAt > new Date()
+              : a.decision !== 'pending',
+        );
+        const serverIds = [
+          ...new Set(filtered.map((r) => r.a.serverId).filter((x): x is string => Boolean(x))),
+        ];
+        const names = serverIds.length
+          ? await ctx.db
+              .select({ id: servers.id, name: servers.name })
+              .from(servers)
+              .where(inArray(servers.id, serverIds))
+          : [];
+        return {
+          items: await Promise.all(
+            filtered.map(async ({ a, plan, migration }) => {
+              const steps = plan.steps as PlanStep[];
+              const step = a.stepKey ? steps.find((s) => s.key === a.stepKey) : null;
+              const blockers = a.tier === 'additive' ? await blockingFindings(ctx, migration) : [];
+              return serializeApproval(a, {
+                migrationId: migration.id,
+                migrationName: migration.name,
+                serverName: names.find((n) => n.id === a.serverId)?.name ?? null,
+                step: step ?? null,
+                planSummary: step
+                  ? null
+                  : {
+                      additiveSteps: steps
+                        .filter((s) => s.tier === 'additive')
+                        .map((s) => ({
+                          key: s.key,
+                          title: s.title,
+                          stage: s.stage,
+                          server: s.server,
+                          why: s.why,
+                        })),
+                      totalSteps: steps.length,
+                    },
+                undo:
+                  operationMeta[a.operationId ?? '']?.undo ??
+                  'Each additive step can be undone on the target; the source is not changed.',
+                blockingFindings: blockers.map((f) => ({ id: f.id, title: f.title })),
+              });
+            }),
+          ),
+        };
+      },
+    );
+
+    app.post(
+      '/approvals/:id/decide',
+      {
+        schema: {
+          tags: ['approvals'],
+          params: idParam,
+          body: z.object({
+            decision: z.enum(['approved', 'rejected']),
+            comment: z.string().max(2000).optional(),
+            confirmName: z.string().max(100).optional(),
+          }),
+        },
+      },
+      async (req) => {
+        const auth = requirePermission(req, 'read');
+        if (req.body.decision === 'rejected' && !req.body.comment?.trim()) {
+          throw new ApiError(
+            400,
+            'comment_required',
+            'Say why you are rejecting so the requester knows what to change.',
+          );
+        }
+        await decideApproval(ctx, req.params.id, req.body, auth, actorOf(req));
+        return { ok: true };
+      },
+    );
+  }) satisfies FastifyPluginAsyncZod;
