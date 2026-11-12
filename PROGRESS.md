@@ -12,8 +12,8 @@ Current phase: 1 · Last verified: 2026-11-12T10:35Z · `pnpm verify`: passing
 - [x] 1.1 Drizzle schema and envelope encryption
 - [x] 1.2 Auth: setup token, owner, login/logout, sessions, roles, TOTP, rate limits, CSRF
 - [x] 1.3 Servers CRUD, SSH keys, audit events
-- [ ] 1.4 Fake integrations, demo seed, `keelson` CLI   ← next
-- [ ] 1.5 UI: wizard, login, Fleet, Server detail, Settings, Audit log
+- [x] 1.4 Fake integrations, demo seed, `keelson` CLI
+- [ ] 1.5 UI: wizard, login, Fleet, Server detail, Settings, Audit log   ← next
 
 ## Phase 2 — SSH runner, discovery and drift
 - [ ] 2.1 Operation framework and ssh2 runner with pinning
@@ -70,6 +70,7 @@ Current phase: 1 · Last verified: 2026-11-12T10:35Z · `pnpm verify`: passing
 - [0003](docs/decisions/0003-toolchain-versions.md) Toolchain versions and source-first workspace packages
 - [0004](docs/decisions/0004-single-image-supervisor.md) One image: tini + a Node supervisor running API and worker
 - [0005](docs/decisions/0005-sessions-and-csrf.md) Server-side sessions, double-submit CSRF, Secure cookie only over https
+- [0006](docs/decisions/0006-demo-mode-and-fakes.md) Demo mode, fake integrations and member passwords
 
 ## Known issues
 - (none)

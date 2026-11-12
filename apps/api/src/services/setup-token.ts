@@ -11,8 +11,9 @@ const file = (dataDir: string) => join(dataDir, 'setup-token.sha256');
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 
 /** Creates a new token (replacing any previous one) and returns it in plain text, once. */
-export async function issueSetupToken(dataDir: string): Promise<string> {
-  const token = await randomToken(24);
+export async function issueSetupToken(dataDir: string, preset?: string): Promise<string> {
+  // KEELSON_SETUP_TOKEN lets automated installs (and the E2E suite) know the token in advance.
+  const token = preset && preset.length >= 16 ? preset : await randomToken(24);
   writeFileSync(file(dataDir), `${sha256(token)}\n`, { mode: 0o600 });
   chmodSync(file(dataDir), 0o600);
   return token;

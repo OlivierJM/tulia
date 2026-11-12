@@ -1,4 +1,5 @@
 import { memberships, users, workspaces } from '@keelson/db';
+import { seedDemoWorkspace } from '@keelson/db/seed';
 import { sessionSchema, setupRequestSchema, setupStatusSchema } from '@keelson/shared';
 import { count } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -8,6 +9,7 @@ import type { AppContext } from '../context';
 import { ApiError } from '../errors';
 import { audit } from '../services/audit';
 import { checkSetupToken, consumeSetupToken } from '../services/setup-token';
+import type { RouteHooks } from './index';
 import { buildSessionInfo } from './session-info';
 
 export function slugify(name: string): string {
@@ -26,10 +28,7 @@ export async function needsSetup(ctx: AppContext): Promise<boolean> {
   return (row?.n ?? 0) === 0;
 }
 
-export const setupRoutes = (
-  ctx: AppContext,
-  hooks: { onWorkspaceCreated?: (workspaceId: string, demo: boolean) => Promise<void> },
-) =>
+export const setupRoutes = (ctx: AppContext, hooks: RouteHooks) =>
   (async (app) => {
     app.get(
       '/setup/status',
@@ -100,7 +99,12 @@ export const setupRoutes = (
           { type: 'user', id: created.user.id },
           { role: 'owner' },
         );
-        await hooks.onWorkspaceCreated?.(created.ws.id, demo);
+        if (demo)
+          await seedDemoWorkspace(ctx.db, ctx.vault, {
+            workspaceId: created.ws.id,
+            ownerId: created.user.id,
+          });
+        await hooks.onWorkspaceCreated?.(created.ws.id, created.user.id, demo);
         const { csrfToken } = await createSession(ctx, reply, {
           userId: created.user.id,
           workspaceId: created.ws.id,

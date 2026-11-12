@@ -5,5 +5,15 @@
   "type": "module",
   "bin": {
     "keelson": "./src/index.ts"
+  },
+  "dependencies": {
+    "@keelson/api": "workspace:*",
+    "@keelson/brand": "workspace:*",
+    "@keelson/db": "workspace:*",
+    "commander": "^15.1.0",
+    "drizzle-orm": "^0.45.4"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
   }
 }

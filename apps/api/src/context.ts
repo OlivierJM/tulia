@@ -2,6 +2,7 @@ import type { Db } from '@keelson/db';
 import type { Vault } from '@keelson/db/crypto';
 import type pg from 'pg';
 import type { Config } from './config';
+import type { IntegrationProvider } from './services/integrations';
 
 /** Everything a route or service needs, built once at startup and passed explicitly. */
 export interface AppContext {
@@ -11,4 +12,5 @@ export interface AppContext {
   vault: Vault;
   sessionSecret: string;
   version: string;
+  integrations: IntegrationProvider;
 }

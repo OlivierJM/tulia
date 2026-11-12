@@ -13,6 +13,9 @@ const schema = z.object({
   KEELSON_DEMO: z.enum(['0', '1']).default('0'),
   KEELSON_FAKE_INTEGRATIONS: z.enum(['0', '1']).default('0'),
   KEELSON_ALLOW_REMOTE: z.enum(['0', '1']).default('0'),
+  KEELSON_SMTP_URL: z.string().optional(),
+  KEELSON_SMTP_FROM: z.string().default('keelson@localhost'),
+  KEELSON_AI_ADVISOR: z.enum(['0', '1']).default('0'),
 });
 
 export type Config = z.infer<typeof schema>;

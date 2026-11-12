@@ -1,9 +1,10 @@
 import { buildApp } from './app';
-import { announceSetup, bootstrap } from './bootstrap';
+import { announceSetup, bootstrap, ensureDemo } from './bootstrap';
 import { loadConfig } from './config';
 
 const config = loadConfig();
 const ctx = await bootstrap(config, (m) => console.log(m));
+await ensureDemo(ctx, (m) => console.log(m));
 const app = await buildApp(ctx);
 
 const shutdown = async (signal: string) => {

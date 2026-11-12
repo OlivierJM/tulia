@@ -14,12 +14,13 @@
     "@fastify/swagger": "^9.9.3",
     "@fastify/swagger-ui": "^6.1.3",
     "@keelson/brand": "workspace:*",
-    "@keelson/cli": "workspace:*",
     "@keelson/db": "workspace:*",
+    "@keelson/integrations": "workspace:*",
     "@keelson/ops": "workspace:*",
     "@keelson/shared": "workspace:*",
     "@keelson/worker": "workspace:*",
     "argon2": "^0.45.2",
+    "commander": "^15.1.0",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.8",
     "fastify-type-provider-zod": "^7.0.0",
@@ -33,5 +34,8 @@
     "otpauth": "^9.6.0",
     "testcontainers": "^12.2.1",
     "tsx": "^4.23.15"
+  },
+  "exports": {
+    "./cli-support": "./src/cli-support.ts"
   }
 }

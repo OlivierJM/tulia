@@ -2,15 +2,17 @@ import type { FastifyInstance } from 'fastify';
 import type { AppContext } from '../context';
 import { auditRoutes } from './audit';
 import { authRoutes } from './auth';
+import { connectionRoutes } from './connections';
 import { memberRoutes } from './members';
 import { secretRoutes } from './secrets';
 import { serverRoutes } from './servers';
 import { setupRoutes } from './setup';
 import { sshKeyRoutes } from './ssh-keys';
+import { systemRoutes } from './system';
 
 export interface RouteHooks {
   /** Called after the first-run wizard creates a workspace (seeds the demo when asked). */
-  onWorkspaceCreated?: (workspaceId: string, demo: boolean) => Promise<void>;
+  onWorkspaceCreated?: (workspaceId: string, ownerId: string, demo: boolean) => Promise<void>;
 }
 
 export async function registerApiRoutes(
@@ -25,4 +27,6 @@ export async function registerApiRoutes(
   await api.register(memberRoutes(ctx));
   await api.register(secretRoutes(ctx));
   await api.register(auditRoutes(ctx));
+  await api.register(connectionRoutes(ctx));
+  await api.register(systemRoutes(ctx));
 }
