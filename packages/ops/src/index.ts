@@ -32,6 +32,13 @@ export {
   type WorkflowRunner,
 } from './engine/runs';
 export { policiesDir, readPolicy } from './policies';
+export {
+  latestProfiles,
+  type ProfileIssue,
+  profileTemplate,
+  saveProfileVersion,
+  validateProfile,
+} from './profiles';
 export { Redactor, redact } from './redact';
 export { inputHash, loadScript, scriptsDir, sha256 } from './scripts';
 export {

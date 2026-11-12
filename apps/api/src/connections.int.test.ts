@@ -67,3 +67,41 @@ describe('demo workspace, connections and doctor', () => {
     expect(byName['AWS connection']).toBe('ok');
   });
 });
+
+describe('demo extensions and profiles', () => {
+  it('seeds real discovery findings and the Sekela staging profile', async () => {
+    const servers = await owner.get('/api/v1/servers');
+    const staging = servers.body.items.find(
+      (s: { name: string }) => s.name === 'sekela-staging-bitnami',
+    );
+    expect(staging.policyStatus).toBe('non_compliant');
+    const findings = await owner.get(`/api/v1/findings?serverId=${staging.id}`);
+    const rules = findings.body.items.map((f: { rule: string }) => f.rule);
+    expect(rules).toEqual(expect.arrayContaining(['drift.chmod_777', 'php.end_of_life']));
+    const profiles = await owner.get('/api/v1/profiles');
+    expect(profiles.body.items.map((p: { name: string }) => p.name)).toContain('sekela-staging');
+  });
+
+  it('versions profiles and rejects invalid ones', async () => {
+    const tpl = await owner.get('/api/v1/profile-templates/sekela-staging');
+    const spec = { ...tpl.body.spec, layout: { ...tpl.body.spec.layout, keepReleases: 6 } };
+    const v2 = await owner.request({
+      method: 'PUT',
+      url: '/api/v1/profiles/sekela-staging',
+      payload: { spec },
+    });
+    expect(v2.status).toBe(200);
+    expect(v2.body.version).toBe(2);
+    const bad = await owner.post('/api/v1/profiles', {
+      spec: {
+        ...spec,
+        name: 'bad',
+        layout: { ...spec.layout, baseDirectory: '/var/www/x/current' },
+      },
+    });
+    expect(bad.status).toBe(400);
+    expect(JSON.stringify(bad.body.error.details)).toContain('layout.baseDirectory');
+    const dup = await owner.post('/api/v1/profiles', { spec });
+    expect(dup.status).toBe(409);
+  });
+});

@@ -9,12 +9,14 @@ import { eq } from 'drizzle-orm';
 import { hashPassword } from './auth/passwords';
 import type { Config } from './config';
 import type { AppContext } from './context';
+import { registerDemoExtensions } from './demo/extensions';
 import { needsSetup } from './routes/setup';
 import { createEngine, createRunner } from './services/engine';
 import { IntegrationProvider } from './services/integrations';
 import { issueSetupToken } from './services/setup-token';
 
 export async function bootstrap(config: Config, log: (msg: string) => void): Promise<AppContext> {
+  registerDemoExtensions();
   const keys = await loadOrCreateInstanceKeys(
     config.KEELSON_DATA_DIR,
     process.env.KEELSON_MASTER_KEY,

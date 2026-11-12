@@ -6,6 +6,7 @@ import { connectionRoutes } from './connections';
 import { discoveryRoutes } from './discovery';
 import { memberRoutes } from './members';
 import { operationRoutes } from './operations';
+import { profileRoutes } from './profiles';
 import { runRoutes } from './runs';
 import { secretRoutes } from './secrets';
 import { serverRoutes } from './servers';
@@ -37,4 +38,5 @@ export async function registerApiRoutes(
   await api.register(runRoutes(ctx));
   await api.register(discoveryRoutes(ctx));
   await api.register(operationRoutes(ctx));
+  await api.register(profileRoutes(ctx));
 }

@@ -1,0 +1,36 @@
+# Target server profile for Sekela staging (Part G.2). Seeded into the demo workspace and offered as a
+# template when creating profiles.
+name: sekela-staging
+osFamily: ubuntu # confirm at GATE 5 (open item H.1)
+instance:
+  region: eu-central-1
+  availabilityZone: eu-central-1a
+  blueprint: nginx # Lightsail-vendor Nginx blueprint, not Bitnami
+  bundle: small_3_0 # >= 2 GB RAM, ~60 GB SSD, dual-stack
+  staticIp: 35.158.230.232 # must move to the target at cutover
+  staticIpName: sekela-staging-ip
+  domain: testapi.sekela.app
+ssh: { user: deploy, port: 22 }
+layout: { baseDirectory: /var/www/sekela, keepReleases: 5, releaseNaming: numeric }
+runtime:
+  phpVersion: "8.3"
+  phpExecutable: php8.3
+  fpmService: php8.3-fpm
+  fpmSocket: /run/php/php8.3-fpm.sock
+  webUser: www-data
+  deployGroup: www-data
+  phpIni:
+    { memory_limit: 128M, upload_max_filesize: 40M, post_max_size: 40M, max_execution_time: 300 }
+  extensions: [fpm, cli, mysql, mbstring, xml, curl, gd, zip, bcmath, intl, gmp, soap, sqlite3]
+database: { engine: mariadb, version: "10.11", name: sekela, appUser: sekela_app }
+scheduler: { user: deploy, enabledOnlyAfterCutover: true }
+sudoAllowlist:
+  - /usr/bin/systemctl reload php8.3-fpm
+  - /usr/bin/systemctl reload nginx
+ci:
+  repo: Support-Education/sekela_backend
+  hostVariable: STAGING_HOST
+  knownHostsSecret: TEST_SSH_KNOWN_HOSTS
+  sshKeySecret: TEST_SSH_KEY
+  slackChannel: "#devops"
+tunnels: []
