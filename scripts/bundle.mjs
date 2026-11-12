@@ -53,6 +53,18 @@ for (const out of Object.values(result.metafile.outputs)) {
 }
 const req = createRequire(resolve('package.json'));
 const pkgName = (p) => (p.startsWith('@') ? p.split('/').slice(0, 2).join('/') : p.split('/')[0]);
+// Production images install `dependencies` only (pnpm deploy --prod), so a devDependency is missing there.
+const runtime = new Set(Object.keys(pkg.dependencies ?? {}));
+const devOnly = [...new Set([...externals].map(pkgName))].filter(
+  (name) => !runtime.has(name) && (pkg.devDependencies ?? {})[name],
+);
+if (devOnly.length) {
+  console.error(
+    `These packages are imported by the bundle but are only devDependencies of ${pkg.name}: ${devOnly.join(', ')}`,
+  );
+  console.error(`Move them with: pnpm --filter ${pkg.name} add ${devOnly.join(' ')}`);
+  process.exit(1);
+}
 const missing = [...new Set([...externals].map(pkgName))].filter((name) => {
   try {
     req.resolve(`${name}/package.json`);

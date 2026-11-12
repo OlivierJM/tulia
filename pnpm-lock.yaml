@@ -107,6 +107,9 @@ importers:
       nodemailer:
         specifier: ^10.5.0
         version: 10.5.0
+      otpauth:
+        specifier: ^9.6.0
+        version: 9.6.0
       pg:
         specifier: ^8.23.1
         version: 8.23.1
@@ -132,9 +135,6 @@ importers:
       '@types/pg':
         specifier: ^8.23.1
         version: 8.23.1
-      otpauth:
-        specifier: ^9.6.0
-        version: 9.6.0
       testcontainers:
         specifier: ^12.2.1
         version: 12.2.1(bare-buffer@3.7.1)

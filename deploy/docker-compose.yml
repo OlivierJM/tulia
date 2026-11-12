@@ -18,6 +18,10 @@ services:
       KEELSON_PUBLIC_URL: ${KEELSON_PUBLIC_URL:-http://localhost:8080}
       KEELSON_DEMO: ${KEELSON_DEMO:-0}
       KEELSON_ALLOW_REMOTE: ${KEELSON_ALLOW_REMOTE:-0}
+      KEELSON_SMTP_URL: ${KEELSON_SMTP_URL:-}
+      KEELSON_SMTP_FROM: ${KEELSON_SMTP_FROM:-keelson@localhost}
+      KEELSON_AI_ADVISOR: ${KEELSON_AI_ADVISOR:-0}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     volumes:
       - keelson-data:/data
     healthcheck:
