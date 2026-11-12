@@ -1,0 +1,10 @@
+; Managed by Keelson ({{profileName}}). Applies to FPM and CLI.
+expose_php = Off
+display_errors = Off
+log_errors = On
+date.timezone = UTC
+opcache.validate_timestamps = 1
+opcache.revalidate_path = 0
+{{#each ini}}
+{{@key}} = {{this}}
+{{/each}}

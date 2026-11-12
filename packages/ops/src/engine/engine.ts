@@ -216,14 +216,21 @@ export class Engine {
   ): Promise<boolean> {
     const { db } = this.deps;
     const op = this.operation(step.operationId);
-    const server = step.serverId
-      ? ((await db.select().from(servers).where(eq(servers.id, step.serverId)))[0] ?? null)
-      : null;
     const maxAttempts =
       op.tier === 'destructive' || op.tier === 'cutover' ? 1 : 1 + (op.retries ?? 1);
     const scriptHash = op.script ? loadScript(op.script).sha256 : null;
     const iHash = inputHash(step.input);
     const roles = await this.roles(run);
+    // A step may target a server that did not exist when the run was created (CREATE_INSTANCE).
+    const server = step.serverId
+      ? ((await db.select().from(servers).where(eq(servers.id, step.serverId)))[0] ?? null)
+      : step.role === 'target'
+        ? roles.target
+        : step.role === 'source'
+          ? roles.source
+          : null;
+    if (server && !step.serverId)
+      await db.update(runSteps).set({ serverId: server.id }).where(eq(runSteps.id, step.id));
 
     for (let attempt = step.attempt + 1; attempt <= step.attempt + maxAttempts; attempt++) {
       const redactor = new Redactor();
@@ -265,6 +272,7 @@ export class Engine {
 
       const ctx: OpContext = {
         db,
+        vault: this.deps.vault,
         workspaceId: run.workspaceId,
         server,
         executor: this.deps.executorFor(server),

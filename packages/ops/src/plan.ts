@@ -123,6 +123,9 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
       version: prof.runtime.phpVersion,
       extensions: prof.runtime.extensions,
       ini: prof.runtime.phpIni,
+      webUser: prof.runtime.webUser,
+      fpmSocket: prof.runtime.fpmSocket,
+      profileName: prof.name,
     },
     `The source runs PHP ${d.php.version ?? 'unknown'}${has('php.end_of_life') ? ', which is end of life' : ''}. ${choice.reasons[0] ?? ''} Installed from ppa:ondrej/php and checked against the security floor.`,
     ['php.end_of_life', 'php.below_floor', 'php.unknown'],
@@ -160,7 +163,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     'prepare',
     'WRITE_SUDOERS',
     'target',
-    { user: prof.ssh.user, commands: prof.sudoAllowlist },
+    { user: prof.ssh.user, commands: prof.sudoAllowlist, profileName: prof.name },
     `Lets ${prof.ssh.user} run only: ${prof.sudoAllowlist.join(', ') || 'nothing'}. Validated with visudo before it is installed.`,
     ['drift.sudo_not_allowlisted'],
   );
@@ -174,6 +177,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
       fpmSocket: prof.runtime.fpmSocket,
       uploadLimit,
       tls: 'self-signed-until-cutover',
+      profileName: prof.name,
     },
     `Serves ${prof.instance.domain} from ${base}/current/public via $realpath_root (current changes on every deploy). Keeps today's ${uploadLimit} upload limit and 300 s timeout.`,
   );
@@ -188,7 +192,12 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     'prepare',
     'WRITE_LOGROTATE',
     'target',
-    { baseDirectory: base, owner: prof.ssh.user, group: prof.runtime.deployGroup },
+    {
+      baseDirectory: base,
+      owner: prof.ssh.user,
+      group: prof.runtime.deployGroup,
+      profileName: prof.name,
+    },
     'Weekly rotation of storage/logs, 8 kept.',
   );
 

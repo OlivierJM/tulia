@@ -10,6 +10,7 @@ export interface StepSpec {
   operationId: string;
   serverId: string | null;
   input: Record<string, unknown>;
+  role?: 'source' | 'target' | 'none';
 }
 
 export interface CreateRunInput {
@@ -46,6 +47,7 @@ export async function createRun(
         operationId: op.id,
         tier: op.tier as Tier,
         serverId: s.serverId,
+        role: s.role ?? null,
         input: parsed,
         idempotencyKey: `${s.stepKey}:${op.idempotencyKey(parsed, server)}:${inputHash(parsed).slice(0, 12)}`,
       };

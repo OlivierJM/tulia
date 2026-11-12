@@ -2,6 +2,7 @@
  * AWS Lightsail integration. `LightsailClient` is what Keelson needs; `AwsLightsailClient` talks to
  * AWS, `FakeLightsail` keeps instances, static IPs and firewalls in memory for demos and tests.
  */
+import { createHash } from 'node:crypto';
 import {
   AttachStaticIpCommand,
   LightsailClient as AwsSdkLightsail,
@@ -9,6 +10,7 @@ import {
   CreateInstancesCommand,
   DetachStaticIpCommand,
   GetBundlesCommand,
+  GetInstanceAccessDetailsCommand,
   GetInstanceCommand,
   GetInstancesCommand,
   GetRegionsCommand,
@@ -73,6 +75,30 @@ export interface LightsailClient {
   detachStaticIp(region: string, staticIpName: string): Promise<StaticIp>;
   createSnapshot(region: string, instanceName: string, snapshotName: string): Promise<void>;
   stopInstance(region: string, instanceName: string): Promise<void>;
+  /** Host keys as Lightsail reports them (a trusted channel for pinning a new instance). */
+  getHostKeys(
+    region: string,
+    instanceName: string,
+  ): Promise<{ algorithm: string; publicKey: string; fingerprint: string }[]>;
+}
+
+/** Deterministic simulated host key for a host (shared by FakeLightsail and the fake executor). */
+export function fakeHostKey(host: string): {
+  keyType: string;
+  publicKey: string;
+  fingerprint: string;
+} {
+  const blob = Buffer.concat([
+    Buffer.from([0, 0, 0, 11]),
+    Buffer.from('ssh-ed25519'),
+    Buffer.from([0, 0, 0, 32]),
+    createHash('sha256').update(`keelson-demo-host-${host}`).digest(),
+  ]);
+  return {
+    keyType: 'ssh-ed25519',
+    publicKey: `ssh-ed25519 ${blob.toString('base64')}`,
+    fingerprint: `SHA256:${createHash('sha256').update(blob).digest('base64').replace(/=+$/, '')}`,
+  };
 }
 
 /** Least-privilege IAM policy shown in the setup wizard (Part C.2 #2). */
@@ -94,6 +120,7 @@ export const lightsailIamPolicy = {
         'lightsail:GetInstancePortStates',
         'lightsail:GetInstanceSnapshots',
         'lightsail:GetOperation',
+        'lightsail:GetInstanceAccessDetails',
       ],
       Resource: '*',
     },
@@ -288,6 +315,11 @@ export class FakeLightsail implements LightsailClient {
     this.record('stopInstance', instanceName);
     this.must(instanceName).state = 'stopped';
   }
+  async getHostKeys(_region: string, instanceName: string) {
+    const inst = this.must(instanceName);
+    const k = fakeHostKey(inst.publicIp ?? instanceName);
+    return [{ algorithm: k.keyType, publicKey: k.publicKey, fingerprint: k.fingerprint }];
+  }
 }
 
 // ------------------------------------------------------------------ real AWS
@@ -432,6 +464,16 @@ export class AwsLightsailClient implements LightsailClient {
   }
   async stopInstance(region: string, instanceName: string) {
     await this.sdk(region).send(new StopInstanceCommand({ instanceName }));
+  }
+  async getHostKeys(region: string, instanceName: string) {
+    const out = await this.sdk(region).send(
+      new GetInstanceAccessDetailsCommand({ instanceName, protocol: 'ssh' }),
+    );
+    return (out.accessDetails?.hostKeys ?? []).map((k) => ({
+      algorithm: String(k.algorithm),
+      publicKey: `${k.algorithm} ${k.publicKey}`,
+      fingerprint: String(k.fingerprintSHA256 ?? ''),
+    }));
   }
 }
 

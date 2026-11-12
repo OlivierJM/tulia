@@ -1,0 +1,12 @@
+# Managed by Keelson ({{profileName}}).
+{{baseDirectory}}/storage/logs/*.log {
+    weekly
+    rotate 8
+    missingok
+    notifempty
+    compress
+    delaycompress
+    copytruncate
+    su {{owner}} {{group}}
+    create 0664 {{owner}} {{group}}
+}

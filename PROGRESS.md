@@ -36,9 +36,9 @@ Current phase: 5 · Last verified: 2026-11-12T19:40Z · `pnpm verify`: passing
 - [x] 4.4 UI: Run view, backups list
 
 ## Phase 5 — Target provisioning  ⏳
-- [ ] 5.1 Provisioning operations   ← next
-- [ ] 5.2 Templates rendered and validated
-- [ ] 5.3 UI: Prepare target stage
+- [x] 5.1 Provisioning operations
+- [x] 5.2 Templates rendered and validated
+- [ ] 5.3 UI: Prepare target stage   ← next
 
 ## Phase 6 — Restore and permissions
 - [ ] 6.1 RESTORE_DATABASE, RESTORE_RELEASE, APPLY_PERMISSIONS, HEALTH_CHECK
@@ -74,6 +74,7 @@ Current phase: 5 · Last verified: 2026-11-12T19:40Z · `pnpm verify`: passing
 - [0007](docs/decisions/0007-operation-engine.md) Operation engine: scripts on stdin, positional args, approvals at step start
 - [0008](docs/decisions/0008-fake-executor-and-runner.md) Fake executor in demo mode; pg-boss runner with inline runner for tests
 - [0009](docs/decisions/0009-approvals.md) Approvals: four eyes, typed confirmation, invalidation on edit
+- [0010](docs/decisions/0010-nginx-http2-directive.md) `http2 on;` on Nginx older than 1.25.1
 
 ## Known issues
 - Deleting a workspace is blocked by the append-only audit trigger (by design for v1; no delete-workspace feature).

@@ -3,13 +3,12 @@
  * leaves the process: host keys are derived from the host name, discovery returns recorded reports,
  * and other scripts answer with a plausible success.
  */
-import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { PassThrough, type Readable } from 'node:stream';
+import { fakeHostKey } from '@keelson/integrations';
 import type { ServerRow } from '../catalog/types';
 import type { ExecRequest, ExecResult, RemoteExecutor, ScannedHostKey, Target } from './executor';
-import { fingerprintOfBlob } from './keys';
 
 function demoDir(): string {
   const candidates = [
@@ -60,17 +59,7 @@ export class FakeExecutor implements RemoteExecutor {
   constructor(private readonly serverFor: (host: string) => ServerRow | undefined) {}
 
   async scanHostKey(host: string): Promise<ScannedHostKey> {
-    const blob = Buffer.concat([
-      Buffer.from([0, 0, 0, 11]),
-      Buffer.from('ssh-ed25519'),
-      Buffer.from([0, 0, 0, 32]),
-      createHash('sha256').update(`keelson-demo-host-${host}`).digest(),
-    ]);
-    return {
-      keyType: 'ssh-ed25519',
-      publicKey: `ssh-ed25519 ${blob.toString('base64')}`,
-      fingerprint: fingerprintOfBlob(blob),
-    };
+    return fakeHostKey(host);
   }
 
   async exec(target: Target, req: ExecRequest): Promise<ExecResult> {

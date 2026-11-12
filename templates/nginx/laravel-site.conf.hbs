@@ -1,0 +1,41 @@
+# Managed by Keelson ({{profileName}}). Changes here are replaced on the next run.
+server {
+    listen 80;
+    listen [::]:80;
+    server_name {{domain}};
+    location ^~ /.well-known/acme-challenge/ { root /var/www/letsencrypt; try_files $uri =404; }
+    location / { return 301 https://$host$request_uri; }
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name {{domain}};
+
+    ssl_certificate     {{certPath}};
+    ssl_certificate_key {{keyPath}};
+    ssl_protocols TLSv1.2 TLSv1.3;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    server_tokens off;
+
+    root {{baseDirectory}}/current/public;
+    index index.php;
+    client_max_body_size {{uploadLimit}};
+    gzip on;
+    gzip_types text/plain text/css application/javascript application/json text/xml application/xml+rss;
+
+    location / { try_files $uri $uri/ /index.php?$query_string; }
+    location ~* ^/uploads/.*\.php$ { deny all; }
+
+    location ~ \.php$ {
+        include fastcgi_params;
+        fastcgi_pass unix:{{fpmSocket}};
+        fastcgi_index index.php;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        fastcgi_param DOCUMENT_ROOT   $realpath_root;
+        fastcgi_read_timeout 300;
+    }
+
+    location ~ /\.(?!well-known) { deny all; }
+}

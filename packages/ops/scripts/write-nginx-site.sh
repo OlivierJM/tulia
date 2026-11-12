@@ -1,0 +1,28 @@
+# WRITE_NGINX_SITE: installs the rendered site, keeps the previous file, runs nginx -t and reloads;
+# reverts automatically when the check fails. Args: $1 site name, $2 rendered config (base64).
+name="$1"
+[[ "$name" =~ ^[a-z0-9.-]+$ ]] || fail "Invalid site name"
+apt_ready
+command -v nginx >/dev/null || { apt_install nginx && change "Installed Nginx"; }
+install -d -m 755 /var/www/letsencrypt
+avail="/etc/nginx/sites-available/$name.conf"
+backup=""
+[[ -f "$avail" ]] && { backup="$avail.keelson-prev"; cp -p "$avail" "$backup"; }
+conf=$(printf '%s' "$2" | base64 -d)
+# `http2 on;` needs Nginx 1.25.1+. Older Nginx (Ubuntu 24.04 ships 1.24) gets the equivalent listen flag.
+ver=$(nginx -v 2>&1 | sed -E 's|.*nginx/([0-9.]+).*|\1|')
+if [[ "$(printf '%s\n1.25.1\n' "$ver" | sort -V | head -n1)" != "1.25.1" ]]; then
+    conf=$(printf '%s\n' "$conf" | sed -E '/^[[:space:]]*http2 on;[[:space:]]*$/d; s/listen 443 ssl;/listen 443 ssl http2;/; s/listen \[::\]:443 ssl;/listen [::]:443 ssl http2;/')
+    echo "Nginx $ver: using 'listen … ssl http2' instead of 'http2 on;'."
+fi
+if printf '%s\n' "$conf" | install_file "$avail" 0644 root:root; then change "Wrote $avail"; fi
+ln -sfn "$avail" "/etc/nginx/sites-enabled/$name.conf"
+if [[ -e /etc/nginx/sites-enabled/default ]]; then rm -f /etc/nginx/sites-enabled/default && change "Disabled the default site"; fi
+if ! nginx -t 2>&1; then
+    if [[ -n "$backup" ]]; then mv -f "$backup" "$avail"; else rm -f "$avail" "/etc/nginx/sites-enabled/$name.conf"; fi
+    fail "nginx -t failed; the previous configuration was restored and Nginx was not reloaded."
+fi
+svc enable nginx >/dev/null 2>&1 || true
+if pgrep -x nginx >/dev/null; then svc reload nginx; else svc start nginx; fi
+rm -f "$backup"
+result nginx_ok 1

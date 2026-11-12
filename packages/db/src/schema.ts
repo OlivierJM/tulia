@@ -422,6 +422,8 @@ export const runSteps = pgTable(
     stepKey: text('step_key').notNull(),
     title: text('title').notNull(),
     operationId: text('operation_id').notNull(),
+    /** source | target | none: resolved to the migration's server when the step starts. */
+    role: text('role'),
     tier: tierEnum('tier').notNull(),
     serverId: uuid('server_id').references(() => servers.id, { onDelete: 'set null' }),
     status: stepStatusEnum('status').notNull().default('pending'),

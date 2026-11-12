@@ -16,6 +16,7 @@ export type ServerRow = typeof servers.$inferSelect;
 
 export interface OpContext {
   db: Db;
+  vault: import('@keelson/db/crypto').Vault;
   workspaceId: string;
   /** The server the operation targets (null for workspace-level API operations). */
   server: ServerRow | null;

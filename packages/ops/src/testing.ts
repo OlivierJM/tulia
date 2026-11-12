@@ -35,7 +35,13 @@ export interface SshContainer {
 
 export async function startSshContainer(
   fixture: 'ubuntu-target' | 'bitnami-source',
-  opts: { user?: string; env?: Record<string, string>; network?: string; alias?: string } = {},
+  opts: {
+    user?: string;
+    env?: Record<string, string>;
+    network?: string;
+    alias?: string;
+    privileged?: boolean;
+  } = {},
 ): Promise<SshContainer> {
   const user = opts.user ?? (fixture === 'bitnami-source' ? 'bitnami' : 'ubuntu');
   const keys = generateEd25519('keelson-test');
@@ -48,6 +54,7 @@ export async function startSshContainer(
     .withWaitStrategy(Wait.forListeningPorts())
     .withStartupTimeout(180_000);
   if (opts.network) c = c.withNetworkMode(opts.network);
+  if (opts.privileged) c = c.withPrivilegedMode();
   if (opts.alias) c = c.withNetworkAliases(opts.alias);
   const container = await c.start();
   return {

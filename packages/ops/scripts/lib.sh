@@ -32,3 +32,24 @@ install_file() {   # path mode owner:group
 apt_install() {
     DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends "$@"
 }
+
+# True inside a container (no systemd, no swap, no kernel tuning).
+in_container() { [[ -f /.dockerenv || -f /run/.containerenv ]] || grep -qaE 'docker|containerd|kubepods' /proc/1/cgroup 2>/dev/null; }
+
+# Service control that works with systemd and with SysV scripts (containers in tests).
+svc() {   # action service
+    if [[ -d /run/systemd/system ]]; then systemctl "$1" "$2"; else service "$2" "$1"; fi
+}
+
+# Writes a base64 argument to a file atomically (see install_file). Returns 1 if unchanged.
+install_b64() {   # path mode owner base64
+    printf '%s' "$4" | base64 -d | install_file "$1" "$2" "$3"
+}
+
+apt_ready() {
+    export DEBIAN_FRONTEND=noninteractive
+    if [[ ! -f /var/lib/apt/periodic/keelson-updated ]] || [[ -n "$(find /var/lib/apt/periodic/keelson-updated -mmin +60 2>/dev/null)" ]]; then
+        apt-get update -q
+        mkdir -p /var/lib/apt/periodic && touch /var/lib/apt/periodic/keelson-updated
+    fi
+}

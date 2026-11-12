@@ -15,6 +15,7 @@
     "@keelson/shared": "workspace:*",
     "@opentelemetry/api": "^1.10.0",
     "drizzle-orm": "^0.45.4",
+    "handlebars": "^4.7.10",
     "ssh2": "^1.17.0",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
