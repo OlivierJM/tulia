@@ -2,7 +2,7 @@
  * CI integration (Part F 7.2, G.9): pointing the app's GitHub Actions deploy at a server, rehearsals
  * and freezing deploys. Secret values (deploy key) are read in memory and never logged.
  */
-import { migrations, rehearsals, runs, sshKeys } from '@keelson/db';
+import { migrations, rehearsals, runs, sshKeys } from '@tulia/db';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { knownHostsLine } from './host-key';

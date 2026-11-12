@@ -3,9 +3,9 @@
  * findings and the server's status. Shared by the DISCOVER_* operations and report upload.
  */
 import { createHash } from 'node:crypto';
-import { loadDriftRules, parseDiscoveryReport, scanDrift } from '@keelson/analyzers';
-import { type Db, discoveries, findings, servers } from '@keelson/db';
-import type { DiscoveryData, Severity } from '@keelson/shared';
+import { loadDriftRules, parseDiscoveryReport, scanDrift } from '@tulia/analyzers';
+import { type Db, discoveries, findings, servers } from '@tulia/db';
+import type { DiscoveryData, Severity } from '@tulia/shared';
 import { and, desc, eq, inArray, max } from 'drizzle-orm';
 import { readPolicy } from './policies';
 import { Redactor } from './redact';

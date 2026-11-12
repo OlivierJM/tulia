@@ -1,4 +1,4 @@
-import { connections } from '@keelson/db';
+import { connections } from '@tulia/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { setupOwner, startTestApp, type TestApp, type TestClient } from './testing';
 

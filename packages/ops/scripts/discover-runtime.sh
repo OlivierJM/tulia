@@ -1,6 +1,6 @@
 # DISCOVER_RUNTIME: PHP versions, extensions, ini values, FPM pools; Nginx (sanitized); TLS; database.
-# Read-only. Prints keelson-discover sections; secrets are redacted on the server before output.
-# keelson:include discover-common.sh
+# Read-only. Prints tulia-discover sections; secrets are redacted on the server before output.
+# tulia:include discover-common.sh
 
 discover() {
     section "0. RUN INFO"

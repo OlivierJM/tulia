@@ -1,6 +1,6 @@
 # CHECK_NEW_WRITES: a fingerprint of every table (CHECKSUM TABLE) to tell whether the app wrote to the
 # database since a point in time. Read-only.
-# keelson:include db-lib.sh
+# tulia:include db-lib.sh
 # Args: $1 database, $2 .env file (connection details when root has no socket access).
 db="$1"; env_file="$2"
 valid_identifier "$db"

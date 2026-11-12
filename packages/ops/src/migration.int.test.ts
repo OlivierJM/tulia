@@ -2,9 +2,9 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { rehearsals, runSteps, secrets, servers } from '@keelson/db';
-import { generateKit } from '@keelson/kit-laravel-release';
-import { serverProfileSpecSchema } from '@keelson/shared';
+import { rehearsals, runSteps, secrets, servers } from '@tulia/db';
+import { generateKit } from '@tulia/kit-laravel-release';
+import { serverProfileSpecSchema } from '@tulia/shared';
 import { asc, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { profileTemplate } from './profiles';
@@ -120,12 +120,12 @@ describe('target provisioning on a container (Phase 5 acceptance)', () => {
   it('passes nginx -t and serves PHP through FPM as www-data', async () => {
     expect((await box.sh('nginx -t 2>&1')).output).toMatch(/syntax is ok[\s\S]*test is successful/);
     await box.sh(
-      'install -d -m 2775 -o deploy -g www-data /var/www/sekela/releases/0/public && printf \'<?php echo "keelson-" . posix_getpwuid(posix_geteuid())["name"];\' > /var/www/sekela/releases/0/public/index.php && ln -sfn /var/www/sekela/releases/0 /var/www/sekela/current',
+      'install -d -m 2775 -o deploy -g www-data /var/www/sekela/releases/0/public && printf \'<?php echo "tulia-" . posix_getpwuid(posix_geteuid())["name"];\' > /var/www/sekela/releases/0/public/index.php && ln -sfn /var/www/sekela/releases/0 /var/www/sekela/current',
     );
     const res = await box.sh(
       'curl -sk --resolve testapi.sekela.app:443:127.0.0.1 https://testapi.sekela.app/',
     );
-    expect(res.output).toBe('keelson-www-data');
+    expect(res.output).toBe('tulia-www-data');
     const http = await box.sh(
       "curl -s -o /dev/null -w '%{http_code}' --resolve testapi.sekela.app:80:127.0.0.1 http://testapi.sekela.app/",
     );
@@ -163,7 +163,7 @@ describe('target provisioning on a container (Phase 5 acceptance)', () => {
   it('installs the scheduler disabled and the deploy user in the web group', async () => {
     const cron = (await box.sh('crontab -u deploy -l')).output;
     expect(cron).toContain(
-      '#KEELSON-SCHEDULER# * * * * * cd /var/www/sekela/current && php8.3 artisan schedule:run',
+      '#TULIA-SCHEDULER# * * * * * cd /var/www/sekela/current && php8.3 artisan schedule:run',
     );
     expect(cron).not.toMatch(/^\* \* \* \* \*/m);
     expect((await box.sh('id -nG deploy')).output).toContain('www-data');
@@ -407,14 +407,14 @@ function patchedDeploymentFiles(): Record<string, string> {
 
 /** Builds artifacts.tar.gz exactly like the workflow's build job: the app plus .github/deployment. */
 function buildArtifacts(deployment: Record<string, string>): string {
-  const dir = mkdtempSync(join(tmpdir(), 'keelson-ci-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tulia-ci-'));
   cpSync(join(fixtures, 'laravel-app'), dir, { recursive: true });
   for (const [path, content] of Object.entries(deployment)) {
     if (!path.startsWith('.github/deployment/')) continue;
     mkdirSync(join(dir, path, '..'), { recursive: true });
     writeFileSync(join(dir, path), content);
   }
-  const out = join(mkdtempSync(join(tmpdir(), 'keelson-art-')), 'artifacts.tar.gz');
+  const out = join(mkdtempSync(join(tmpdir(), 'tulia-art-')), 'artifacts.tar.gz');
   execFileSync('bash', [
     '-c',
     `cd "${dir}" && tar --create --gzip --exclude=storage --file "${out}" * .github/deployment`,
@@ -530,7 +530,7 @@ describe('rehearsals with the real deploy scripts (Phase 7 acceptance)', () => {
     expect(
       Number(
         (
-          await box.sh("mariadb -uroot -N -e 'SELECT COUNT(*) FROM sekela.keelson_fake_migrations'")
+          await box.sh("mariadb -uroot -N -e 'SELECT COUNT(*) FROM sekela.tulia_fake_migrations'")
         ).output.trim(),
       ),
     ).toBeGreaterThanOrEqual(2);
@@ -615,7 +615,7 @@ describe('cutover and rollback (Phase 8 acceptance)', () => {
       )
     ).output.trim() === 'yes';
   const migrationDraft = async () => {
-    const { migrations } = await import('@keelson/db');
+    const { migrations } = await import('@tulia/db');
     return (await h.t.db.select().from(migrations))[0]!.draft as {
       rollbackWrites: { newWrites: boolean | null; changedTables: string[] };
     };
@@ -662,7 +662,7 @@ describe('cutover and rollback (Phase 8 acceptance)', () => {
       `install -m 664 -o bitnami -g daemon /dev/null ${srcBase}/current/public/uploads/after-restore.txt && echo late > ${srcBase}/current/public/uploads/after-restore.txt`,
     );
     await source.sh(
-      `mariadb -uroot -e "CREATE TABLE sekela.keelson_cutover_marker (id INT PRIMARY KEY); INSERT INTO sekela.keelson_cutover_marker VALUES (1)"`,
+      `mariadb -uroot -e "CREATE TABLE sekela.tulia_cutover_marker (id INT PRIMARY KEY); INSERT INTO sekela.tulia_cutover_marker VALUES (1)"`,
     );
     await h.approveIndividually(['cutover', 'cutover.restore_database', 'rollback']);
 
@@ -769,7 +769,7 @@ describe('cutover and rollback (Phase 8 acceptance)', () => {
   it('carries the final database and the late upload over', async () => {
     expect(
       (
-        await box.sh("mariadb -uroot -N -e 'SELECT COUNT(*) FROM sekela.keelson_cutover_marker'")
+        await box.sh("mariadb -uroot -N -e 'SELECT COUNT(*) FROM sekela.tulia_cutover_marker'")
       ).output.trim(),
     ).toBe('1');
     const f = await box.sh(`stat -c '%U:%G %a' ${base}/current/public/uploads/after-restore.txt`);
@@ -810,7 +810,7 @@ describe('cutover and rollback (Phase 8 acceptance)', () => {
 
   it('rolls back: IP, scheduler and CI on the source again, new writes reported', async () => {
     // The app writes on the new server after go-live.
-    await box.sh(`mariadb -uroot -e "INSERT INTO sekela.keelson_cutover_marker VALUES (2)"`);
+    await box.sh(`mariadb -uroot -e "INSERT INTO sekela.tulia_cutover_marker VALUES (2)"`);
     const r = await h.run(
       'Roll back',
       stepsOf([
@@ -880,7 +880,7 @@ describe('cutover and rollback (Phase 8 acceptance)', () => {
     );
     const draft = await migrationDraft();
     expect(draft.rollbackWrites.newWrites).toBe(true);
-    expect(draft.rollbackWrites.changedTables).toEqual(['keelson_cutover_marker']);
+    expect(draft.rollbackWrites.changedTables).toEqual(['tulia_cutover_marker']);
   });
 });
 
@@ -904,7 +904,7 @@ describe('optional IPsec module (Phase 9.2, G.8)', () => {
     role: 'target' as const,
   });
   const snat = async () =>
-    (await box.sh("iptables -t nat -S POSTROUTING | grep -c 'keelson-cbe' || true")).output.trim();
+    (await box.sh("iptables -t nat -S POSTROUTING | grep -c 'tulia-cbe' || true")).output.trim();
   let configured = '';
   let outputs = '';
 
@@ -935,10 +935,10 @@ describe('optional IPsec module (Phase 9.2, G.8)', () => {
 
   it('writes the connection and keeps the PSK in a 600 file only', async () => {
     const conf = (await box.sh('cat /etc/ipsec.conf')).output;
-    expect(conf).toContain('conn keelson-cbe');
+    expect(conf).toContain('conn tulia-cbe');
     expect(conf).toContain('rightsubnet=172.30.113.10/32,172.30.113.11/32');
     expect(conf).toContain('auto=add');
-    expect(conf.match(/# BEGIN keelson cbe/g)).toHaveLength(1);
+    expect(conf.match(/# BEGIN tulia cbe/g)).toHaveLength(1);
     expect((await box.sh('stat -c %a /etc/ipsec.secrets')).output.trim()).toBe('600');
     expect((await box.sh('cat /etc/ipsec.secrets')).output).toContain(psk);
     expect(outputs).not.toContain(psk);
@@ -954,7 +954,7 @@ describe('optional IPsec module (Phase 9.2, G.8)', () => {
   });
 
   it('reports a disabled tunnel as down without failing', () => {
-    expect(outputs, outputs.slice(-1500)).toContain('keelson-cbe is not established');
+    expect(outputs, outputs.slice(-1500)).toContain('tulia-cbe is not established');
     expect(outputs, outputs.slice(-1500)).toContain('api.cbebirr.com resolves to 172.30.113.10');
   });
 
@@ -965,8 +965,7 @@ describe('optional IPsec module (Phase 9.2, G.8)', () => {
     expect(r.state).toBe('succeeded');
     expect(await snat()).toBe('0');
     expect(
-      (await box.sh('grep -c keelson /etc/ipsec.conf /etc/ipsec.secrets /etc/hosts || true'))
-        .output,
+      (await box.sh('grep -c tulia /etc/ipsec.conf /etc/ipsec.secrets /etc/hosts || true')).output,
     ).not.toMatch(/:[1-9]/);
     expect(h.lightsail.state.peerRules.get('sekela-staging')).toEqual([]);
   });

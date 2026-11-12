@@ -1,6 +1,6 @@
 /**
  * Parsed, sanitized discovery of one server (Part B.1 "Discovery"). Produced by the analyzers from
- * the DISCOVER_* operations or an uploaded keelson-discover.sh report. Never contains secret values.
+ * the DISCOVER_* operations or an uploaded tulia-discover.sh report. Never contains secret values.
  */
 export interface KeyValue {
   key: string;

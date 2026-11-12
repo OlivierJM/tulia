@@ -1,9 +1,9 @@
 /**
  * Builds the operation engine for this process and the runner that executes runs: pg-boss (the
- * worker consumes `run.execute`) or inline (tests, KEELSON_RUNNER=inline).
+ * worker consumes `run.execute`) or inline (tests, TULIA_RUNNER=inline).
  */
 
-import { migrations, type runs } from '@keelson/db';
+import { migrations, type runs } from '@tulia/db';
 import {
   buildRegistry,
   Engine,
@@ -12,7 +12,7 @@ import {
   type ServerRow,
   SshExecutor,
   type WorkflowRunner,
-} from '@keelson/ops';
+} from '@tulia/ops';
 import { eq } from 'drizzle-orm';
 import { PgBoss } from 'pg-boss';
 import type { AppContext } from '../context';
@@ -30,7 +30,7 @@ export function createEngine(ctx: Omit<AppContext, 'engine' | 'runner' | 'regist
       db: ctx.db,
       vault: ctx.vault,
       executorFor: (server) => {
-        if (ctx.config.KEELSON_FAKE_INTEGRATIONS === '1') {
+        if (ctx.config.TULIA_FAKE_INTEGRATIONS === '1') {
           if (server) hostIndex.set(server.host, server);
           return fake;
         }
@@ -38,7 +38,7 @@ export function createEngine(ctx: Omit<AppContext, 'engine' | 'runner' | 'regist
       },
       lightsail: (ws) => ctx.integrations.lightsail(ws),
       github: (ws) => ctx.integrations.github(ws),
-      allowRemote: ctx.config.KEELSON_ALLOW_REMOTE === '1',
+      allowRemote: ctx.config.TULIA_ALLOW_REMOTE === '1',
       notify: async (ws, n) => {
         await ctx.integrations.notify(ws, n);
       },
@@ -71,7 +71,7 @@ export function createRunner(
   ctx: { config: AppContext['config'] },
   engine: Engine,
 ): WorkflowRunner {
-  if (process.env.KEELSON_RUNNER === 'inline' || ctx.config.NODE_ENV === 'test') {
+  if (process.env.TULIA_RUNNER === 'inline' || ctx.config.NODE_ENV === 'test') {
     return new InlineRunner((id) => engine.executeRun(id));
   }
   return new PgBossRunner(new PgBoss(ctx.config.DATABASE_URL));

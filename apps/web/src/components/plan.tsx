@@ -6,8 +6,8 @@ import {
   stages,
   tierExplanations,
   tierLabels,
-} from '@keelson/shared';
-import { Badge, cn, Tooltip } from '@keelson/ui';
+} from '@tulia/shared';
+import { Badge, cn, Tooltip } from '@tulia/ui';
 import { Check, CircleDot, Info } from 'lucide-react';
 
 const tierVariant = {

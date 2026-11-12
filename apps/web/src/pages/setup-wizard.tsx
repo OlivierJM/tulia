@@ -1,7 +1,7 @@
-import type { SessionInfo } from '@keelson/shared';
-import { Button, Card, CardContent, cn, Field, Input } from '@keelson/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
+import type { SessionInfo } from '@tulia/shared';
+import { Button, Card, CardContent, cn, Field, Input } from '@tulia/ui';
 import { Check } from 'lucide-react';
 import { type FormEvent, type ReactNode, useState } from 'react';
 import { AddServerFlow } from '../components/add-server';
@@ -117,7 +117,7 @@ function AccountStep({
         {!initialToken ? (
           <Field
             label="Setup token"
-            hint="From the setup link printed in the Keelson container logs (docker compose logs keelson)."
+            hint="From the setup link printed in the Tulia container logs (docker compose logs tulia)."
           >
             {(p) => (
               <Input
@@ -249,7 +249,7 @@ export default function SetupWizardPage() {
           description={
             demo
               ? 'The demo workspace already has a simulated AWS connection. You can continue.'
-              : 'Keelson reads your Lightsail instances and, during cutover, moves the static IP. Use a dedicated IAM user.'
+              : 'Tulia reads your Lightsail instances and, during cutover, moves the static IP. Use a dedicated IAM user.'
           }
           footer={
             <>
@@ -264,7 +264,7 @@ export default function SetupWizardPage() {
       {step === 2 ? (
         <StepCard
           title="Connect GitHub (optional)"
-          description="Needed for rehearsals and cutover: Keelson updates deploy variables and dispatches the rehearsal workflow."
+          description="Needed for rehearsals and cutover: Tulia updates deploy variables and dispatches the rehearsal workflow."
           footer={
             <>
               {skip}
@@ -284,7 +284,7 @@ export default function SetupWizardPage() {
       {step === 3 ? (
         <StepCard
           title="Add your first server"
-          description="Pick a Lightsail instance or enter its address. Keelson only reads the server until you approve a plan."
+          description="Pick a Lightsail instance or enter its address. Tulia only reads the server until you approve a plan."
           footer={
             <>
               <Button variant="ghost" onClick={finish}>

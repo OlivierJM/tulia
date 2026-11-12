@@ -1,4 +1,6 @@
-import { stageLabels } from '@keelson/shared';
+import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { stageLabels } from '@tulia/shared';
 import {
   Card,
   CardContent,
@@ -12,9 +14,7 @@ import {
   type Status,
   StatusBadge,
   statusLabel,
-} from '@keelson/ui';
-import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+} from '@tulia/ui';
 import { Server } from 'lucide-react';
 import { RunStateBadge } from '../components/run-status';
 import { api } from '../lib/api';

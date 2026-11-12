@@ -9,8 +9,8 @@ step('Typecheck (tsc --noEmit)');
 run('pnpm', ['run', 'typecheck']);
 step('Unit tests');
 run('pnpm', ['exec', 'vitest', 'run', '--project', 'unit']);
-if (process.env.KEELSON_SKIP_INTEGRATION === '1') {
-  console.log(color.dim('  integration tests skipped (KEELSON_SKIP_INTEGRATION=1)'));
+if (process.env.TULIA_SKIP_INTEGRATION === '1') {
+  console.log(color.dim('  integration tests skipped (TULIA_SKIP_INTEGRATION=1)'));
 } else {
   step('Integration tests');
   run('pnpm', ['exec', 'vitest', 'run', '--project', 'integration']);

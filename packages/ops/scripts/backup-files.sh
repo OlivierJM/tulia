@@ -1,7 +1,7 @@
 # BACKUP_FILES: tar of public/uploads and storage/app without storage/app/backups (Part E.5).
 # Args: $1 base directory, $2 output directory. Reads only (writes the archive).
 base="${1%/}"; out="$2"
-[[ "$out" == /var/backups/keelson/* ]] || fail "Backups are written under /var/backups/keelson only."
+[[ "$out" == /var/backups/tulia/* ]] || fail "Backups are written under /var/backups/tulia only."
 install -d -m 700 "$out"
 current="$base/current"; [[ -d "$current" ]] || current="$base"
 storage=$(readlink -f "$current/storage" 2>/dev/null || true)

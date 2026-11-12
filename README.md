@@ -1,8 +1,8 @@
-# Keelson
+# Tulia
 
 **Move and run your Lightsail fleet with confidence.**
 
-Keelson is a fleet operations and migration platform for Laravel/PHP servers on AWS Lightsail. It
+Tulia is a fleet operations and migration platform for Laravel/PHP servers on AWS Lightsail. It
 registers servers, discovers their real state read-only, flags drift and PHP security findings, and
 plans, approves and runs migrations, with rehearsals and a rehearsed rollback, through a catalog of
 typed, audited operations. Its first job is moving the Sekela backend from Bitnami to clean Nginx +
@@ -39,18 +39,18 @@ Dark mode screenshots are in [`docs/screenshots/`](docs/screenshots/).
 
 ## Install
 
-You need Docker with Compose v2 and about 1 GB of free memory. Keelson runs as one container next to
+You need Docker with Compose v2 and about 1 GB of free memory. Tulia runs as one container next to
 Postgres.
 
 ```bash
-git clone <this repository> keelson && cd keelson
+git clone <this repository> tulia && cd tulia
 docker compose -f deploy/docker-compose.yml up -d
 ```
 
 Then get the one-time setup link and open it:
 
 ```bash
-docker compose -f deploy/docker-compose.yml logs keelson | grep -A1 "first-run setup"
+docker compose -f deploy/docker-compose.yml logs tulia | grep -A1 "first-run setup"
 ```
 
 The wizard creates the owner account and workspace (two-factor authentication is offered), then connects
@@ -58,14 +58,14 @@ AWS and GitHub and adds your first server; those steps can be skipped and done l
 Slack is connected too. The link works once. If you lost it before finishing, print a new one:
 
 ```bash
-docker compose -f deploy/docker-compose.yml exec keelson keelson setup-link
+docker compose -f deploy/docker-compose.yml exec tulia tulia setup-link
 ```
 
 To look around first, start with the demo workspace (a simulated fleet with a migration mid-run; nothing
 touches real infrastructure):
 
 ```bash
-KEELSON_DEMO=1 KEELSON_FAKE_INTEGRATIONS=1 docker compose -f deploy/docker-compose.yml up -d
+TULIA_DEMO=1 TULIA_FAKE_INTEGRATIONS=1 docker compose -f deploy/docker-compose.yml up -d
 ```
 
 ### Configuration
@@ -75,19 +75,19 @@ list with comments is in [`.env.example`](.env.example).
 
 | Setting | Default | What it does |
 |---|---|---|
-| `KEELSON_PUBLIC_URL` | `http://localhost:8080` | The URL people use; appears in setup links, emails and Slack |
-| `KEELSON_PORT` | `8080` | Port published on the host |
-| `POSTGRES_PASSWORD` | `keelson` | Password of the bundled Postgres; change it for any shared host |
-| `KEELSON_ALLOW_REMOTE` | `0` | `1` lets operations reach real servers and AWS. Hosts must also be on the workspace allowlist |
-| `KEELSON_SMTP_URL` / `KEELSON_SMTP_FROM` | unset | Email notifications |
-| `KEELSON_DEMO` / `KEELSON_FAKE_INTEGRATIONS` | `0` | Demo workspace and simulated AWS/GitHub/servers |
-| `KEELSON_AI_ADVISOR` + `ANTHROPIC_API_KEY` | `0` | Optional advisor that explains findings ([ADR 0013](docs/decisions/0013-ai-advisor.md)) |
+| `TULIA_PUBLIC_URL` | `http://localhost:8080` | The URL people use; appears in setup links, emails and Slack |
+| `TULIA_PORT` | `8080` | Port published on the host |
+| `POSTGRES_PASSWORD` | `tulia` | Password of the bundled Postgres; change it for any shared host |
+| `TULIA_ALLOW_REMOTE` | `0` | `1` lets operations reach real servers and AWS. Hosts must also be on the workspace allowlist |
+| `TULIA_SMTP_URL` / `TULIA_SMTP_FROM` | unset | Email notifications |
+| `TULIA_DEMO` / `TULIA_FAKE_INTEGRATIONS` | `0` | Demo workspace and simulated AWS/GitHub/servers |
+| `TULIA_AI_ADVISOR` + `ANTHROPIC_API_KEY` | `0` | Optional advisor that explains findings ([ADR 0013](docs/decisions/0013-ai-advisor.md)) |
 
 ### Connecting AWS, GitHub and Slack
 
-Settings → Connections. Keelson needs:
+Settings → Connections. Tulia needs:
 
-- **AWS**: an IAM user limited to the Lightsail actions Keelson uses. The exact policy is shown on the
+- **AWS**: an IAM user limited to the Lightsail actions Tulia uses. The exact policy is shown on the
   connection form and in `packages/integrations/src/lightsail.ts` (`lightsailIamPolicy`).
 - **GitHub**: a fine-grained token for the app repository with Actions (read/write), Variables and
   Secrets (read/write), Contents and Pull requests (read/write).
@@ -97,7 +97,7 @@ Credentials are encrypted with the instance master key and never shown again.
 
 ### Safety model
 
-- Nothing touches a real server or AWS unless `KEELSON_ALLOW_REMOTE=1` **and** the host is on the
+- Nothing touches a real server or AWS unless `TULIA_ALLOW_REMOTE=1` **and** the host is on the
   workspace allowlist (Settings → Workspace).
 - SSH refuses hosts whose key is not pinned; the fingerprint is confirmed when the server is added.
 - Operations are fixed, versioned scripts with typed inputs (Operations page); there is no way to run an
@@ -106,7 +106,7 @@ Credentials are encrypted with the instance master key and never shown again.
 
 ### Backups and upgrades
 
-Back up two things: the Postgres database and the `keelson-data` volume, which holds the **master key**.
+Back up two things: the Postgres database and the `tulia-data` volume, which holds the **master key**.
 Without the master key, stored credentials and secrets cannot be decrypted. See
 [the install and upgrade runbook](docs/runbooks/install-and-upgrade.md).
 
@@ -114,7 +114,7 @@ To upgrade, pull or build the new image and run `docker compose up -d`; migratio
 
 ## Runbooks
 
-- [Install, back up and upgrade Keelson](docs/runbooks/install-and-upgrade.md)
+- [Install, back up and upgrade Tulia](docs/runbooks/install-and-upgrade.md)
 - [Register a real server (GATE 2)](docs/runbooks/register-a-server.md)
 - [Staging cutover (GATE 8)](docs/runbooks/staging-cutover.md)
 - [Production cutover](docs/runbooks/production-cutover.md)
@@ -131,7 +131,7 @@ pnpm verify      # lint, typecheck, unit + integration tests (containers), build
 pnpm e2e         # Playwright + axe against the demo workspace
 ```
 
-The dev demo signs in with `demo@keelson.local` / `keelson-demo-password`.
+The dev demo signs in with `demo@tulia.local` / `tulia-demo-password`.
 
 Repository layout: `apps/` (api, worker, web, cli), `packages/` (db, ops, analyzers, integrations,
 shared, ui), `kits/laravel-release`, `policies/` (drift rules, PHP policy, profiles), `templates/`

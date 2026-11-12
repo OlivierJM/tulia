@@ -1,6 +1,6 @@
 /**
  * Optional IPsec module (Part G.8): a strongSwan IKEv2 tunnel to a partner (CBE for Sekela), driven by
- * the profile's `tunnels` list. Not used in the Sekela migration. The PSK is read from Keelson secrets
+ * the profile's `tunnels` list. Not used in the Sekela migration. The PSK is read from Tulia secrets
  * in memory and only reaches the server inside the script payload.
  */
 import { z } from 'zod';

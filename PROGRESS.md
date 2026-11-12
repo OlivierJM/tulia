@@ -1,10 +1,10 @@
-# Keelson build progress
+# Tulia build progress
 Current phase: 7 · Last verified: 2026-11-12T22:40Z · `pnpm verify`: passing
 
 ## Phase 0 — Foundation and tooling  ✅ (tag phase-0)
 - [x] 0.1 Repository bootstrap
 - [x] 0.2 setup / dev / verify / e2e scripts; dev Postgres compose
-- [x] 0.3 Keelson CI workflow
+- [x] 0.3 Tulia CI workflow
 - [x] 0.4 Brand and UI packages, app shell, empty Overview
 - [x] 0.5 Dockerfile and production compose with healthchecks
 
@@ -12,7 +12,7 @@ Current phase: 7 · Last verified: 2026-11-12T22:40Z · `pnpm verify`: passing
 - [x] 1.1 Drizzle schema and envelope encryption
 - [x] 1.2 Auth: setup token, owner, login/logout, sessions, roles, TOTP, rate limits, CSRF
 - [x] 1.3 Servers CRUD, SSH keys, audit events
-- [x] 1.4 Fake integrations, demo seed, `keelson` CLI
+- [x] 1.4 Fake integrations, demo seed, `tulia` CLI
 - [x] 1.5 UI: wizard, login, Fleet, Server detail, Settings, Audit log
 
 ## Phase 2 — SSH runner, discovery and drift  ✅ (tag phase-2)
@@ -58,14 +58,14 @@ Current phase: 7 · Last verified: 2026-11-12T22:40Z · `pnpm verify`: passing
 ## Phase 9 — Fleet operations and polish  ✅ (tag phase-9)
 - [x] 9.1 Overview dashboard, notifications bell, CSV export of findings (audit CSV since Phase 1)
 - [x] 9.2 Optional IPsec module (CONFIGURE/CHECK/DISABLE_IPSEC behind the profile's tunnels)
-- [x] 9.3 Optional AI advisor (KEELSON_AI_ADVISOR=1 + per-workspace switch; explains findings, read-only)
-- [x] 9.4 README with install guide and screenshots, runbooks in docs/runbooks/, CHANGELOG v1.0.0, `keelson profile-import`
+- [x] 9.3 Optional AI advisor (TULIA_AI_ADVISOR=1 + per-workspace switch; explains findings, read-only)
+- [x] 9.4 README with install guide and screenshots, runbooks in docs/runbooks/, CHANGELOG v1.0.0, `tulia profile-import`
 
 ## Operator actions
 - [ ] GATE 8: staging cutover from the UI, verify, rehearse the rollback, cut over again (then production); certbot issuance and the final normal CI deploy are checked here (ADR 0011)
 - [ ] GATE 7: merge the kit's pipeline PR in Support-Education/sekela_backend, then run two real rehearsals on staging from the Rehearse stage
 - [ ] GATE 5: launch a throwaway Lightsail Nginx instance, run Prepare target against it, confirm OS, default user, Nginx version (≥ 1.25.1 avoids ADR 0010's translation) and that ppa:ondrej/php offers PHP 8.3 ≥ 8.3.36 (open item H.1), then delete it
-- [ ] GATE 2: register the real staging server, pin its host key, allowlist it, set KEELSON_ALLOW_REMOTE=1 and run discovery from the UI (see Part F, Phase 2)
+- [ ] GATE 2: register the real staging server, pin its host key, allowlist it, set TULIA_ALLOW_REMOTE=1 and run discovery from the UI (see Part F, Phase 2)
 
 ## Decisions
 - [0001](docs/decisions/0001-biome-instead-of-eslint-prettier.md) Use Biome instead of ESLint + Prettier

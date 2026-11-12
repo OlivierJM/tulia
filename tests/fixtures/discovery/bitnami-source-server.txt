@@ -128,7 +128,7 @@ $ for f in /etc/ssh/ssh_host_*_key.pub; do ssh-keygen -lf "$f"; done
 
 $ for h in /root /home/*; do f="$h/.ssh/authorized_keys"; [ -f "$f" ] && { echo "--- $f"; ssh-keygen -lf "$f"; }; done
 --- /home/bitnami/.ssh/authorized_keys
-256 SHA256:koRWx0+7+RiqdaQpVLDhVC5Y4p2e2M6tGCAgabZeKfo keelson-test (ED25519)
+256 SHA256:koRWx0+7+RiqdaQpVLDhVC5Y4p2e2M6tGCAgabZeKfo tulia-test (ED25519)
 
 $ ss -tlnp
 State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess                        

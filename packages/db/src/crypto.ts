@@ -93,7 +93,7 @@ export interface InstanceKeys {
 
 /**
  * Loads the master key and session secret from env or the data directory, generating them on first
- * boot (files mode 600 in a directory mode 700). `KEELSON_MASTER_KEY` (base64, 32 bytes) wins.
+ * boot (files mode 600 in a directory mode 700). `TULIA_MASTER_KEY` (base64, 32 bytes) wins.
  */
 export async function loadOrCreateInstanceKeys(
   dataDir: string,
@@ -121,7 +121,7 @@ export async function loadOrCreateInstanceKeys(
     chmodSync(keyFile, 0o600);
     created = true;
   }
-  if (masterKey.length !== 32) throw new Error('KEELSON_MASTER_KEY must decode to 32 bytes');
+  if (masterKey.length !== 32) throw new Error('TULIA_MASTER_KEY must decode to 32 bytes');
 
   let sessionSecret: string;
   if (existsSync(sessionFile)) {

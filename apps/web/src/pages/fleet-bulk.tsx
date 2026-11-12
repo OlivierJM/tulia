@@ -1,5 +1,5 @@
-import { Button } from '@keelson/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Button } from '@tulia/ui';
 import { ScanSearch } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, errorMessage } from '../lib/api';

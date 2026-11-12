@@ -1,5 +1,5 @@
-import { loadScript } from '@keelson/ops';
-import { tierExplanations } from '@keelson/shared';
+import { loadScript } from '@tulia/ops';
+import { tierExplanations } from '@tulia/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { requirePermission } from '../auth/plugin';

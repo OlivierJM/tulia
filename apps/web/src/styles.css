@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "@keelson/ui/tokens.css";
+@import "@tulia/ui/tokens.css";
 @source "../../../packages/ui/src";
 
 @keyframes fade-in {

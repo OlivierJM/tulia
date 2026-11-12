@@ -1,5 +1,5 @@
-import { memberships, sessions, users } from '@keelson/db';
-import { createMemberSchema, idParam, memberSchema, updateMemberSchema } from '@keelson/shared';
+import { memberships, sessions, users } from '@tulia/db';
+import { createMemberSchema, idParam, memberSchema, updateMemberSchema } from '@tulia/shared';
 import { and, asc, count, eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';

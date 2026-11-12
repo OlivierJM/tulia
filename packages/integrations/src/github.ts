@@ -212,7 +212,7 @@ export class OctokitGitHubClient implements GitHubClient {
   readonly kind = 'github' as const;
   private readonly octokit: Octokit;
   constructor(token: string) {
-    this.octokit = new Octokit({ auth: token, userAgent: 'keelson' });
+    this.octokit = new Octokit({ auth: token, userAgent: 'tulia' });
   }
 
   private split(repo: string) {

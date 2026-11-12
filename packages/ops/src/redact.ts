@@ -1,6 +1,6 @@
 /**
  * Redaction (Part B.3 #2): applied to every byte of operation output before it is stored, streamed
- * or logged. Patterns mirror keelson-discover.sh; known secret values (read during a run) are
+ * or logged. Patterns mirror tulia-discover.sh; known secret values (read during a run) are
  * replaced exactly.
  */
 const patterns: [RegExp, string][] = [

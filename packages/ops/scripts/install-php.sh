@@ -8,16 +8,16 @@ apt_ready
 . /etc/os-release
 if [[ "$ID" == "ubuntu" ]]; then
     # ppa:ondrej/php as a deb822 source pinned to the PPA's signing key (no Launchpad API call).
-    if [[ ! -f /etc/apt/sources.list.d/keelson-ondrej-php.sources ]]; then
+    if [[ ! -f /etc/apt/sources.list.d/tulia-ondrej-php.sources ]]; then
         apt_install curl gpg ca-certificates
         key_fpr=14AA40EC0831756756D7F66C4F4EA0AAE5267A6C
         for attempt in 1 2 3; do
-            curl -fsS --max-time 60 "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x$key_fpr" | gpg --dearmor > /usr/share/keyrings/keelson-ondrej-php.gpg && break
+            curl -fsS --max-time 60 "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x$key_fpr" | gpg --dearmor > /usr/share/keyrings/tulia-ondrej-php.gpg && break
             echo "Fetching the PPA key failed (attempt $attempt); retrying…"; sleep $((attempt * 5))
         done
-        gpg --show-keys --with-colons /usr/share/keyrings/keelson-ondrej-php.gpg | grep -q "$key_fpr" || fail "Could not fetch the ppa:ondrej/php signing key."
-        printf 'Types: deb\nURIs: https://ppa.launchpadcontent.net/ondrej/php/ubuntu\nSuites: %s\nComponents: main\nSigned-By: /usr/share/keyrings/keelson-ondrej-php.gpg\n' "$VERSION_CODENAME" \
-            > /etc/apt/sources.list.d/keelson-ondrej-php.sources
+        gpg --show-keys --with-colons /usr/share/keyrings/tulia-ondrej-php.gpg | grep -q "$key_fpr" || fail "Could not fetch the ppa:ondrej/php signing key."
+        printf 'Types: deb\nURIs: https://ppa.launchpadcontent.net/ondrej/php/ubuntu\nSuites: %s\nComponents: main\nSigned-By: /usr/share/keyrings/tulia-ondrej-php.gpg\n' "$VERSION_CODENAME" \
+            > /etc/apt/sources.list.d/tulia-ondrej-php.sources
         change "Added ppa:ondrej/php"
     fi
     apt-get update -q -o Acquire::Retries=3
@@ -44,7 +44,7 @@ apt_install "${pkgs[@]}"
 change "Installed php$v with: $exts"
 
 # Unattended upgrades must include the PHP repository (security fixes arrive there).
-cat <<CONF | install_file /etc/apt/apt.conf.d/52keelson-php 0644 root:root && change "Unattended upgrades include $origin" || true
+cat <<CONF | install_file /etc/apt/apt.conf.d/52tulia-php 0644 root:root && change "Unattended upgrades include $origin" || true
 Unattended-Upgrade::Origins-Pattern { "origin=$origin"; };
 CONF
 
@@ -57,7 +57,7 @@ pool=$(printf '%s' "$pool_b64" | base64 -d | sed "s/__MAX_CHILDREN__/$max/; s/__
 id "$web_user" >/dev/null 2>&1 || fail "Web user $web_user does not exist"
 printf '%s\n' "$pool" | install_file "/etc/php/$v/fpm/pool.d/www.conf" 0644 root:root && change "Wrote the FPM pool (max_children $max for ${ram_mb} MB RAM)" || true
 for sapi in fpm cli; do
-    install_b64 "/etc/php/$v/$sapi/conf.d/99-keelson.ini" 0644 root:root "$ini_b64" && change "Wrote php.ini settings for $sapi" || true
+    install_b64 "/etc/php/$v/$sapi/conf.d/99-tulia.ini" 0644 root:root "$ini_b64" && change "Wrote php.ini settings for $sapi" || true
 done
 "php-fpm$v" -t 2>&1 || fail "php-fpm -t failed; FPM was not restarted."
 svc enable "php$v-fpm" >/dev/null 2>&1 || true

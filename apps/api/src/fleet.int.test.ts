@@ -1,5 +1,5 @@
-import { auditEvents, secrets, sshKeys } from '@keelson/db';
-import { generateEd25519 } from '@keelson/ops';
+import { auditEvents, secrets, sshKeys } from '@tulia/db';
+import { generateEd25519 } from '@tulia/ops';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { setupOwner, startTestApp, type TestApp, TestClient } from './testing';
 

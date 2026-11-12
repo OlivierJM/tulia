@@ -10,7 +10,7 @@ const cache = new Map<string, { content: string; sha256: string }>();
 
 export function scriptsDir(): string {
   const candidates = [
-    process.env.KEELSON_SCRIPTS_DIR,
+    process.env.TULIA_SCRIPTS_DIR,
     resolve(import.meta.dirname, 'scripts'),
     resolve(import.meta.dirname, '../scripts'),
   ].filter((p): p is string => Boolean(p));
@@ -23,9 +23,9 @@ export function loadScript(name: string): { content: string; sha256: string } {
   if (!s) {
     const dir = scriptsDir();
     const lib = readFileSync(join(dir, 'lib.sh'), 'utf8');
-    // `# keelson:include other.sh` lines are replaced by that file (one level, no recursion).
+    // `# tulia:include other.sh` lines are replaced by that file (one level, no recursion).
     const body = readFileSync(join(dir, name), 'utf8').replace(
-      /^# keelson:include ([\w.-]+\.sh)$/gm,
+      /^# tulia:include ([\w.-]+\.sh)$/gm,
       (_m, inc: string) => readFileSync(join(dir, inc), 'utf8'),
     );
     // Scripts are self-contained when sent: the shared library is prepended.

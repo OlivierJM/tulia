@@ -1,7 +1,7 @@
-import { discoveries, findings, servers, sshKeys, workspaces } from '@keelson/db';
-import { Vault } from '@keelson/db/crypto';
-import { startTestDatabase, type TestDatabase } from '@keelson/db/testing';
-import type { DiscoveryData } from '@keelson/shared';
+import { discoveries, findings, servers, sshKeys, workspaces } from '@tulia/db';
+import { Vault } from '@tulia/db/crypto';
+import { startTestDatabase, type TestDatabase } from '@tulia/db/testing';
+import type { DiscoveryData } from '@tulia/shared';
 import { eq, sql } from 'drizzle-orm';
 import sodium from 'libsodium-wrappers';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -11,7 +11,7 @@ import { createRun } from './engine/runs';
 import { SshExecutor } from './ssh/executor';
 import { type SshContainer, startSshContainer } from './testing';
 
-/** Secret values planted in the Bitnami fixture; none may appear in Keelson's stored data. */
+/** Secret values planted in the Bitnami fixture; none may appear in Tulia's stored data. */
 const FIXTURE_SECRETS = [
   'fixture-db-password-9f8e7d',
   'fixture-gmail-app-password',

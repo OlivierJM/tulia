@@ -2,15 +2,15 @@
  * Everything that names the product lives here, so a rename is a one-file change (Part B.1).
  */
 export const brand = {
-  name: 'Keelson',
-  slug: 'keelson',
+  name: 'Tulia',
+  slug: 'tulia',
   tagline: 'Move and run your Lightsail fleet with confidence.',
   shortDescription:
     'Fleet operations and migrations for Laravel and PHP servers: discover, plan, approve, rehearse and cut over.',
-  envPrefix: 'KEELSON_',
-  cookiePrefix: 'keelson_',
-  cliName: 'keelson',
-  dockerImage: 'keelson',
+  envPrefix: 'TULIA_',
+  cookiePrefix: 'tulia_',
+  cliName: 'tulia',
+  dockerImage: 'tulia',
   colors: {
     /** Deep teal brand accent (light theme). */
     accent: '#0f5f5c',
@@ -31,5 +31,5 @@ export const logoMarkPaths = {
 
 export function faviconSvg(color: string = brand.colors.accent): string {
   const { hull, keel, mast } = logoMarkPaths;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><title>Keelson</title><path fill="${color}" d="${hull}"/><path fill="${color}" d="${keel}"/><path fill="${color}" opacity=".55" d="${mast}"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><title>Tulia</title><path fill="${color}" d="${hull}"/><path fill="${color}" d="${keel}"/><path fill="${color}" opacity=".55" d="${mast}"/></svg>`;
 }

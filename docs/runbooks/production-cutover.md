@@ -21,7 +21,7 @@ been cut over, rolled back once, cut over again and signed off.
    and its name, bundle and CI settings, then import it (it is validated first; nothing is saved if it is
    not valid):
    ```bash
-   docker compose -f deploy/docker-compose.yml exec -T keelson keelson profile-import --workspace <slug> - < sekela-production.yaml
+   docker compose -f deploy/docker-compose.yml exec -T tulia tulia profile-import --workspace <slug> - < sekela-production.yaml
    ```
    The workspace slug is on Settings → Workspace. Importing the same name again adds a new version.
    Size the bundle for at least 7 days of app backups until they move to object storage (open item H.3).

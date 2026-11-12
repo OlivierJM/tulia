@@ -20,7 +20,7 @@ export function createDb(pool: pg.Pool): Db {
 /** Locates the SQL migrations: next to the bundle in the image, or in the package in development. */
 export function migrationsFolder(): string {
   const candidates = [
-    process.env.KEELSON_MIGRATIONS_DIR,
+    process.env.TULIA_MIGRATIONS_DIR,
     resolve(import.meta.dirname, 'migrations'),
     resolve(import.meta.dirname, '../migrations'),
   ].filter((p): p is string => Boolean(p));
@@ -54,7 +54,7 @@ export async function runMigrations(pool: pg.Pool): Promise<void> {
   }
 }
 
-/** Number of migrations in the folder vs applied; used by /readyz and `keelson doctor`. */
+/** Number of migrations in the folder vs applied; used by /readyz and `tulia doctor`. */
 export async function migrationStatus(
   pool: pg.Pool,
 ): Promise<{ applied: number; available: number }> {

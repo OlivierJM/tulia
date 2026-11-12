@@ -13,15 +13,15 @@ import {
   serverProfiles,
   servers,
   workspaces,
-} from '@keelson/db';
-import { approvalStep, approvalsNeeded, generatePlan, latestDiscovery } from '@keelson/ops';
+} from '@tulia/db';
+import { approvalStep, approvalsNeeded, generatePlan, latestDiscovery } from '@tulia/ops';
 import {
   can,
   type DiscoveryData,
   type PlanStep,
   type Role,
   serverProfileSpecSchema,
-} from '@keelson/shared';
+} from '@tulia/shared';
 import { and, desc, eq, inArray, isNull, or } from 'drizzle-orm';
 import type { AuthState } from '../auth/plugin';
 import type { AppContext } from '../context';

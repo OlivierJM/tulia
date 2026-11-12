@@ -10,9 +10,9 @@ import {
   serverProfiles,
   servers,
   users,
-} from '@keelson/db';
-import { approvalStep, approvalsNeeded, diffPlans, groupMembers } from '@keelson/ops';
-import { idParam, isApprovalGroup, operationMeta, type PlanStep, stages } from '@keelson/shared';
+} from '@tulia/db';
+import { approvalStep, approvalsNeeded, diffPlans, groupMembers } from '@tulia/ops';
+import { idParam, isApprovalGroup, operationMeta, type PlanStep, stages } from '@tulia/shared';
 import { and, asc, desc, eq, inArray, isNull, or } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';

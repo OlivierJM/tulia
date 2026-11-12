@@ -1,7 +1,7 @@
-import type { SessionInfo } from '@keelson/shared';
-import { Button, Card, CardContent, CardHeader, Field, Input } from '@keelson/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
+import type { SessionInfo } from '@tulia/shared';
+import { Button, Card, CardContent, CardHeader, Field, Input } from '@tulia/ui';
 import { type FormEvent, useState } from 'react';
 import { FormError } from '../components/common';
 import { ApiError, api } from '../lib/api';
@@ -101,7 +101,7 @@ export default function LoginPage() {
             </Button>
             <p className="text-xs text-muted-foreground">
               Locked out? An owner can reset your password with{' '}
-              <code className="font-mono">keelson create-admin</code>.
+              <code className="font-mono">tulia create-admin</code>.
             </p>
           </form>
         </CardContent>

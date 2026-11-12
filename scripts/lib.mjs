@@ -57,4 +57,4 @@ export function runParallel(procs) {
   process.on('SIGTERM', stop);
 }
 
-export const DEV_DATABASE_URL = 'postgres://keelson:keelson@127.0.0.1:54329/keelson';
+export const DEV_DATABASE_URL = 'postgres://tulia:tulia@127.0.0.1:54329/tulia';

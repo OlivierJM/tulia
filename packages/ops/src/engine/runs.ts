@@ -1,5 +1,5 @@
-import { type Db, runSteps, runs, servers } from '@keelson/db';
-import type { Tier } from '@keelson/shared';
+import { type Db, runSteps, runs, servers } from '@tulia/db';
+import type { Tier } from '@tulia/shared';
 import { eq } from 'drizzle-orm';
 import type { AnyOperation } from '../catalog/types';
 import { inputHash } from '../scripts';

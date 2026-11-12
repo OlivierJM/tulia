@@ -50,7 +50,7 @@ else
     has_flushed_opcache=true
 fi`;
 
-const FLUSH_PATCHED = `# Reload PHP-FPM through the sudo allowlist when possible; fall back to the HTTP flush (Keelson kit).
+const FLUSH_PATCHED = `# Reload PHP-FPM through the sudo allowlist when possible; fall back to the HTTP flush (Tulia kit).
 fpm_service=$(systemctl list-units --type=service --no-legend 'php*-fpm.service' 2>/dev/null \\
   | awk '{sub(/\\.service$/,"",$1); print $1}' | head -n1)
 if [[ -n "$fpm_service" ]] && sudo -n systemctl reload "$fpm_service" 2>/dev/null; then
@@ -71,7 +71,7 @@ cp -r "$previous_release_directory_path/public/uploads" "$current_directory_path
 chmod -R 777 "$current_directory_path/public/uploads/"`;
 
 const UPLOADS_PATCHED = `# attempt to maintain the uploads directory before deleting the old release directory
-# (Keelson kit: only when a previous release has uploads; a first deploy has none)
+# (Tulia kit: only when a previous release has uploads; a first deploy has none)
 if [[ -n "\${previous_release_directory_path:-}" && -d "$previous_release_directory_path/public/uploads" ]]; then
     cp -r "$previous_release_directory_path/public/uploads" "$current_directory_path/public/"
     chmod -R 777 "$current_directory_path/public/uploads/"
@@ -179,7 +179,7 @@ function deployWorkflowChanges(
   }
   return {
     deploy: doc.toString({ lineWidth: 0 }),
-    rehearsal: `# Added by the Keelson laravel-release kit: deploys to the new server without touching production.\n${r.toString({ lineWidth: 0 })}`,
+    rehearsal: `# Added by the Tulia laravel-release kit: deploys to the new server without touching production.\n${r.toString({ lineWidth: 0 })}`,
   };
 }
 
@@ -274,9 +274,9 @@ export function generateKit(files: Record<string, string>, o: KitOptions): Chang
   return [
     {
       id: 'pipeline',
-      title: 'Prepare the deploy pipeline for the new server (Keelson kit)',
+      title: 'Prepare the deploy pipeline for the new server (Tulia kit)',
       body: [
-        'Changes proposed by Keelson for the move to the new server. They keep working against the current server.',
+        'Changes proposed by Tulia for the move to the new server. They keep working against the current server.',
         '',
         '- flush-opcache.sh reloads PHP-FPM through the sudo allowlist before the HTTP flush.',
         '- deploy.sh copies public/uploads only when a previous release has it.',
@@ -290,7 +290,7 @@ export function generateKit(files: Record<string, string>, o: KitOptions): Chang
     },
     {
       id: 'php',
-      title: `Move CI to PHP ${o.targetPhp} (Keelson kit, merge when the new server is ready)`,
+      title: `Move CI to PHP ${o.targetPhp} (Tulia kit, merge when the new server is ready)`,
       body: `Moves CI to PHP ${o.targetPhp} and raises config.platform.php to match. Merge only when the new server is ready: the current server stays on PHP 8.1.`,
       files: php,
       warnings: phpWarnings,

@@ -1,4 +1,4 @@
-# Shared discovery prelude (from tools/discover/keelson-discover.sh): helpers, path resolution and
+# Shared discovery prelude (from tools/discover/tulia-discover.sh): helpers, path resolution and
 # the redact filter. Arguments: $1 base_directory, $2 php_executable.
 set +e +u +o pipefail
 base_directory="${1:-/opt/bitnami/nginx/html}"

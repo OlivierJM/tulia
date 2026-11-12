@@ -5,7 +5,7 @@ coverage/
 .env
 .env.local
 .DS_Store
-.keelson-data/
+.tulia-data/
 playwright-report/
 test-results/
 .vite/

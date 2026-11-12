@@ -1,4 +1,6 @@
-import { type PlanStep, type Stage, stageLabels } from '@keelson/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { type PlanStep, type Stage, stageLabels } from '@tulia/shared';
 import {
   Button,
   Card,
@@ -7,9 +9,7 @@ import {
   CardHeader,
   CardTitle,
   StatusBadge,
-} from '@keelson/ui';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate } from '@tanstack/react-router';
+} from '@tulia/ui';
 import { Play } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, errorMessage } from '../lib/api';

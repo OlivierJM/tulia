@@ -1,5 +1,5 @@
 # TRANSFER_SECRET (target side): installs the in-memory payload atomically with mode and owner.
-# Args: $1 path, $2 mode (e.g. 640), $3 owner:group. The payload never touches the Keelson worker's disk.
+# Args: $1 path, $2 mode (e.g. 640), $3 owner:group. The payload never touches the Tulia worker's disk.
 path="$1"; mode="$2"; owner="$3"
 [[ "$mode" =~ ^[0-7]{3,4}$ ]] || fail "Invalid mode $mode"
 [[ "$owner" =~ ^[a-z_][a-z0-9_-]*:[a-z_][a-z0-9_-]*$ ]] || fail "Invalid owner $owner"

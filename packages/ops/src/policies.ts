@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 
 export function policiesDir(): string {
   const candidates = [
-    process.env.KEELSON_POLICIES_DIR,
+    process.env.TULIA_POLICIES_DIR,
     resolve(import.meta.dirname, 'policies'),
     resolve(import.meta.dirname, '../../../policies'),
     resolve(process.cwd(), 'policies'),

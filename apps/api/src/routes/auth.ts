@@ -1,10 +1,10 @@
-import { memberships, sessions, users } from '@keelson/db';
+import { memberships, sessions, users } from '@tulia/db';
 import {
   loginRequestSchema,
   sessionSchema,
   totpEnrollSchema,
   totpVerifySchema,
-} from '@keelson/shared';
+} from '@tulia/shared';
 import { and, asc, eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';

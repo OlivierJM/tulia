@@ -1,5 +1,5 @@
-import { Button } from '@keelson/ui';
 import { useMutation } from '@tanstack/react-query';
+import { Button } from '@tulia/ui';
 import { Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { type Advice, useAdvisor } from '../lib/advisor';
@@ -62,10 +62,10 @@ export function ExplainFinding({ findingId }: { findingId: string }) {
               </ul>
             </div>
           ) : null}
-          {explain.data.advice.howKeelsonHandlesIt ? (
+          {explain.data.advice.howTuliaHandlesIt ? (
             <p>
               <span className="text-xs text-muted-foreground">In the plan: </span>
-              {explain.data.advice.howKeelsonHandlesIt}
+              {explain.data.advice.howTuliaHandlesIt}
             </p>
           ) : null}
           {explain.data.advice.caveats.map((c) => (

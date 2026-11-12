@@ -1,6 +1,6 @@
-import { serverProfiles } from '@keelson/db';
-import { latestProfiles, profileTemplate, saveProfileVersion, validateProfile } from '@keelson/ops';
-import { idParam } from '@keelson/shared';
+import { serverProfiles } from '@tulia/db';
+import { latestProfiles, profileTemplate, saveProfileVersion, validateProfile } from '@tulia/ops';
+import { idParam } from '@tulia/shared';
 import { and, desc, eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';

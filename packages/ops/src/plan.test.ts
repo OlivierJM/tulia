@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseDiscoveryReport } from '@keelson/analyzers';
-import { operationMeta, serverProfileSpecSchema } from '@keelson/shared';
+import { parseDiscoveryReport } from '@tulia/analyzers';
+import { operationMeta, serverProfileSpecSchema } from '@tulia/shared';
 import { describe, expect, it } from 'vitest';
 import { buildRegistry } from './catalog';
 import { approvalsNeeded, diffPlans, generatePlan } from './plan';

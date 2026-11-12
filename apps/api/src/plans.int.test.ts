@@ -1,4 +1,4 @@
-import { findings, servers } from '@keelson/db';
+import { findings, servers } from '@tulia/db';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { setupOwner, startTestApp, type TestApp, TestClient } from './testing';

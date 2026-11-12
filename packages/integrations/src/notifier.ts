@@ -52,7 +52,7 @@ export class SlackNotifier implements Notifier {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        text: `${icon} *${n.title}*\n${n.body}${n.link ? `\n<${n.link}|Open in Keelson>` : ''}`,
+        text: `${icon} *${n.title}*\n${n.body}${n.link ? `\n<${n.link}|Open in Tulia>` : ''}`,
       }),
     });
     if (!res.ok) throw new Error(`Slack webhook answered ${res.status}`);
@@ -74,7 +74,7 @@ export class EmailNotifier implements Notifier {
     await this.transport.sendMail({
       from: this.from,
       to: this.to.join(', '),
-      subject: `[Keelson] ${n.title}`,
+      subject: `[Tulia] ${n.title}`,
       text: `${n.body}${n.link ? `\n\n${n.link}` : ''}`,
     });
   }

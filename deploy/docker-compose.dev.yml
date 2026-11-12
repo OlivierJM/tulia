@@ -1,20 +1,20 @@
 # Development database for `pnpm dev`. Started by `pnpm run setup`.
-name: keelson-dev
+name: tulia-dev
 services:
   postgres:
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: keelson
-      POSTGRES_PASSWORD: keelson
-      POSTGRES_DB: keelson
+      POSTGRES_USER: tulia
+      POSTGRES_PASSWORD: tulia
+      POSTGRES_DB: tulia
     ports:
       - "127.0.0.1:54329:5432"
     volumes:
-      - keelson-dev-pg:/var/lib/postgresql/data
+      - tulia-dev-pg:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U keelson -d keelson"]
+      test: ["CMD-SHELL", "pg_isready -U tulia -d tulia"]
       interval: 2s
       timeout: 3s
       retries: 30
 volumes:
-  keelson-dev-pg:
+  tulia-dev-pg:

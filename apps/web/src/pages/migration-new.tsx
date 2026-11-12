@@ -1,4 +1,6 @@
-import type { Server } from '@keelson/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate } from '@tanstack/react-router';
+import type { Server } from '@tulia/shared';
 import {
   Badge,
   Button,
@@ -10,9 +12,7 @@ import {
   PageHeader,
   RelativeTime,
   Skeleton,
-} from '@keelson/ui';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate } from '@tanstack/react-router';
+} from '@tulia/ui';
 import { Check, CircleCheck, Server as ServerIcon } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -258,7 +258,7 @@ export default function NewMigrationPage() {
               {targetMode === 'create' ? (
                 <Field
                   label="New server name"
-                  hint="Lowercase letters, numbers and dashes. Keelson creates it in Lightsail during Prepare target."
+                  hint="Lowercase letters, numbers and dashes. Tulia creates it in Lightsail during Prepare target."
                 >
                   {(p) => (
                     <Input

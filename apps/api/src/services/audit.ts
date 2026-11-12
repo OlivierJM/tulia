@@ -1,4 +1,4 @@
-import { auditEvents, type Db } from '@keelson/db';
+import { auditEvents, type Db } from '@tulia/db';
 
 export interface Actor {
   id: string | null;

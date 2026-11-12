@@ -1,6 +1,6 @@
 import { Transform } from 'node:stream';
-import { backups, type Db } from '@keelson/db';
-import type { DiscoveryData } from '@keelson/shared';
+import { backups, type Db } from '@tulia/db';
+import type { DiscoveryData } from '@tulia/shared';
 import { z } from 'zod';
 import { latestDiscovery } from '../discovery';
 import { loadScript } from '../scripts';
@@ -27,7 +27,7 @@ const absPath = z
   .refine((p) => !p.includes('..'));
 
 export function backupDir(ctx: OpContext): string {
-  return `/var/backups/keelson/${(ctx.runId ?? 'adhoc').slice(0, 8)}`;
+  return `/var/backups/tulia/${(ctx.runId ?? 'adhoc').slice(0, 8)}`;
 }
 
 async function envFileFor(db: Db, server: ServerRow, fallbackBase?: string): Promise<string> {
@@ -74,7 +74,7 @@ export const BACKUP_DATABASE = defineOperation({
   input: z.object({ database: dbName, envFile: absPath.optional() }),
   output: z.object({ path: z.string(), sha256: z.string(), bytes: z.number(), tables: z.number() }),
   timeoutMs: 3_600_000,
-  allowedPaths: ['/var/backups/keelson'],
+  allowedPaths: ['/var/backups/tulia'],
   privilege: 'root',
   retries: 1,
   idempotencyKey: (i, s) => `backup-db:${s?.id}:${i.database}`,
@@ -135,7 +135,7 @@ export const BACKUP_FILES = defineOperation({
       .nullable(),
   }),
   timeoutMs: 3_600_000,
-  allowedPaths: ['/var/backups/keelson'],
+  allowedPaths: ['/var/backups/tulia'],
   privilege: 'root',
   retries: 1,
   idempotencyKey: (i, s) => `backup-files:${s?.id}:${i.baseDirectory}`,
@@ -341,7 +341,7 @@ export const TRANSFER_ARTIFACT = defineOperation({
   id: 'TRANSFER_ARTIFACT',
   title: 'Transfer the backup',
   description:
-    'Streams the verified backups from the source to the target through Keelson, checks SHA-256 on arrival and resumes a partial copy. No copy is written to the Keelson worker.',
+    'Streams the verified backups from the source to the target through Tulia, checks SHA-256 on arrival and resumes a partial copy. No copy is written to the Tulia worker.',
   tier: 'additive',
   kind: 'local',
   input: z.object({
@@ -355,7 +355,7 @@ export const TRANSFER_ARTIFACT = defineOperation({
     ),
   }),
   timeoutMs: 6 * 3_600_000,
-  allowedPaths: ['/var/backups/keelson'],
+  allowedPaths: ['/var/backups/tulia'],
   privilege: 'root',
   retries: 2,
   idempotencyKey: (_i, s) => `transfer:${s?.id}`,
@@ -372,7 +372,7 @@ export const TRANSFER_ARTIFACT = defineOperation({
       if (!fromServer) throw new Error('The server that holds the backup is no longer registered.');
       const from = await ctx.connect(fromServer);
       // Stable per artifact (not per run), so a later run resumes a partial copy.
-      const dest = `/var/backups/keelson/incoming/${a.sha256.slice(0, 16)}-${a.path.split('/').pop()}`;
+      const dest = `/var/backups/tulia/incoming/${a.sha256.slice(0, 16)}-${a.path.split('/').pop()}`;
       const r = await streamFile(
         ctx,
         { ...from, path: a.path, bytes: a.bytes, sha256: a.sha256 },
@@ -393,7 +393,7 @@ export const TRANSFER_ARTIFACT = defineOperation({
 });
 
 async function loadServer(ctx: OpContext, id: string): Promise<ServerRow | null> {
-  const { servers } = await import('@keelson/db');
+  const { servers } = await import('@tulia/db');
   const { eq } = await import('drizzle-orm');
   const [s] = await ctx.db.select().from(servers).where(eq(servers.id, id));
   return s ?? null;
@@ -429,7 +429,7 @@ export const TRANSFER_SECRET = defineOperation({
   id: 'TRANSFER_SECRET',
   title: 'Transfer a secret',
   description:
-    'Moves a secret file (.env, TLS key, PSK) from the source to the target in memory and installs it with the given mode and owner. The value is never logged, stored or written to the Keelson worker.',
+    'Moves a secret file (.env, TLS key, PSK) from the source to the target in memory and installs it with the given mode and owner. The value is never logged, stored or written to the Tulia worker.',
   tier: 'additive',
   kind: 'local',
   input: z.object({

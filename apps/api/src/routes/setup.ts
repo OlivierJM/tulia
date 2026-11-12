@@ -1,6 +1,6 @@
-import { memberships, users, workspaces } from '@keelson/db';
-import { seedDemoWorkspace } from '@keelson/db/seed';
-import { sessionSchema, setupRequestSchema, setupStatusSchema } from '@keelson/shared';
+import { memberships, users, workspaces } from '@tulia/db';
+import { seedDemoWorkspace } from '@tulia/db/seed';
+import { sessionSchema, setupRequestSchema, setupStatusSchema } from '@tulia/shared';
 import { count } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { hashPassword } from '../auth/passwords';
@@ -35,8 +35,8 @@ export const setupRoutes = (ctx: AppContext, hooks: RouteHooks) =>
       { schema: { tags: ['setup'], response: { 200: setupStatusSchema } } },
       async () => ({
         needsSetup: await needsSetup(ctx),
-        demoEnabled: ctx.config.KEELSON_DEMO === '1',
-        fakeIntegrations: ctx.config.KEELSON_FAKE_INTEGRATIONS === '1',
+        demoEnabled: ctx.config.TULIA_DEMO === '1',
+        fakeIntegrations: ctx.config.TULIA_FAKE_INTEGRATIONS === '1',
         version: ctx.version,
       }),
     );
@@ -52,14 +52,14 @@ export const setupRoutes = (ctx: AppContext, hooks: RouteHooks) =>
           throw new ApiError(
             409,
             'already_set_up',
-            'This Keelson instance already has an owner. Sign in instead.',
+            'This Tulia instance already has an owner. Sign in instead.',
           );
         }
-        if (!checkSetupToken(ctx.config.KEELSON_DATA_DIR, req.body.token)) {
+        if (!checkSetupToken(ctx.config.TULIA_DATA_DIR, req.body.token)) {
           throw new ApiError(
             403,
             'invalid_setup_token',
-            'The setup link is not valid. Use the link printed in the Keelson container logs.',
+            'The setup link is not valid. Use the link printed in the Tulia container logs.',
           );
         }
         const { workspaceName, name, email, password, demo } = req.body;
@@ -78,7 +78,7 @@ export const setupRoutes = (ctx: AppContext, hooks: RouteHooks) =>
             .values({ workspaceId: ws!.id, userId: user!.id, role: 'owner' });
           return { ws: ws!, user: user! };
         });
-        consumeSetupToken(ctx.config.KEELSON_DATA_DIR);
+        consumeSetupToken(ctx.config.TULIA_DATA_DIR);
         const actor = { id: created.user.id, label: created.user.email, ip: req.ip };
         await audit(
           ctx.db,

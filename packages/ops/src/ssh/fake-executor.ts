@@ -1,5 +1,5 @@
 /**
- * Simulated servers for the demo workspace and E2E tests (KEELSON_FAKE_INTEGRATIONS=1). Nothing
+ * Simulated servers for the demo workspace and E2E tests (TULIA_FAKE_INTEGRATIONS=1). Nothing
  * leaves the process: host keys are derived from the host name, discovery returns recorded reports,
  * and other scripts answer with a plausible success.
  */
@@ -7,13 +7,13 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { PassThrough, type Readable } from 'node:stream';
-import { fakeHostKey } from '@keelson/integrations';
+import { fakeHostKey } from '@tulia/integrations';
 import type { ServerRow } from '../catalog/types';
 import type { ExecRequest, ExecResult, RemoteExecutor, ScannedHostKey, Target } from './executor';
 
 export function demoDir(): string {
   const candidates = [
-    process.env.KEELSON_DEMO_DIR,
+    process.env.TULIA_DEMO_DIR,
     resolve(import.meta.dirname, 'demo'),
     resolve(import.meta.dirname, '../../demo'),
   ].filter((p): p is string => Boolean(p));
@@ -242,14 +242,14 @@ export class FakeExecutor implements RemoteExecutor {
   async readFile(_t: Target, path: string): Promise<Readable> {
     const s = new PassThrough();
     const f = this.files.get(path);
-    s.end(Buffer.from(f ? `keelson-sim:${f.sha256}:${f.bytes}` : 'simulated file contents\n'));
+    s.end(Buffer.from(f ? `tulia-sim:${f.sha256}:${f.bytes}` : 'simulated file contents\n'));
     return s;
   }
 
   async writeFile(_t: Target, path: string, data: Readable): Promise<void> {
     let text = '';
     for await (const c of data) text += c.toString();
-    const m = /^keelson-sim:([0-9a-f]{64}):(\d+)$/.exec(text);
+    const m = /^tulia-sim:([0-9a-f]{64}):(\d+)$/.exec(text);
     if (m) this.files.set(path, { sha256: m[1]!, bytes: Number(m[2]) });
   }
 }

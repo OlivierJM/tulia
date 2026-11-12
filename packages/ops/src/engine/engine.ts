@@ -16,9 +16,9 @@ import {
   servers,
   sshKeys,
   workspaces,
-} from '@keelson/db';
-import type { Vault } from '@keelson/db/crypto';
-import type { GitHubClient, LightsailClient, Notification } from '@keelson/integrations';
+} from '@tulia/db';
+import type { Vault } from '@tulia/db/crypto';
+import type { GitHubClient, LightsailClient, Notification } from '@tulia/integrations';
 import { and, asc, eq } from 'drizzle-orm';
 import type { AnyOperation, OpContext, ServerRow } from '../catalog/types';
 import { Redactor } from '../redact';
@@ -34,7 +34,7 @@ export interface EngineDeps {
   executorFor: (server: ServerRow | null) => RemoteExecutor;
   lightsail: (workspaceId: string) => Promise<LightsailClient | null>;
   github: (workspaceId: string) => Promise<GitHubClient | null>;
-  /** KEELSON_ALLOW_REMOTE=1 */
+  /** TULIA_ALLOW_REMOTE=1 */
   allowRemote: boolean;
   notify?: (workspaceId: string, n: Notification) => Promise<void>;
   /** Called once a run reaches a final state (migration status, cutover notifications). */
@@ -379,7 +379,7 @@ export class Engine {
     if (!client) throw new Error(`${label} is not connected in this workspace.`);
     if (client.kind !== 'fake' && !this.deps.allowRemote) {
       throw new RemoteNotAllowedError(
-        `${label} calls are disabled. Set KEELSON_ALLOW_REMOTE=1 to allow changes to real infrastructure.`,
+        `${label} calls are disabled. Set TULIA_ALLOW_REMOTE=1 to allow changes to real infrastructure.`,
       );
     }
     return client;
@@ -474,12 +474,12 @@ export class Engine {
     };
   }
 
-  /** Part B.3 #6: real servers only with KEELSON_ALLOW_REMOTE=1 and the host on the allowlist. */
+  /** Part B.3 #6: real servers only with TULIA_ALLOW_REMOTE=1 and the host on the allowlist. */
   async assertRemoteAllowed(server: ServerRow, executor: RemoteExecutor): Promise<void> {
     if (executor.kind !== 'ssh') return;
     if (!this.deps.allowRemote) {
       throw new RemoteNotAllowedError(
-        'Remote operations are disabled. Set KEELSON_ALLOW_REMOTE=1 to allow them.',
+        'Remote operations are disabled. Set TULIA_ALLOW_REMOTE=1 to allow them.',
       );
     }
     const [ws] = await this.deps.db

@@ -1,8 +1,8 @@
 /**
  * The optional AI advisor (ADR 0013): explains one finding. Read-only; nothing it says is executed.
  */
-import { findings, servers, workspaces } from '@keelson/db';
-import { idParam } from '@keelson/shared';
+import { findings, servers, workspaces } from '@tulia/db';
+import { idParam } from '@tulia/shared';
 import { and, eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { actorOf, requirePermission } from '../auth/plugin';
@@ -12,7 +12,7 @@ import { AdvisorError, sanitizeInput } from '../services/advisor';
 import { audit } from '../services/audit';
 
 const DISCLAIMER =
-  'Suggestions from an AI model, based on redacted data. Keelson never runs them; check before acting.';
+  'Suggestions from an AI model, based on redacted data. Tulia never runs them; check before acting.';
 
 export const advisorRoutes = (ctx: AppContext) =>
   (async (app) => {

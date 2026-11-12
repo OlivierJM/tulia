@@ -1,6 +1,6 @@
 # Laravel release-pipeline kit (v1)
 
-The only changes Keelson proposes to an app repository using the "releases/N + current" deploy
+The only changes Tulia proposes to an app repository using the "releases/N + current" deploy
 (Part G.6 of the build plan). They keep working against the old server until cutover.
 
 Change set **pipeline** (merge any time):
@@ -17,4 +17,4 @@ Change set **pipeline** (merge any time):
 Change set **php** (merge only when the target is ready): CI uses PHP 8.3 and
 `config.platform.php` follows.
 
-Keelson can open each change set as a pull request (after a confirmation) or produce a patch.
+Tulia can open each change set as a pull request (after a confirmation) or produce a patch.

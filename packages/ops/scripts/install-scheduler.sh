@@ -2,7 +2,7 @@
 # Args: $1 user, $2 rendered cron block (base64).
 user="$1"
 id "$user" >/dev/null 2>&1 || fail "User $user does not exist"
-current=$(crontab -u "$user" -l 2>/dev/null | sed '/# keelson-scheduler/,/#KEELSON-SCHEDULER#/d' || true)
+current=$(crontab -u "$user" -l 2>/dev/null | sed '/# tulia-scheduler/,/#TULIA-SCHEDULER#/d' || true)
 new=$(printf '%s\n%s\n' "$current" "$(printf '%s' "$2" | base64 -d)" | sed '/^$/d')
 printf '%s\n' "$new" | crontab -u "$user" -
 change "Installed the scheduler for $user (disabled until cutover)"

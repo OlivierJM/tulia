@@ -1,3 +1,4 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Badge,
   Button,
@@ -11,8 +12,7 @@ import {
   Field,
   Input,
   Skeleton,
-} from '@keelson/ui';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+} from '@tulia/ui';
 import { Download, ExternalLink, GitPullRequest } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -173,7 +173,7 @@ function OpenPrDialog({
   return (
     <DialogContent
       title="Open a pull request"
-      description={`Keelson pushes a branch to ${repo}, opens a pull request and adds the repository variables with today's values (merging changes nothing until cutover).`}
+      description={`Tulia pushes a branch to ${repo}, opens a pull request and adds the repository variables with today's values (merging changes nothing until cutover).`}
     >
       <div className="flex flex-col gap-4">
         <Field label={`Type the repository name to confirm (${repo})`}>

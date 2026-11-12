@@ -1,4 +1,5 @@
-import type { Server } from '@keelson/shared';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import type { Server } from '@tulia/shared';
 import {
   Badge,
   Button,
@@ -18,8 +19,7 @@ import {
   TH,
   THead,
   TR,
-} from '@keelson/ui';
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+} from '@tulia/ui';
 import { Plus, Rows3, Rows4, Search, Server as ServerIcon } from 'lucide-react';
 import { useState } from 'react';
 import { AddServerFlow } from '../components/add-server';
@@ -215,7 +215,7 @@ export default function FleetPage() {
         <DialogContent
           side="right"
           title="Add server"
-          description="Register a server so Keelson can read it. Nothing on the server changes."
+          description="Register a server so Tulia can read it. Nothing on the server changes."
         >
           <AddServerFlow
             onDone={({ server, runId }) =>

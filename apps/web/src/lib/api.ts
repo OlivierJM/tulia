@@ -1,5 +1,5 @@
 /**
- * Fetch wrapper for the Keelson API: JSON in and out, the CSRF header on mutations, and errors as
+ * Fetch wrapper for the Tulia API: JSON in and out, the CSRF header on mutations, and errors as
  * `ApiError` with the server's code and plain-English message.
  */
 let csrfToken: string | undefined;
@@ -40,7 +40,7 @@ export async function api<T>(
     throw new ApiError(
       0,
       'network',
-      'Keelson could not be reached. Check your connection and try again.',
+      'Tulia could not be reached. Check your connection and try again.',
     );
   }
   if (res.status === 204) return undefined as T;

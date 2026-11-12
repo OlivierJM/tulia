@@ -19,7 +19,7 @@ list_files() {
 }
 manifest() { list_files | awk -F'\t' '{ split($3, t, "."); print $1 "\t" $2 "\t" t[1] }' | sort; }
 outdir() {
-    [[ "$1" == /var/backups/keelson/?* ]] || fail "Sync files are written under /var/backups/keelson only."
+    [[ "$1" == /var/backups/tulia/?* ]] || fail "Sync files are written under /var/backups/tulia only."
     install -d -m 700 "$1"
 }
 
@@ -64,7 +64,7 @@ apply)
     archive="$3"; sha="$4"; owner="$5"; group="$6"
     [[ "$(sha256sum "$archive" | cut -d' ' -f1)" == "$sha" ]] || fail "Checksum mismatch for $archive; nothing was copied."
     id "$owner" >/dev/null && getent group "$group" >/dev/null || fail "Owner $owner:$group does not exist."
-    tmp=$(mktemp -d /tmp/keelson-sync.XXXXXX)
+    tmp=$(mktemp -d /tmp/tulia-sync.XXXXXX)
     tar -xzf "$archive" -C "$tmp"
     if [[ -d "$tmp/public/uploads" ]]; then
         install -d -m 2775 -o "$owner" -g "$group" "$current/public/uploads"

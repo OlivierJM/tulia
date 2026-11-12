@@ -191,7 +191,7 @@ export const operationMeta: Record<string, OperationMeta> = {
   SET_CI_TARGET: {
     title: 'Point CI at a server',
     tier: 'additive',
-    undo: 'Keelson keeps the previous values and restores them on rollback.',
+    undo: 'Tulia keeps the previous values and restores them on rollback.',
   },
   DISPATCH_REHEARSAL: {
     title: 'Rehearse a deploy',

@@ -1,4 +1,6 @@
-import { tierLabels } from '@keelson/shared';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Link, useParams } from '@tanstack/react-router';
+import { tierLabels } from '@tulia/shared';
 import {
   Badge,
   Button,
@@ -11,9 +13,7 @@ import {
   RelativeTime,
   Skeleton,
   Tooltip,
-} from '@keelson/ui';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link, useParams } from '@tanstack/react-router';
+} from '@tulia/ui';
 import {
   ChevronDown,
   ChevronRight,

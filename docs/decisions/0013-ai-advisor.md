@@ -9,10 +9,10 @@ from customer servers, so sending them anywhere is a privacy decision for the wo
 instance.
 
 ## Decision
-- Two switches: the instance sets `KEELSON_AI_ADVISOR=1`, and an owner turns it on per workspace
+- Two switches: the instance sets `TULIA_AI_ADVISOR=1`, and an owner turns it on per workspace
   (Settings → Workspace). Off by default at both levels; the Explain button appears only when both are on.
 - The only capability is explaining one finding (`POST /findings/:id/explain`, 20 per minute). The model
-  receives the finding, its evidence and coarse server facts after Keelson's redactor has run and IP
+  receives the finding, its evidence and coarse server facts after Tulia's redactor has run and IP
   addresses, e-mail addresses and every server name, host and instance name are replaced. It gets no
   tools; its answer is text in a fixed shape.
 - `ClaudeAdvisor` uses the official `@anthropic-ai/sdk` (`beta.messages.parse` with a Zod output format),

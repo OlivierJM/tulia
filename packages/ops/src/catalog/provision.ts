@@ -2,8 +2,8 @@
  * Target provisioning (Part F Phase 5). Every file is rendered from a template in templates/ and
  * validated on the server before it is installed.
  */
-import { migrations, secrets, servers, sshKeys } from '@keelson/db';
-import { randomToken } from '@keelson/db/crypto';
+import { migrations, secrets, servers, sshKeys } from '@tulia/db';
+import { randomToken } from '@tulia/db/crypto';
 import { and, eq, ilike } from 'drizzle-orm';
 import { z } from 'zod';
 import { generateEd25519, inspectPrivateKey } from '../ssh/keys';
@@ -24,7 +24,7 @@ export const CREATE_INSTANCE = defineOperation({
   id: 'CREATE_INSTANCE',
   title: 'Create the target instance',
   description:
-    'Creates a Lightsail instance from the profile blueprint and bundle with Keelson tags, opens only ports 22, 80 and 443, registers it in the fleet and pins its host key from the Lightsail API.',
+    'Creates a Lightsail instance from the profile blueprint and bundle with Tulia tags, opens only ports 22, 80 and 443, registers it in the fleet and pins its host key from the Lightsail API.',
   tier: 'additive',
   kind: 'api',
   input: z.object({
@@ -59,8 +59,8 @@ export const CREATE_INSTANCE = defineOperation({
         blueprintId: input.blueprint,
         bundleId: input.bundle,
         tags: {
-          'managed-by': 'keelson',
-          ...(ctx.roles.migrationId ? { 'keelson-migration': ctx.roles.migrationId } : {}),
+          'managed-by': 'tulia',
+          ...(ctx.roles.migrationId ? { 'tulia-migration': ctx.roles.migrationId } : {}),
         },
       });
     }
@@ -99,7 +99,7 @@ export const CREATE_INSTANCE = defineOperation({
       hostKey: hk.publicKey,
       hostKeyFingerprint: hk.fingerprint,
       hostKeyPinnedAt: new Date(),
-      tags: ['keelson'],
+      tags: ['tulia'],
     };
     if (row)
       [row] = await ctx.db.update(servers).set(values).where(eq(servers.id, row.id)).returning();
@@ -179,7 +179,7 @@ export const INSTALL_PHP = defineOperation({
       webUser: i.webUser,
       fpmSocket: socket,
     });
-    const ini = render('php/keelson.ini.hbs', { profileName: i.profileName, ini: i.ini });
+    const ini = render('php/tulia.ini.hbs', { profileName: i.profileName, ini: i.ini });
     return [i.version, i.extensions.join(' '), b64(pool), b64(ini), i.webUser];
   },
   parse: (stdout) => ({ version: need(results(stdout), 'version') }),
@@ -257,7 +257,7 @@ export const CREATE_DEPLOY_USER = defineOperation({
   id: 'CREATE_DEPLOY_USER',
   title: 'Create the deploy user',
   description:
-    "Creates the deploy user in the web server's group with its own SSH key (stored encrypted in Keelson for CI) and the base directory with mode 2775. Checks the web user is in exactly one group, as the deploy hook requires.",
+    "Creates the deploy user in the web server's group with its own SSH key (stored encrypted in Tulia for CI) and the base directory with mode 2775. Checks the web user is in exactly one group, as the deploy hook requires.",
   tier: 'additive',
   kind: 'ssh',
   script: 'create-deploy-user.sh',
@@ -478,7 +478,7 @@ export const WRITE_LOGROTATE = defineOperation({
   privilege: 'root',
   idempotencyKey: (i, s) => `logrotate:${s?.id}:${i.baseDirectory}`,
   args: (i) => [
-    `keelson-${i.baseDirectory.split('/').filter(Boolean).pop()}`,
+    `tulia-${i.baseDirectory.split('/').filter(Boolean).pop()}`,
     b64(
       render('logrotate/laravel.hbs', {
         profileName: i.profileName,

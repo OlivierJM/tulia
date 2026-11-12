@@ -1,4 +1,6 @@
-import type { AuditEvent, DiscoveryData, Finding, Severity } from '@keelson/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
+import type { AuditEvent, DiscoveryData, Finding, Severity } from '@tulia/shared';
 import {
   Button,
   Card,
@@ -18,9 +20,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
-} from '@keelson/ui';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
+} from '@tulia/ui';
 import {
   Activity,
   ChevronLeft,
@@ -153,7 +153,7 @@ export default function ServerDetailPage() {
           <DialogContent
             side="right"
             title="Upload a discovery report"
-            description="Read-only facts from keelson-discover.sh, for servers Keelson cannot reach yet."
+            description="Read-only facts from tulia-discover.sh, for servers Tulia cannot reach yet."
           >
             <UploadReport
               server={s}

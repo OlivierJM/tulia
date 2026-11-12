@@ -21,6 +21,6 @@ export async function verifyPassword(hash: string, password: string): Promise<bo
 /** A real hash to verify against when the user does not exist, so timing does not leak accounts. */
 let dummyHash: Promise<string> | undefined;
 export function dummyPasswordHash(): Promise<string> {
-  dummyHash ??= hashPassword('keelson-dummy-password-for-timing');
+  dummyHash ??= hashPassword('tulia-dummy-password-for-timing');
   return dummyHash;
 }

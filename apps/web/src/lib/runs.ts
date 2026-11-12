@@ -1,5 +1,5 @@
-import type { Tier } from '@keelson/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Tier } from '@tulia/shared';
 import { useEffect, useRef, useState } from 'react';
 import { api } from './api';
 

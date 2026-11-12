@@ -1,5 +1,5 @@
-import type { Finding, PlanStep, Stage, Tier } from '@keelson/shared';
 import { useQuery } from '@tanstack/react-query';
+import type { Finding, PlanStep, Stage, Tier } from '@tulia/shared';
 import { api } from './api';
 import type { RunSummary } from './runs';
 

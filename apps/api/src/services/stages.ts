@@ -2,10 +2,10 @@
  * Runs a stage of an approved plan as one workflow run (Prepare target, Restore, Rehearse, Cut over,
  * Monitor). Stages run in order; each needs the previous one to have succeeded on the same plan version.
  */
-import { approvals, backups, migrations, rehearsals, runSteps, runs, servers } from '@keelson/db';
-import { createRun, type StepSpec } from '@keelson/ops';
-import type { PlanStep, Stage } from '@keelson/shared';
-import { stageLabels } from '@keelson/shared';
+import { approvals, backups, migrations, rehearsals, runSteps, runs, servers } from '@tulia/db';
+import { createRun, type StepSpec } from '@tulia/ops';
+import type { PlanStep, Stage } from '@tulia/shared';
+import { stageLabels } from '@tulia/shared';
 import { and, desc, eq, gt, isNotNull, isNull } from 'drizzle-orm';
 import type { AppContext } from '../context';
 import { ApiError, conflict } from '../errors';
@@ -250,7 +250,7 @@ export async function startStage(
     throw new ApiError(
       409,
       'not_available',
-      `This version of Keelson cannot run ${missing.join(', ')} yet.`,
+      `This version of Tulia cannot run ${missing.join(', ')} yet.`,
     );
   const running = await latestStageRun(ctx, m.id, stage, plan.version);
   if (running && ['queued', 'running', 'waiting_approval'].includes(running.state))

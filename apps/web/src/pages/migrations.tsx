@@ -1,6 +1,6 @@
-import { stageLabels, stages } from '@keelson/shared';
-import { Badge, Button, EmptyState, PageHeader, Skeleton } from '@keelson/ui';
 import { Link } from '@tanstack/react-router';
+import { stageLabels, stages } from '@tulia/shared';
+import { Badge, Button, EmptyState, PageHeader, Skeleton } from '@tulia/ui';
 import { ArrowRightLeft, Plus } from 'lucide-react';
 import { useMigrations } from '../lib/migrations';
 import { usePermission } from '../lib/shell-data';

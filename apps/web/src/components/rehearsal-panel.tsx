@@ -6,7 +6,7 @@ import {
   CardTitle,
   RelativeTime,
   StatusBadge,
-} from '@keelson/ui';
+} from '@tulia/ui';
 import { CircleCheck, CircleX, ExternalLink } from 'lucide-react';
 import type { MigrationDetail } from '../lib/migrations';
 

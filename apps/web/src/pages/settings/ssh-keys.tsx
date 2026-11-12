@@ -1,3 +1,4 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Button,
   Dialog,
@@ -14,8 +15,7 @@ import {
   TH,
   THead,
   TR,
-} from '@keelson/ui';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+} from '@tulia/ui';
 import { KeyRound, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -42,8 +42,8 @@ export function SshKeysSettings() {
     <div className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-4">
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Private keys are encrypted with the instance master key and never shown again. Keelson
-          only uses them for operations from the catalog.
+          Private keys are encrypted with the instance master key and never shown again. Tulia only
+          uses them for operations from the catalog.
         </p>
         {canWrite ? (
           <Button onClick={() => setOpen(true)}>
@@ -58,7 +58,7 @@ export function SshKeysSettings() {
         <EmptyState
           icon={KeyRound}
           title="No SSH keys yet"
-          description="Add the private key Keelson should use to reach your servers, for example the Lightsail default key for the region."
+          description="Add the private key Tulia should use to reach your servers, for example the Lightsail default key for the region."
           action={canWrite ? <Button onClick={() => setOpen(true)}>Add SSH key</Button> : null}
         />
       ) : (

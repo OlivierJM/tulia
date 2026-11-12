@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 const hook = join(import.meta.dirname, '../../.githooks/commit-msg');
 
 function check(message: string): number {
-  const file = join(mkdtempSync(join(tmpdir(), 'keelson-hook-')), 'MSG');
+  const file = join(mkdtempSync(join(tmpdir(), 'tulia-hook-')), 'MSG');
   writeFileSync(file, message);
   return spawnSync('bash', [hook, file]).status ?? -1;
 }

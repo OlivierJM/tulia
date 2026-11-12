@@ -1,5 +1,5 @@
 {
-  "name": "@keelson/web",
+  "name": "@tulia/web",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -19,9 +19,9 @@
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
-    "@keelson/brand": "workspace:*",
-    "@keelson/shared": "workspace:*",
-    "@keelson/ui": "workspace:*",
+    "@tulia/brand": "workspace:*",
+    "@tulia/shared": "workspace:*",
+    "@tulia/ui": "workspace:*",
     "@tanstack/react-query": "^5.107.1",
     "@tanstack/react-router": "^1.170.46",
     "lucide-react": "^1.72.0",

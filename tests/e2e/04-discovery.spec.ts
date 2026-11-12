@@ -1,5 +1,5 @@
-import { generateEd25519 } from '@keelson/ops';
 import { expect, test } from '@playwright/test';
+import { generateEd25519 } from '@tulia/ops';
 import { expectAccessible, login } from './helpers';
 
 test.beforeEach(async ({ page }) => {
@@ -12,7 +12,7 @@ test('add server in three steps, pin the host key, discover and see drift', asyn
   const dialog = page.getByRole('dialog', { name: 'Add server' });
   await dialog.getByRole('button', { name: 'Enter a host and port instead' }).click();
   await dialog.getByLabel('Host or IP address').fill('10.20.30.41');
-  await dialog.getByLabel('Name in Keelson').fill('crm-bitnami');
+  await dialog.getByLabel('Name in Tulia').fill('crm-bitnami');
   await dialog.getByLabel('SSH user').fill('bitnami');
   await dialog.getByRole('button', { name: 'Continue' }).click();
 

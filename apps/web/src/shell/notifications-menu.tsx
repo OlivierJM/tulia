@@ -1,3 +1,5 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import {
   Button,
   DropdownMenu,
@@ -7,9 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   RelativeTime,
-} from '@keelson/ui';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
+} from '@tulia/ui';
 import { Bell } from 'lucide-react';
 import { api } from '../lib/api';
 

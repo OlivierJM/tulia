@@ -3,7 +3,7 @@ import ssh2 from 'ssh2';
 
 export interface SshKeyInfo {
   keyType: string;
-  /** OpenSSH public key line, e.g. `ssh-ed25519 AAAA… keelson`. */
+  /** OpenSSH public key line, e.g. `ssh-ed25519 AAAA… tulia`. */
   publicKey: string;
   /** `SHA256:…` fingerprint, the same format as `ssh-keygen -lf`. */
   fingerprint: string;
@@ -14,7 +14,7 @@ export function fingerprintOfBlob(blob: Buffer): string {
 }
 
 /** Parses an OpenSSH private key (unencrypted) and derives its public key and fingerprint. */
-export function inspectPrivateKey(privateKey: string, comment = 'keelson'): SshKeyInfo {
+export function inspectPrivateKey(privateKey: string, comment = 'tulia'): SshKeyInfo {
   const parsed = ssh2.utils.parseKey(privateKey);
   if (parsed instanceof Error) throw new Error(`Not a valid private key: ${parsed.message}`);
   const key = Array.isArray(parsed) ? parsed[0] : parsed;
@@ -41,7 +41,7 @@ export function inspectPublicKeyLine(line: string): {
 }
 
 /** Generates a new ed25519 key pair (for the deploy user, test fixtures). */
-export function generateEd25519(comment = 'keelson'): { privateKey: string; publicKey: string } {
+export function generateEd25519(comment = 'tulia'): { privateKey: string; publicKey: string } {
   const pair = ssh2.utils.generateKeyPairSync('ed25519', { comment });
   return { privateKey: pair.private, publicKey: pair.public };
 }

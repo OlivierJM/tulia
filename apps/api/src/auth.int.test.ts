@@ -1,4 +1,4 @@
-import { auditEvents } from '@keelson/db';
+import { auditEvents } from '@tulia/db';
 import { Secret, TOTP } from 'otpauth';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { issueSetupToken } from './services/setup-token';
@@ -37,7 +37,7 @@ describe('first-run setup and auth', () => {
     expect(res.status).toBe(201);
     expect(res.body.role).toBe('owner');
     expect(res.body.workspace.name).toBe('Sekela');
-    const cookie = res.raw.cookies.find((c) => c.name === 'keelson_session');
+    const cookie = res.raw.cookies.find((c) => c.name === 'tulia_session');
     expect(cookie?.httpOnly).toBe(true);
     expect(cookie?.sameSite).toBe('Lax');
     expect(JSON.stringify(res.body)).not.toContain(OWNER.password);

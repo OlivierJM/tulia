@@ -13,14 +13,14 @@ The rollback approved with the plan runs these steps (Roll back panel → "Roll 
    live.
 4. Move the static IP back to the old server.
 5. Scheduler on, then maintenance off, on the **old** server. The scheduler is never on both servers;
-   Keelson refuses to enable it while the other server still runs it.
+   Tulia refuses to enable it while the other server still runs it.
 6. Restore the previous CI host variable, deploy key and known_hosts; unfreeze deploys.
 7. Verify the old server: Nginx, PHP-FPM and the site answering.
 
 ## Steps
 
 1. On the migration page click **Roll back** (it stays at the top of the page until sign-off) and type the
-   old server's name. A cutover still in progress is stopped first; if a step is mid-flight Keelson asks
+   old server's name. A cutover still in progress is stopped first; if a step is mid-flight Tulia asks
    you to press Roll back again once it has stopped.
 2. If the rollback approval is missing or used, the run waits in Approvals; an approver must approve it.
 3. Watch the run. When it succeeds the page shows "Rolled back to <old server>".

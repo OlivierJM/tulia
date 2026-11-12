@@ -1,7 +1,7 @@
 # Fake Laravel release (test fixture)
 
 A tiny stand-in for the Sekela Laravel 10 application, used by integration tests and the Bitnami source
-container. It is **not** Laravel: `artisan` is a single PHP script that answers the commands Keelson's
+container. It is **not** Laravel: `artisan` is a single PHP script that answers the commands Tulia's
 discovery and the app's real deployment hooks call (`--version`, `about`, `tinker --execute`,
 `migrate --force`, `db:seed --force`, `storage:link`, `config:cache`, `down`, `up`,
 `schedule:list`, `schedule:run`, `queue:restart`, `list`). It reads `.env` (first value wins, as in

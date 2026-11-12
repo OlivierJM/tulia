@@ -1,8 +1,8 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { brand } from '@keelson/brand';
-import { memberships, sessions, users, workspaces } from '@keelson/db';
-import { randomToken } from '@keelson/db/crypto';
-import { can, type Permission, type Role } from '@keelson/shared';
+import { brand } from '@tulia/brand';
+import { memberships, sessions, users, workspaces } from '@tulia/db';
+import { randomToken } from '@tulia/db/crypto';
+import { can, type Permission, type Role } from '@tulia/shared';
 import { and, eq, gt } from 'drizzle-orm';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { AppContext } from '../context';
@@ -55,8 +55,8 @@ export function cookieOptions(ctx: AppContext) {
     path: '/',
     httpOnly: true,
     sameSite: 'lax' as const,
-    // Secure whenever Keelson is served over https; plain-http localhost installs still work.
-    secure: (ctx.config.KEELSON_PUBLIC_URL ?? '').startsWith('https://'),
+    // Secure whenever Tulia is served over https; plain-http localhost installs still work.
+    secure: (ctx.config.TULIA_PUBLIC_URL ?? '').startsWith('https://'),
     maxAge: SESSION_TTL_MS / 1000,
   };
 }

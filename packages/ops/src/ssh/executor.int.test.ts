@@ -43,7 +43,7 @@ describe('SshExecutor against a real sshd', () => {
 
   it('passes a payload and runs with sudo', async () => {
     const res = await executor.exec(target, {
-      script: 'printf "%s" "$KEELSON_PAYLOAD_B64" | base64 -d; echo; id -u',
+      script: 'printf "%s" "$TULIA_PAYLOAD_B64" | base64 -d; echo; id -u',
       args: [],
       stdin: 'hello payload',
       timeoutMs: 20_000,
@@ -81,20 +81,20 @@ describe('SshExecutor against a real sshd', () => {
     const { Readable } = await import('node:stream');
     await executor.writeFile(
       target,
-      '/tmp/keelson-test.txt',
+      '/tmp/tulia-test.txt',
       Readable.from([Buffer.from('line one\n')]),
       { mode: '600' },
     );
     await executor.writeFile(
       target,
-      '/tmp/keelson-test.txt',
+      '/tmp/tulia-test.txt',
       Readable.from([Buffer.from('line two\n')]),
       { append: true },
     );
-    const stream = await executor.readFile(target, '/tmp/keelson-test.txt', { offset: 5 });
+    const stream = await executor.readFile(target, '/tmp/tulia-test.txt', { offset: 5 });
     let text = '';
     for await (const c of stream) text += c.toString();
     expect(text).toBe('one\nline two\n');
-    expect((await box.sh('stat -c %a /tmp/keelson-test.txt')).output.trim()).toBe('600');
+    expect((await box.sh('stat -c %a /tmp/tulia-test.txt')).output.trim()).toBe('600');
   });
 });

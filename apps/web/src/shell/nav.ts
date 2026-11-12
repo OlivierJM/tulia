@@ -36,7 +36,7 @@ export const secondaryNav: NavItem[] = [
     to: '/operations',
     label: 'Operations',
     icon: BookOpenCheck,
-    description: 'What Keelson can do on a server',
+    description: 'What Tulia can do on a server',
   },
   {
     to: '/policies',

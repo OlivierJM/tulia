@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import {
   Card,
   CardContent,
@@ -6,8 +7,7 @@ import {
   CardTitle,
   RelativeTime,
   StatusBadge,
-} from '@keelson/ui';
-import { Link } from '@tanstack/react-router';
+} from '@tulia/ui';
 import type { MigrationDetail } from '../lib/migrations';
 
 export function formatBytes(n: number | null | undefined): string {

@@ -1,5 +1,5 @@
-import { findings, servers, workspaces } from '@keelson/db';
-import { findingSchema, severities } from '@keelson/shared';
+import { findings, servers, workspaces } from '@tulia/db';
+import { findingSchema, severities } from '@tulia/shared';
 import { and, desc, eq, type SQL } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -186,7 +186,7 @@ export const workspaceRoutes = (ctx: AppContext) =>
           .header('content-type', 'text/csv; charset=utf-8')
           .header(
             'content-disposition',
-            `attachment; filename="keelson-findings-${new Date().toISOString().slice(0, 10)}.csv"`,
+            `attachment; filename="tulia-findings-${new Date().toISOString().slice(0, 10)}.csv"`,
           )
           .send(`${lines.join('\n')}\n`);
       },

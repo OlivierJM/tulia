@@ -2,7 +2,7 @@
  * Drift scanner (Part E.5): evaluates policies/drift-rules.yaml over a discovery. Pure function;
  * outputs findings with evidence by file and line. `.env` evidence names keys only.
  */
-import type { DiscoveryData, Severity } from '@keelson/shared';
+import type { DiscoveryData, Severity } from '@tulia/shared';
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
 

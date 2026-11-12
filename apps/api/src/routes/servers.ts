@@ -1,11 +1,11 @@
-import { findings, servers, sshKeys } from '@keelson/db';
+import { findings, servers, sshKeys } from '@tulia/db';
 import {
   createServerSchema,
   idParam,
   serverSchema,
   statuses,
   updateServerSchema,
-} from '@keelson/shared';
+} from '@tulia/shared';
 import { and, asc, count, eq, ilike, or, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';

@@ -1,5 +1,5 @@
-import type { auditEvents, findings, servers, sshKeys } from '@keelson/db';
-import type { AuditEvent, Finding, Server, SshKey } from '@keelson/shared';
+import type { auditEvents, findings, servers, sshKeys } from '@tulia/db';
+import type { AuditEvent, Finding, Server, SshKey } from '@tulia/shared';
 
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
 

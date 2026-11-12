@@ -1,5 +1,5 @@
-import { auditEvents } from '@keelson/db';
-import { auditEventSchema, cursorQuery, page } from '@keelson/shared';
+import { auditEvents } from '@tulia/db';
+import { auditEventSchema, cursorQuery, page } from '@tulia/shared';
 import { and, desc, eq, gte, ilike, lt, lte, or, type SQL } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -100,7 +100,7 @@ export const auditRoutes = (ctx: AppContext) =>
           .header('content-type', 'text/csv; charset=utf-8')
           .header(
             'content-disposition',
-            `attachment; filename="keelson-audit-${new Date().toISOString().slice(0, 10)}.csv"`,
+            `attachment; filename="tulia-audit-${new Date().toISOString().slice(0, 10)}.csv"`,
           )
           .send(`${lines.join('\n')}\n`);
       },

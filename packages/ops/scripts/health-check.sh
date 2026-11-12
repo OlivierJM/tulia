@@ -32,7 +32,7 @@ id -nG "$deployer" | tr ' ' '\n' | grep -qx "$(id -gn "$web")" && ok "$deployer 
 perm=$(cd "$base/current" && sudo -u "$web" "$php" artisan tinker --execute "echo decoct(config('filesystems.disks.local.permissions.dir.public'))" 2>/dev/null | tail -n1)
 [[ "$perm" == 775 ]] && ok "filesystems.php sets 0775 directories" fs_perms || bad "filesystems.php directory permission is ${perm:-unknown}, expected 775" fs_perms
 [[ ! -e "$base/deployment-currently-running" ]] && ok "No deploy lock" no_lock || bad "A deploy lock exists" no_lock
-touch_test() { sudo -u "$1" bash -c "touch '$base/storage/logs/.keelson-$1' && rm -f '$base/storage/logs/.keelson-$1'"; }
+touch_test() { sudo -u "$1" bash -c "touch '$base/storage/logs/.tulia-$1' && rm -f '$base/storage/logs/.tulia-$1'"; }
 touch_test "$web" && touch_test "$deployer" && ok "storage is writable by $web and $deployer" storage_writable || bad "storage is not writable by both $web and $deployer" storage_writable
 if [[ "$scope" == monitor ]]; then
     log=$(ls -t "$base"/storage/logs/laravel*.log 2>/dev/null | head -n1 || true)

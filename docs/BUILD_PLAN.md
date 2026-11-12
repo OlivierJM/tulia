@@ -1,6 +1,6 @@
-# Keelson — Build Plan for Claude Code
+# Tulia — Build Plan for Claude Code
 
-> **Keelson** is a fleet operations and migration platform for Laravel/PHP servers on AWS Lightsail.
+> **Tulia** is a fleet operations and migration platform for Laravel/PHP servers on AWS Lightsail.
 > First job: migrate the Sekela backend (staging, then production) from Bitnami Lightsail instances
 > to clean Lightsail Nginx instances without breaking the existing GitHub Actions deployment.
 > Long-term: register, audit, patch and migrate every Lightsail server the team runs.
@@ -15,15 +15,15 @@ if the session is cut short.
 
 ### A.1 For the human operator
 
-1. Unzip `keelson-starter.zip` into an empty directory and run `git init` there. It contains:
+1. Unzip `tulia-starter.zip` into an empty directory and run `git init` there. It contains:
    - `docs/BUILD_PLAN.md` (this file)
-   - `tools/discover/keelson-discover.sh` (the read-only discovery script already used on staging)
+   - `tools/discover/tulia-discover.sh` (the read-only discovery script already used on staging)
    - `tests/fixtures/sekela-deployment/` (the app's real `prepare.sh`, `deploy.sh`, four hooks and the
      staging workflow, taken from the staging server on 12 Nov 2026; no secrets)
 2. Set your git identity in that repo (`git config user.name`, `git config user.email`).
 3. Start Claude Code in that directory and send exactly:
 
-   > Read `docs/BUILD_PLAN.md` completely, then follow Part A.2 (Execution protocol). Build Keelson.
+   > Read `docs/BUILD_PLAN.md` completely, then follow Part A.2 (Execution protocol). Build Tulia.
 
 4. If the session ends early, start a new session in the same directory and send the **same message**.
    The protocol makes it resume from the last checkpoint.
@@ -65,7 +65,7 @@ if the session is cut short.
 **`PROGRESS.md` format** (create it in item 0.1 and keep it current)
 
 ```markdown
-# Keelson build progress
+# Tulia build progress
 Current phase: 3 · Last verified: 2026-11-12T14:03Z · `pnpm verify`: passing
 
 ## Phase 0 — Foundation and tooling  ✅ (tag phase-0)
@@ -108,9 +108,9 @@ Current phase: 3 · Last verified: 2026-11-12T14:03Z · `pnpm verify`: passing
 
 ### B.1 Name and vocabulary
 
-The product is **Keelson** (the structural beam that holds a ship together). Use it consistently:
-repository `keelson`, package scope `@keelson/*`, CLI `keelson`, env prefix `KEELSON_`, Docker image
-`keelson`, cookie prefix `keelson_`. Put the product name, tagline and logo in one place
+The product is **Tulia** (the structural beam that holds a ship together). Use it consistently:
+repository `tulia`, package scope `@tulia/*`, CLI `tulia`, env prefix `TULIA_`, Docker image
+`tulia`, cookie prefix `tulia_`. Put the product name, tagline and logo in one place
 (`packages/brand`) so a rename is a one-file change. Do not use "Lightsail" or "AWS" in the product name,
 logo or domain; describe them as integrations.
 
@@ -165,7 +165,7 @@ multi-cloud, a resident agent on servers, Temporal, billing.
 4. Every operation run writes an audit event: actor, operation ID, script SHA-256, input hash, target, result.
 5. Approval tiers: read-only needs none; additive needs one approval per plan version; destructive and
    cutover need an individual approval each. Editing a plan invalidates its approvals. Approvals expire.
-6. Real infrastructure is only touched when `KEELSON_ALLOW_REMOTE=1` and the host is in the workspace's
+6. Real infrastructure is only touched when `TULIA_ALLOW_REMOTE=1` and the host is in the workspace's
    allowlist. The build never touches real infrastructure.
 
 ---
@@ -177,15 +177,15 @@ Target experience: **one command, one URL, a guided wizard.**
 ### C.1 Production install
 
 ```bash
-curl -fsSLO https://<your-host>/keelson/docker-compose.yml   # or copy from the repo
+curl -fsSLO https://<your-host>/tulia/docker-compose.yml   # or copy from the repo
 docker compose up -d
 # open http://localhost:8080 → first-run wizard
 ```
 
-- `docker-compose.yml` runs two services: `keelson` (API, worker and web in one image, separate
+- `docker-compose.yml` runs two services: `tulia` (API, worker and web in one image, separate
   processes under a tiny supervisor such as `tini` + Node cluster, or two containers from the same image)
   and `postgres` (PostgreSQL 17, named volume). No other dependencies.
-- On first boot the container generates `KEELSON_MASTER_KEY` and a session secret if absent, stores them
+- On first boot the container generates `TULIA_MASTER_KEY` and a session secret if absent, stores them
   in the data volume (mode 600), and prints a one-time setup URL with a token to the logs.
 - Configuration is optional env vars with safe defaults; `.env.example` documents each one in one line.
 - `GET /healthz` (liveness) and `GET /readyz` (DB and migrations) for the container healthcheck.
@@ -199,15 +199,15 @@ docker compose up -d
    snapshots). "Test connection" lists regions and instances.
 3. **Connect GitHub** (optional): fine-grained token scoped to chosen repos with Actions, Variables,
    Secrets read/write and Pull requests. "Test connection" lists the repos.
-4. **Add your first server**: pick a Lightsail instance from the list (or enter host and port), Keelson
+4. **Add your first server**: pick a Lightsail instance from the list (or enter host and port), Tulia
    fetches the host key and shows its fingerprint for confirmation, then asks for an SSH private key
-   (stored encrypted) and runs discovery. Alternative path: **upload a report** from `keelson-discover.sh`
-   for servers Keelson cannot reach yet.
+   (stored encrypted) and runs discovery. Alternative path: **upload a report** from `tulia-discover.sh`
+   for servers Tulia cannot reach yet.
 5. Land on the Fleet page with the first server's findings.
 
 Every step can be skipped and finished later from Settings. A **demo workspace** (seeded fake fleet with
 findings, a migration mid-run, pending approvals) can be created from the wizard or with
-`KEELSON_DEMO=1`, for evaluation and sales demos.
+`TULIA_DEMO=1`, for evaluation and sales demos.
 
 ### C.3 Developer setup
 
@@ -218,7 +218,7 @@ pnpm verify     # lint + typecheck + unit + integration + build (what CI runs)
 pnpm e2e        # Playwright against the demo workspace
 ```
 
-`keelson doctor` (CLI, also shown in Settings → System) checks DB, migrations, master key, AWS and GitHub
+`tulia doctor` (CLI, also shown in Settings → System) checks DB, migrations, master key, AWS and GitHub
 connections, clock skew, and disk space, and prints fixes.
 
 ---
@@ -316,20 +316,20 @@ Use the latest stable versions at build time, pinned by the lockfile.
 | Remote execution | `ssh2` (exec + SFTP), host-key pinning, keepalive, per-operation timeouts |
 | AWS | `@aws-sdk/client-lightsail` v3 |
 | GitHub | Octokit, `libsodium-wrappers` for Actions secret encryption |
-| Secrets at rest | Envelope encryption with `KEELSON_MASTER_KEY` (libsodium secretbox); pluggable backend for AWS Secrets Manager later |
+| Secrets at rest | Envelope encryption with `TULIA_MASTER_KEY` (libsodium secretbox); pluggable backend for AWS Secrets Manager later |
 | Web | React 19, Vite, TanStack Router + Query, Tailwind v4, shadcn/ui, lucide, Recharts (sparingly), SSE |
 | Tests | Vitest, Testcontainers (Postgres, MariaDB, Ubuntu+sshd, Nginx), Playwright + axe |
-| Repo CI | GitHub Actions workflow for Keelson itself: `pnpm verify` + `pnpm e2e` on push and PR |
+| Repo CI | GitHub Actions workflow for Tulia itself: `pnpm verify` + `pnpm e2e` on push and PR |
 
 ### E.2 Repository layout
 
 ```
-keelson/
+tulia/
   apps/
     api/          Fastify API, auth, SSE, OpenAPI
     worker/       pg-boss worker: runs, operations, schedules (fleet checks)
     web/          React app
-    cli/          `keelson` CLI: init, doctor, migrate, seed-demo, create-admin
+    cli/          `tulia` CLI: init, doctor, migrate, seed-demo, create-admin
   packages/
     shared/       Zod schemas: API types, profiles, plans, operation I/O, findings
     db/           Drizzle schema, migrations, seed (demo workspace)
@@ -342,7 +342,7 @@ keelson/
     laravel-release/  Templates for an app repo: hooks, rehearsal workflow, patches (Part G.6)
   policies/       php.yaml, drift-rules.yaml, approval-tiers.yaml
   templates/      nginx, php-fpm pool, php.ini, sudoers, cron, logrotate, ipsec (Part G)
-  tools/discover/ keelson-discover.sh (standalone read-only discovery; reports can be uploaded)
+  tools/discover/ tulia-discover.sh (standalone read-only discovery; reports can be uploaded)
   deploy/         Dockerfile, docker-compose.yml, docker-compose.dev.yml
   docs/           BUILD_PLAN.md, README assets, decisions/, runbooks/, screenshots/
   tests/          integration/, e2e/, fixtures/ (sample Laravel release layout, real hook files, discovery reports)
@@ -475,7 +475,7 @@ commit is made and the `phase-N` tag exists.
   `.claude/settings.json` and `.githooks/commit-msg` (Part A.3), `PROGRESS.md`, `README.md` skeleton,
   `LICENSE` (proprietary placeholder), `CHANGELOG.md`.
 - 0.2 `pnpm setup`, `pnpm dev`, `pnpm verify`, `pnpm e2e` scripts; Docker Compose for Postgres (dev).
-- 0.3 Keelson's own CI workflow (`.github/workflows/ci.yml`).
+- 0.3 Tulia's own CI workflow (`.github/workflows/ci.yml`).
 - 0.4 `packages/brand` and `packages/ui`: tokens, themes, base components, app shell (sidebar, top bar,
   command palette stub), empty Overview page.
 - 0.5 Dockerfile (multi-stage, non-root user) and production `docker-compose.yml` with healthchecks.
@@ -487,7 +487,7 @@ commit is made and the `phase-N` tag exists.
   audit_events; master-key envelope encryption.
 - 1.2 Auth: first-run setup token, owner creation, login/logout, sessions, roles, TOTP, rate limits, CSRF.
 - 1.3 Servers CRUD, SSH keys (encrypted), audit events for every mutation.
-- 1.4 Fake integrations and demo workspace seed; `keelson` CLI (`init`, `doctor`, `create-admin`, `seed-demo`).
+- 1.4 Fake integrations and demo workspace seed; `tulia` CLI (`init`, `doctor`, `create-admin`, `seed-demo`).
 - 1.5 UI: first-run wizard (C.2, with fake AWS/GitHub when in demo), login, Fleet table, Server detail
   shell, Settings (members, connections, SSH keys), Audit log.
 - Acceptance: wizard creates the owner; a server can be added in the fake; every action appears in the
@@ -496,7 +496,7 @@ commit is made and the `phase-N` tag exists.
 ### Phase 2 — SSH runner, discovery and drift
 - 2.1 Operation framework (E.5 fields, script hashing, timeouts, audit) and `ssh2` runner with pinning.
 - 2.2 `SCAN_HOST_KEY`, `DISCOVER_*`, `SCAN_DRIFT`; discovery parsers in `packages/analyzers`.
-- 2.3 Report upload: parse `keelson-discover.sh` output into a discovery record.
+- 2.3 Report upload: parse `tulia-discover.sh` output into a discovery record.
 - 2.4 Test fixtures: Bitnami source container built from Part G.1 facts, using the real deployment files
   in `tests/fixtures/sekela-deployment/` (keep those files byte-for-byte; the kit in G.6 patches copies).
 - 2.5 UI: Add server flow (D.4 #1), Discovery tabs, Findings list with severity filters, Operations catalog page.
@@ -588,7 +588,7 @@ commit is made and the `phase-N` tag exists.
 | Access | Only the Lightsail default key pair is authorized (root and `bitnami`, full sudo) — the CI key is root-equivalent |
 | Not migrated | Supervisor configs (unused), `/home/bitnami/backup_script.sh`, `temp-folder/`, `releases/894`, `.env.save*`, the file named `.env\`, phpMyAdmin, Varnish, telnet/inetd, IPsec configs |
 
-Production: static IP 3.77.248.246; run `keelson-discover.sh` (or Keelson discovery) for its sizes and domain.
+Production: static IP 3.77.248.246; run `tulia-discover.sh` (or Tulia discovery) for its sizes and domain.
 
 ### G.2 Target server profile (staging)
 
@@ -743,7 +743,7 @@ These are the only app-repo changes. They must keep working against the Bitnami 
 6. The rehearsal `.env` points at the target's own database (restored copy) because `before-activation.sh`
    runs `migrate --force` and `db:seed --force` on every deploy.
 
-### G.7 `.env` for the target (built by Keelson, values never displayed)
+### G.7 `.env` for the target (built by Tulia, values never displayed)
 
 From the source `.env`: `APP_DEBUG=false`; remove the duplicate `SESSION_DRIVER` and `SESSION_LIFETIME`
 lines, keeping the first values (`database`, `120`), which are in effect today; trim the leading space in
@@ -753,7 +753,7 @@ mode `640 deploy:www-data`. Report every change by key name in the run log.
 ### G.8 Optional IPsec module (built in Phase 9, not used in this migration)
 
 Both Bitnami servers carry strongSwan IKEv2 configs to CBE, but no tunnel is up and production never
-calls CBE Birr. Reference values (archive them with the source discovery; PSKs into Keelson secrets):
+calls CBE Birr. Reference values (archive them with the source discovery; PSKs into Tulia secrets):
 
 | | Staging | Production |
 |---|---|---|

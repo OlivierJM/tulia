@@ -15,7 +15,7 @@ function image(fixture: string): Promise<GenericContainer> {
   if (!p) {
     p = GenericContainer.fromDockerfile(fixturesDir, `${fixture}/Dockerfile`)
       .withCache(true)
-      .build(`keelson-test-${fixture}:latest`, { deleteOnExit: false });
+      .build(`tulia-test-${fixture}:latest`, { deleteOnExit: false });
     built.set(fixture, p);
   }
   return p;
@@ -44,12 +44,12 @@ export async function startSshContainer(
   } = {},
 ): Promise<SshContainer> {
   const user = opts.user ?? (fixture === 'bitnami-source' ? 'bitnami' : 'ubuntu');
-  const keys = generateEd25519('keelson-test');
+  const keys = generateEd25519('tulia-test');
   let c = (await image(fixture))
     .withExposedPorts(22)
-    .withEnvironment({ KEELSON_LOGIN_USER: user, ...opts.env })
+    .withEnvironment({ TULIA_LOGIN_USER: user, ...opts.env })
     .withCopyContentToContainer([
-      { content: `${keys.publicKey}\n`, target: '/keelson/authorized_keys', mode: 0o644 },
+      { content: `${keys.publicKey}\n`, target: '/tulia/authorized_keys', mode: 0o644 },
     ])
     .withWaitStrategy(Wait.forListeningPorts())
     .withStartupTimeout(180_000);

@@ -1,4 +1,5 @@
-import type { AuditEvent } from '@keelson/shared';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import type { AuditEvent } from '@tulia/shared';
 import {
   Button,
   EmptyState,
@@ -12,8 +13,7 @@ import {
   TH,
   THead,
   TR,
-} from '@keelson/ui';
-import { useInfiniteQuery } from '@tanstack/react-query';
+} from '@tulia/ui';
 import { Download, ScrollText } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../lib/api';
@@ -83,7 +83,7 @@ export default function AuditPage() {
         <EmptyState
           icon={ScrollText}
           title="No events match"
-          description="Try a broader filter. Every action in Keelson is recorded here."
+          description="Try a broader filter. Every action in Tulia is recorded here."
         />
       ) : (
         <>

@@ -1,6 +1,6 @@
-import { evaluatePhpVersion, loadDriftRules } from '@keelson/analyzers';
-import { servers } from '@keelson/db';
-import { phpPolicy, readPolicy } from '@keelson/ops';
+import { evaluatePhpVersion, loadDriftRules } from '@tulia/analyzers';
+import { servers } from '@tulia/db';
+import { phpPolicy, readPolicy } from '@tulia/ops';
 import { asc, eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { requirePermission } from '../auth/plugin';

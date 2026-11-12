@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { faviconSvg } from '@keelson/brand';
 import tailwindcss from '@tailwindcss/vite';
+import { faviconSvg } from '@tulia/brand';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
@@ -13,10 +13,10 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: process.env.KEELSON_API_URL ?? 'http://127.0.0.1:3000',
+        target: process.env.TULIA_API_URL ?? 'http://127.0.0.1:3000',
         changeOrigin: false,
       },
-      '/healthz': { target: process.env.KEELSON_API_URL ?? 'http://127.0.0.1:3000' },
+      '/healthz': { target: process.env.TULIA_API_URL ?? 'http://127.0.0.1:3000' },
     },
   },
   build: {

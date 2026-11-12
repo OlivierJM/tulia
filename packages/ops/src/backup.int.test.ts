@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { backups, runEvents, runSteps, runs } from '@keelson/db';
+import { backups, runEvents, runSteps, runs } from '@tulia/db';
 import { asc, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type SshContainer, startSshContainer } from './testing';
@@ -100,7 +100,7 @@ describe('backup and transfer (Phase 4 acceptance)', () => {
     );
     expect(first.state).toBe('succeeded');
     // A transfer killed mid-way leaves a partial file behind: cut the copy to 40 %.
-    const path = (await target.sh('ls /var/backups/keelson/incoming/*-files.tar.gz')).output.trim();
+    const path = (await target.sh('ls /var/backups/tulia/incoming/*-files.tar.gz')).output.trim();
     const full = Number((await target.sh(`stat -c %s ${path}`)).output.trim());
     await target.sh(`truncate -s ${Math.floor(full * 0.4)} ${path}`);
 
@@ -120,7 +120,7 @@ describe('backup and transfer (Phase 4 acceptance)', () => {
 
   it('rejects a corrupted partial copy and resends it', async () => {
     const tgt = h.serverIds['sekela-staging']!;
-    const path = (await target.sh('ls /var/backups/keelson/incoming/*-files.tar.gz')).output.trim();
+    const path = (await target.sh('ls /var/backups/tulia/incoming/*-files.tar.gz')).output.trim();
     const full = Number((await target.sh(`stat -c %s ${path}`)).output.trim());
     // Corrupt the first bytes of a partial copy: resuming appends good data, so the checksum fails.
     await target.sh(

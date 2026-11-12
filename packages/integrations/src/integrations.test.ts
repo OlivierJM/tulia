@@ -45,7 +45,7 @@ describe('FakeLightsail', () => {
       availabilityZone: 'eu-central-1a',
       blueprintId: 'nginx',
       bundleId: 'small_3_0',
-      tags: { keelson: 'true' },
+      tags: { tulia: 'true' },
     });
     expect(inst.state).toBe('running');
     await fake.setFirewall('eu-central-1', 'sekela-staging', [443, 22, 80]);

@@ -8,11 +8,11 @@ tunnels to CBE exist on paper only (no SA is up, production never calls CBE Birr
 never change the Sekela migration, and it must be safe to run twice.
 
 ## Decision
-- `CONFIGURE_IPSEC`, `CHECK_IPSEC` and `DISABLE_IPSEC` manage marked blocks (`# BEGIN keelson <name>`)
+- `CONFIGURE_IPSEC`, `CHECK_IPSEC` and `DISABLE_IPSEC` manage marked blocks (`# BEGIN tulia <name>`)
   in `/etc/ipsec.conf`, `/etc/ipsec.secrets` (600) and `/etc/hosts`, written in place so bind-mounted
-  files work, and one SNAT rule per remote host tagged `keelson-<name>`; rules for hosts no longer listed
+  files work, and one SNAT rule per remote host tagged `tulia-<name>`; rules for hosts no longer listed
   are removed. Rules are persisted with netfilter-persistent.
-- The PSK is a Keelson secret read in memory and sent only in the script payload; it is redacted from
+- The PSK is a Tulia secret read in memory and sent only in the script payload; it is redacted from
   output.
 - The Lightsail firewall gets UDP 500/4500 for the peer's /32 only, through `OpenInstancePublicPorts` /
   `CloseInstancePublicPorts`, so other rules stay. `PutInstancePublicPorts` (used by CREATE_INSTANCE)

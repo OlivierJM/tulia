@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Keelson are documented here. The format follows
+All notable changes to Tulia are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
 ## [1.0.0] - 2026-11-12
@@ -12,7 +12,7 @@ on Lightsail, with rehearsals and a rehearsed rollback.
 
 - **Install and operations.** One Docker image (API, worker and web behind a supervisor) next to Postgres;
   `docker compose up -d` and a one-time setup link. A first-run wizard with optional two-factor
-  authentication. `keelson` command line: `init`, `migrate`, `doctor`, `create-admin`, `setup-link`,
+  authentication. `tulia` command line: `init`, `migrate`, `doctor`, `create-admin`, `setup-link`,
   `seed-demo`, `profile-import`. A demo workspace with a simulated fleet.
 - **Security.** Server-side sessions with CSRF protection and rate-limited login; roles (owner, admin,
   operator, approver, auditor); secrets, SSH keys and credentials encrypted with an instance master key
@@ -25,7 +25,7 @@ on Lightsail, with rehearsals and a rehearsed rollback.
   severity filters, a fleet-wide Findings page and CSV export.
 - **Operations engine.** A catalog of typed operations with fixed, hashed scripts; runs with live
   streaming (SSE), retries, cancellation and resumable transfers; remote access only with
-  `KEELSON_ALLOW_REMOTE=1` and an allowlisted host.
+  `TULIA_ALLOW_REMOTE=1` and an allowlisted host.
 - **Plans and approvals.** Plans generated from discovery, a target profile and the kit, with a reason for
   each step and for the target PHP version. Approval tiers (plan-wide for additive steps, individual for
   destructive steps, one each for cutover and rollback) with the server name typed, four-eyes, expiry and
@@ -51,7 +51,7 @@ on Lightsail, with rehearsals and a rehearsed rollback.
 
 ### Known limitations
 
-- Server profiles are created and versioned with `keelson profile-import` or the API; there is no profile
+- Server profiles are created and versioned with `tulia profile-import` or the API; there is no profile
   editor in the UI.
 - The final normal CI deploy after cutover is an operator check, not an automated step.
 - Real-infrastructure gates (GATE 2, 5, 7 and 8 in `PROGRESS.md`) are for the operator to run.

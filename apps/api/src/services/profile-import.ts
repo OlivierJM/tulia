@@ -1,6 +1,6 @@
-/** `keelson profile-import`: adds a server profile (or a new version of one) from a YAML file. */
-import { workspaces } from '@keelson/db';
-import { latestProfiles, saveProfileVersion, validateProfile } from '@keelson/ops';
+/** `tulia profile-import`: adds a server profile (or a new version of one) from a YAML file. */
+import { workspaces } from '@tulia/db';
+import { latestProfiles, saveProfileVersion, validateProfile } from '@tulia/ops';
 import { eq } from 'drizzle-orm';
 import { parse } from 'yaml';
 import type { AppContext } from '../context';

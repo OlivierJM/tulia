@@ -1,4 +1,4 @@
-import type { DiscoveryData } from '@keelson/shared';
+import type { DiscoveryData } from '@tulia/shared';
 import {
   Badge,
   Card,
@@ -9,7 +9,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
-} from '@keelson/ui';
+} from '@tulia/ui';
 import { type ReactNode, useState } from 'react';
 import { CodeBlock, Fact } from './common';
 

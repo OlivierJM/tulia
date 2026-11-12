@@ -1,3 +1,4 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Button,
   Card,
@@ -7,8 +8,7 @@ import {
   CardTitle,
   Field,
   Textarea,
-} from '@keelson/ui';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+} from '@tulia/ui';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { FormError } from '../../components/common';
@@ -63,7 +63,7 @@ export function NotificationsSettings() {
         <CardHeader>
           <CardTitle>What to send</CardTitle>
           <CardDescription>
-            Email needs KEELSON_SMTP_URL on the server. Slack uses the webhook below.
+            Email needs TULIA_SMTP_URL on the server. Slack uses the webhook below.
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -1,4 +1,5 @@
-import { Logo, LogoMark } from '@keelson/brand/logo';
+import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
+import { Logo, LogoMark } from '@tulia/brand/logo';
 import {
   Button,
   CommandPalette,
@@ -10,8 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Tooltip,
-} from '@keelson/ui';
-import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
+} from '@tulia/ui';
 import {
   ChevronsLeft,
   ChevronsRight,

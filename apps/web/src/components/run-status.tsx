@@ -1,4 +1,4 @@
-import { type Status, StatusBadge } from '@keelson/ui';
+import { type Status, StatusBadge } from '@tulia/ui';
 import type { RunState, RunStep } from '../lib/runs';
 
 const runMap: Record<RunState, { status: Status; label: string }> = {

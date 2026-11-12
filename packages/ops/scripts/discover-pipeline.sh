@@ -1,6 +1,6 @@
 # DISCOVER_PIPELINE: deploy hooks (content and hash), CI workflows, cron, Supervisor, sudoers, authorized keys.
-# Read-only. Prints keelson-discover sections; secrets are redacted on the server before output.
-# keelson:include discover-common.sh
+# Read-only. Prints tulia-discover sections; secrets are redacted on the server before output.
+# tulia:include discover-common.sh
 
 discover() {
     section "0. RUN INFO"

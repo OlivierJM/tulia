@@ -5,7 +5,7 @@ import { login } from './helpers';
 
 /**
  * Stores a screenshot of each main page in docs/screenshots/ (used in the README).
- * Only runs with KEELSON_SCREENSHOTS=1 (`pnpm screenshots`) so normal E2E runs keep the tree clean.
+ * Only runs with TULIA_SCREENSHOTS=1 (`pnpm screenshots`) so normal E2E runs keep the tree clean.
  */
 const pages: { name: string; path: string }[] = [
   { name: 'overview', path: '/' },
@@ -23,7 +23,7 @@ const pages: { name: string; path: string }[] = [
 ];
 
 test.describe('screenshots', () => {
-  test.skip(process.env.KEELSON_SCREENSHOTS !== '1', 'set KEELSON_SCREENSHOTS=1 to refresh');
+  test.skip(process.env.TULIA_SCREENSHOTS !== '1', 'set TULIA_SCREENSHOTS=1 to refresh');
   const dir = join(import.meta.dirname, '../../docs/screenshots');
   mkdirSync(dir, { recursive: true });
   for (const scheme of ['light', 'dark'] as const) {

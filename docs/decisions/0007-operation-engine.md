@@ -16,8 +16,8 @@ audited operations and a persisted, resumable state machine.
 - SSH connections verify the pinned `SHA256:` fingerprint in `hostVerifier`; unpinned servers are
   refused. Scanning is a separate read operation and never pins on its own; a changed key raises a
   blocking finding.
-- Real servers need `KEELSON_ALLOW_REMOTE=1` **and** the host on the workspace allowlist; real AWS or
-  GitHub calls need `KEELSON_ALLOW_REMOTE=1`. Fakes are always allowed.
+- Real servers need `TULIA_ALLOW_REMOTE=1` **and** the host on the workspace allowlist; real AWS or
+  GitHub calls need `TULIA_ALLOW_REMOTE=1`. Fakes are always allowed.
 - Approvals are checked when a step starts: read none; additive a plan-version approval;
   destructive/cutover an individual approval which is consumed on use. Runs without a plan can only
   contain read steps. A destructive step interrupted by a restart waits for a fresh approval.
@@ -27,4 +27,4 @@ audited operations and a persisted, resumable state machine.
 
 ## Consequences
 Operations are reviewable artefacts (catalog page shows script and hash). Anything that cannot be
-expressed as a catalog operation cannot be done by Keelson, by design.
+expressed as a catalog operation cannot be done by Tulia, by design.

@@ -1,7 +1,7 @@
-import { migrations, serverProfiles, servers } from '@keelson/db';
-import { generateKit, KIT_VERSION, type KitOptions } from '@keelson/kit-laravel-release';
-import { latestDiscovery } from '@keelson/ops';
-import { type DiscoveryData, idParam, serverProfileSpecSchema } from '@keelson/shared';
+import { migrations, serverProfiles, servers } from '@tulia/db';
+import { generateKit, KIT_VERSION, type KitOptions } from '@tulia/kit-laravel-release';
+import { latestDiscovery } from '@tulia/ops';
+import { type DiscoveryData, idParam, serverProfileSpecSchema } from '@tulia/shared';
 import { eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -113,7 +113,7 @@ export const kitRoutes = (ctx: AppContext) =>
           .header('content-type', 'text/x-patch; charset=utf-8')
           .header(
             'content-disposition',
-            `attachment; filename="keelson-${k.profile.name}-${c.id}.patch"`,
+            `attachment; filename="tulia-${k.profile.name}-${c.id}.patch"`,
           )
           .send(c.patch);
       },
@@ -146,11 +146,11 @@ export const kitRoutes = (ctx: AppContext) =>
             'not_connected',
             'Connect GitHub first, or download the patch instead.',
           );
-        if (gh.kind !== 'fake' && ctx.config.KEELSON_ALLOW_REMOTE !== '1')
+        if (gh.kind !== 'fake' && ctx.config.TULIA_ALLOW_REMOTE !== '1')
           throw new ApiError(
             409,
             'remote_disabled',
-            'GitHub changes are disabled. Set KEELSON_ALLOW_REMOTE=1, or download the patch.',
+            'GitHub changes are disabled. Set TULIA_ALLOW_REMOTE=1, or download the patch.',
           );
         const c = k.changeSets.find((x) => x.id === req.params.changeSet)!;
         const files = c.files
@@ -164,7 +164,7 @@ export const kitRoutes = (ctx: AppContext) =>
         const pr = await gh.createPullRequest(repo, {
           title: c.title,
           body: c.body,
-          branch: `keelson/kit-${c.id}-${k.m.id.slice(0, 8)}`,
+          branch: `tulia/kit-${c.id}-${k.m.id.slice(0, 8)}`,
           files,
         });
         const kit = {

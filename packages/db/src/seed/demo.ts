@@ -29,7 +29,7 @@ export interface DemoContext {
 export const demoExtensions: ((ctx: DemoContext) => Promise<void>)[] = [];
 
 const DEMO_PUBLIC_KEY =
-  'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDemoKeyForKeelsonDemoWorkspaceOnlyNotRealAAAA demo';
+  'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDemoKeyForTuliaDemoWorkspaceOnlyNotRealAAAA demo';
 
 const demoServers = [
   {
@@ -261,7 +261,7 @@ async function seedBaselineFindings(ctx: DemoContext): Promise<void> {
       severity: 'medium' as const,
       title: 'Never discovered',
       message:
-        'Keelson has not read this server yet, so its PHP version and drift are unknown. Run discovery.',
+        'Tulia has not read this server yet, so its PHP version and drift are unknown. Run discovery.',
       blocking: false,
     },
     {
@@ -271,7 +271,7 @@ async function seedBaselineFindings(ctx: DemoContext): Promise<void> {
       severity: 'low' as const,
       title: 'Deploy workflow has an empty known_hosts',
       message:
-        'The deploy job connects without a pinned host key. Add the known_hosts line Keelson shows on the server page.',
+        'The deploy job connects without a pinned host key. Add the known_hosts line Tulia shows on the server page.',
       blocking: false,
     },
   ];

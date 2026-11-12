@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
-const KEY = 'keelson_theme';
+const KEY = 'tulia_theme';
 
 function read(): ThemeChoice {
   try {
@@ -33,14 +33,14 @@ export type Density = 'comfortable' | 'compact';
 export function useDensity() {
   const [density, setDensity] = useState<Density>(() => {
     try {
-      return localStorage.getItem('keelson_density') === 'compact' ? 'compact' : 'comfortable';
+      return localStorage.getItem('tulia_density') === 'compact' ? 'compact' : 'comfortable';
     } catch {
       return 'comfortable';
     }
   });
   useEffect(() => {
     try {
-      localStorage.setItem('keelson_density', density);
+      localStorage.setItem('tulia_density', density);
     } catch {
       /* ignore */
     }

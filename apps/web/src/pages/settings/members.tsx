@@ -1,4 +1,5 @@
-import { type Role, roleDescriptions, roles } from '@keelson/shared';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { type Role, roleDescriptions, roles } from '@tulia/shared';
 import {
   Button,
   Dialog,
@@ -13,8 +14,7 @@ import {
   TH,
   THead,
   TR,
-} from '@keelson/ui';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+} from '@tulia/ui';
 import { UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';

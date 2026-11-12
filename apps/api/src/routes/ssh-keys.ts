@@ -1,6 +1,6 @@
-import { servers, sshKeys } from '@keelson/db';
-import { inspectPrivateKey } from '@keelson/ops';
-import { createSshKeySchema, idParam, sshKeySchema } from '@keelson/shared';
+import { servers, sshKeys } from '@tulia/db';
+import { inspectPrivateKey } from '@tulia/ops';
+import { createSshKeySchema, idParam, sshKeySchema } from '@tulia/shared';
 import { and, asc, eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -41,7 +41,7 @@ export const sshKeyRoutes = (ctx: AppContext) =>
           info = inspectPrivateKey(req.body.privateKey, req.body.name);
         } catch (err) {
           throw badRequest(
-            `${(err as Error).message} Keelson needs an unencrypted OpenSSH private key (ed25519 or RSA).`,
+            `${(err as Error).message} Tulia needs an unencrypted OpenSSH private key (ed25519 or RSA).`,
           );
         }
         const [dup] = await ctx.db

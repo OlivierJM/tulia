@@ -2,7 +2,7 @@
  * Cutover and rollback operations (Part G.9): maintenance mode, the final file sync, TLS, the static
  * IP move and the new-writes check. Secret material (the TLS key) is moved in memory only.
  */
-import { migrations, servers } from '@keelson/db';
+import { migrations, servers } from '@tulia/db';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { backupDir, readSmallFile, streamFile } from './backup';
@@ -51,7 +51,7 @@ export const FINAL_SYNC = defineOperation({
   id: 'FINAL_SYNC',
   title: 'Final sync of uploads and storage',
   description:
-    'Compares public/uploads and storage/app (without storage/app/backups) on both servers and copies only new or changed files from the source, through Keelson, with a checksum. Nothing is deleted on the target.',
+    'Compares public/uploads and storage/app (without storage/app/backups) on both servers and copies only new or changed files from the source, through Tulia, with a checksum. Nothing is deleted on the target.',
   tier: 'cutover',
   kind: 'local',
   input: z.object({
@@ -62,7 +62,7 @@ export const FINAL_SYNC = defineOperation({
   }),
   output: z.object({ files: z.number(), bytes: z.number() }),
   timeoutMs: 6 * 3_600_000,
-  allowedPaths: ['public/uploads', 'storage/app', '/var/backups/keelson'],
+  allowedPaths: ['public/uploads', 'storage/app', '/var/backups/tulia'],
   privilege: 'root',
   retries: 1,
   idempotencyKey: (i, s) => `final-sync:${s?.id}:${i.baseDirectory}`,
@@ -94,7 +94,7 @@ export const FINAL_SYNC = defineOperation({
     const bytes = Number(pack.results.bytes ?? 0);
     const sha = pack.results.sha256;
     const from = await ctx.connect(source);
-    const dest = `/var/backups/keelson/incoming/${sha.slice(0, 16)}-final-sync.tar.gz`;
+    const dest = `/var/backups/tulia/incoming/${sha.slice(0, 16)}-final-sync.tar.gz`;
     await streamFile(
       ctx,
       { ...from, path: pack.results.path, bytes, sha256: sha },
@@ -212,7 +212,7 @@ async function updateAddress(
     })
     .where(eq(servers.id, server.id));
   if (followsIp && server.host !== publicIp)
-    ctx.log(`Keelson now reaches ${server.name} at ${publicIp} (its host key is unchanged).`);
+    ctx.log(`Tulia now reaches ${server.name} at ${publicIp} (its host key is unchanged).`);
 }
 
 export const MOVE_STATIC_IP = defineOperation({

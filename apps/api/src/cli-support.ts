@@ -1,4 +1,4 @@
-/** What the `keelson` CLI reuses from the API (bundled together into the image). */
+/** What the `tulia` CLI reuses from the API (bundled together into the image). */
 export { hashPassword } from './auth/passwords';
 export { announceSetup, bootstrap, DEMO_EMAIL, ensureDemo } from './bootstrap';
 export { loadConfig } from './config';

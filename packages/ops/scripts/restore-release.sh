@@ -22,19 +22,19 @@ mkdir -p "$base/storage/"{app/public,framework/{cache/data,sessions,testing,view
 
 # releases/1: the source's current code, plus its uploads.
 release="$base/releases/1"
-if [[ -f "$release/.keelson-restored" && "$(cat "$release/.keelson-restored")" == "$rel_sha" ]]; then
+if [[ -f "$release/.tulia-restored" && "$(cat "$release/.tulia-restored")" == "$rel_sha" ]]; then
     echo "releases/1 is already restored from this archive."
 else
-    rm -rf "$release.keelson-new"; mkdir -p "$release.keelson-new"
-    tar -xzf "$rel" -C "$release.keelson-new"
+    rm -rf "$release.tulia-new"; mkdir -p "$release.tulia-new"
+    tar -xzf "$rel" -C "$release.tulia-new"
     if [[ -d "$tmp/public/uploads" ]]; then
-        mkdir -p "$release.keelson-new/public"
-        rsync -a "$tmp/public/uploads/" "$release.keelson-new/public/uploads/"
+        mkdir -p "$release.tulia-new/public"
+        rsync -a "$tmp/public/uploads/" "$release.tulia-new/public/uploads/"
     fi
-    rm -rf "$release.keelson-new/storage" "$release.keelson-new/.env"
-    printf '%s' "$rel_sha" > "$release.keelson-new/.keelson-restored"
+    rm -rf "$release.tulia-new/storage" "$release.tulia-new/.env"
+    printf '%s' "$rel_sha" > "$release.tulia-new/.tulia-restored"
     install -d "$base/releases"
-    rm -rf "$release"; mv "$release.keelson-new" "$release"
+    rm -rf "$release"; mv "$release.tulia-new" "$release"
     change "Restored releases/1"
 fi
 ln -nsfr "$base/storage" "$release/storage"
@@ -42,7 +42,7 @@ ln -nsfr "$base/.env" "$release/.env"
 rm -rf "$tmp"
 
 # Activate atomically.
-ln -nsfr "$release" "$base/current.keelson-new" && mv -Tf "$base/current.keelson-new" "$base/current"
+ln -nsfr "$release" "$base/current.tulia-new" && mv -Tf "$base/current.tulia-new" "$base/current"
 change "current → releases/1"
 chown -h "$owner:$group" "$base/current" "$release/storage" "$release/.env"
 result current "$(readlink "$base/current")"

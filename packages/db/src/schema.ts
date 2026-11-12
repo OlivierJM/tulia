@@ -1,5 +1,5 @@
 /**
- * Keelson data model (Part E.3). Every table has `id` (uuid), `created_at`, `updated_at`; every table
+ * Tulia data model (Part E.3). Every table has `id` (uuid), `created_at`, `updated_at`; every table
  * except `workspaces` and `users` is workspace-scoped. Secret material is only ever stored encrypted
  * (`*_enc` columns hold envelope-encrypted JSON from ./crypto).
  */
@@ -80,7 +80,7 @@ export interface WorkspaceSettings {
   wizard?: { completedSteps: string[]; skippedSteps: string[]; finishedAt?: string };
   notifications?: { emailRecipients?: string[]; slackChannel?: string; events?: string[] };
   approvalTtlHours?: number;
-  /** The optional AI advisor, switched on by an owner (also needs KEELSON_AI_ADVISOR=1). */
+  /** The optional AI advisor, switched on by an owner (also needs TULIA_AI_ADVISOR=1). */
   aiAdvisor?: boolean;
 }
 

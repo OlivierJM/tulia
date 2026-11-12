@@ -1,5 +1,5 @@
 /**
- * AWS Lightsail integration. `LightsailClient` is what Keelson needs; `AwsLightsailClient` talks to
+ * AWS Lightsail integration. `LightsailClient` is what Tulia needs; `AwsLightsailClient` talks to
  * AWS, `FakeLightsail` keeps instances, static IPs and firewalls in memory for demos and tests.
  */
 import { createHash } from 'node:crypto';
@@ -104,7 +104,7 @@ export function fakeHostKey(host: string): {
     Buffer.from([0, 0, 0, 11]),
     Buffer.from('ssh-ed25519'),
     Buffer.from([0, 0, 0, 32]),
-    createHash('sha256').update(`keelson-demo-host-${host}`).digest(),
+    createHash('sha256').update(`tulia-demo-host-${host}`).digest(),
   ]);
   return {
     keyType: 'ssh-ed25519',
@@ -118,7 +118,7 @@ export const lightsailIamPolicy = {
   Version: '2012-10-17',
   Statement: [
     {
-      Sid: 'KeelsonRead',
+      Sid: 'TuliaRead',
       Effect: 'Allow',
       Action: [
         'lightsail:GetRegions',
@@ -137,7 +137,7 @@ export const lightsailIamPolicy = {
       Resource: '*',
     },
     {
-      Sid: 'KeelsonChange',
+      Sid: 'TuliaChange',
       Effect: 'Allow',
       Action: [
         'lightsail:CreateInstances',

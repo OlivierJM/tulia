@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const port = Number(process.env.KEELSON_E2E_PORT ?? 18181);
+const port = Number(process.env.TULIA_E2E_PORT ?? 18181);
 
 export default defineConfig({
   testDir: '.',
@@ -29,6 +29,6 @@ export default defineConfig({
     url: `http://127.0.0.1:${port}/readyz`,
     timeout: 180_000,
     reuseExistingServer: false,
-    env: { KEELSON_E2E_PORT: String(port) },
+    env: { TULIA_E2E_PORT: String(port) },
   },
 });

@@ -35,7 +35,7 @@ describe('Vault (envelope encryption)', () => {
 
 describe('loadOrCreateInstanceKeys', () => {
   it('generates keys on first boot with mode 600 and reuses them later', async () => {
-    const dir = join(mkdtempSync(join(tmpdir(), 'keelson-keys-')), 'data');
+    const dir = join(mkdtempSync(join(tmpdir(), 'tulia-keys-')), 'data');
     const first = await loadOrCreateInstanceKeys(dir);
     expect(first.created).toBe(true);
     expect(statSync(join(dir, 'master.key')).mode & 0o777).toBe(0o600);

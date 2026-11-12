@@ -1,5 +1,5 @@
-import { brand } from '@keelson/brand';
-import { LogoMark } from '@keelson/brand/logo';
+import { brand } from '@tulia/brand';
+import { LogoMark } from '@tulia/brand/logo';
 import type { ReactNode } from 'react';
 
 /** Calm, centred frame for sign-in and first-run setup. */

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Test stand-in for systemctl in a container without systemd: lists PHP-FPM services and maps
 # reload/restart/start/stop/status to their SysV scripts, so the kit's flush-opcache.sh behaves as on
-# a real server. Not used by Keelson's own scripts (they detect systemd).
+# a real server. Not used by Tulia's own scripts (they detect systemd).
 case "${1:-}" in
     list-units)
         for f in /etc/init.d/php*-fpm; do

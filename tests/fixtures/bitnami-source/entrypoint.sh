@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # Starts MariaDB (first boot: creates the sekela database), PHP-FPM, Nginx and cron, then sshd.
 set -euo pipefail
-user="${KEELSON_LOGIN_USER:-bitnami}"
+user="${TULIA_LOGIN_USER:-bitnami}"
 home=$(getent passwd "$user" | cut -d: -f6)
-if [[ -f /keelson/authorized_keys ]]; then
+if [[ -f /tulia/authorized_keys ]]; then
     install -d -m 700 -o "$user" -g "$user" "$home/.ssh"
-    install -m 600 -o "$user" -g "$user" /keelson/authorized_keys "$home/.ssh/authorized_keys"
+    install -m 600 -o "$user" -g "$user" /tulia/authorized_keys "$home/.ssh/authorized_keys"
 fi
 
 mkdir -p /run/mysqld && chown mysql:mysql /run/mysqld
 mysqld_safe --bind-address=127.0.0.1 >/var/log/mysqld.out 2>&1 &
 for _ in $(seq 1 60); do mysqladmin ping --silent 2>/dev/null && break; sleep 0.5; done
-if [[ ! -f /var/lib/mysql/.keelson-seeded ]]; then
+if [[ ! -f /var/lib/mysql/.tulia-seeded ]]; then
     mysql <<'SQL'
 CREATE DATABASE IF NOT EXISTS sekela CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER IF NOT EXISTS 'root'@'%' IDENTIFIED BY 'fixture-db-password-9f8e7d';
@@ -27,11 +27,11 @@ CREATE TABLE migrations (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, migration V
 INSERT INTO users (name, email, created_at) VALUES ('Abebe', 'abebe@example.test', NOW()), ('Sara', 'sara@example.test', NOW());
 INSERT INTO migrations (migration, batch) VALUES ('2014_10_12_000000_create_users_table', 1);
 SQL
-    touch /var/lib/mysql/.keelson-seeded
+    touch /var/lib/mysql/.tulia-seeded
 fi
 
 php-fpm8.1 --daemonize
 nginx
 cron
-[[ -x /keelson/on-start.sh ]] && /keelson/on-start.sh
+[[ -x /tulia/on-start.sh ]] && /tulia/on-start.sh
 exec /usr/sbin/sshd -D -e

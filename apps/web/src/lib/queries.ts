@@ -1,3 +1,4 @@
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import type {
   AuditEvent,
   Connection,
@@ -7,8 +8,7 @@ import type {
   Server,
   SessionInfo,
   SshKey,
-} from '@keelson/shared';
-import { queryOptions, useQuery } from '@tanstack/react-query';
+} from '@tulia/shared';
 import { ApiError, api } from './api';
 
 export const keys = {

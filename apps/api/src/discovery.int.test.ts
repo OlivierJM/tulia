@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { InlineRunner } from '@keelson/ops';
+import type { InlineRunner } from '@tulia/ops';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { setupOwner, startTestApp, type TestApp, type TestClient } from './testing';
 
@@ -104,7 +104,7 @@ describe('add server, pin, discover (fake executor)', () => {
     expect(resumedIds).toEqual([ids[ids.length - 1]]);
   });
 
-  it('accepts an uploaded keelson-discover report for a server it cannot reach', async () => {
+  it('accepts an uploaded tulia-discover report for a server it cannot reach', async () => {
     const created = await owner.post('/api/v1/servers', {
       name: 'sekela-production-bitnami',
       host: '3.77.248.246',

@@ -7,7 +7,7 @@ The demo workspace and the E2E suite must work without any server (E.9), while i
 exercise real SSH against containers. Runs must survive restarts (E.7).
 
 ## Decision
-- With `KEELSON_FAKE_INTEGRATIONS=1` every server is reached through `FakeExecutor`: host keys are
+- With `TULIA_FAKE_INTEGRATIONS=1` every server is reached through `FakeExecutor`: host keys are
   derived from the host name, discovery scripts return the report recorded from the Bitnami fixture
   container (or a clean Ubuntu variant), and other scripts return a simulated success. Simulated
   servers need no SSH key. Production never enables this mode.

@@ -1,5 +1,5 @@
-import { secrets } from '@keelson/db';
-import { idParam, secretMetaSchema, upsertSecretSchema } from '@keelson/shared';
+import { secrets } from '@tulia/db';
+import { idParam, secretMetaSchema, upsertSecretSchema } from '@tulia/shared';
 import { and, asc, eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';

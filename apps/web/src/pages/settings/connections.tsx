@@ -1,4 +1,5 @@
-import type { Connection } from '@keelson/shared';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { Connection } from '@tulia/shared';
 import {
   Button,
   Card,
@@ -8,8 +9,7 @@ import {
   CardTitle,
   RelativeTime,
   StatusBadge,
-} from '@keelson/ui';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+} from '@tulia/ui';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import {

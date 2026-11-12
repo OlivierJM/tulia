@@ -2,7 +2,7 @@
  * Overview dashboard (Part D.3) and the notifications bell (E.8): counts that each link to a filtered
  * list, and the in-app notification feed.
  */
-import { approvals, findings, migrations, notifications, runs, servers } from '@keelson/db';
+import { approvals, findings, migrations, notifications, runs, servers } from '@tulia/db';
 import { and, desc, eq, gt, inArray, isNull } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';

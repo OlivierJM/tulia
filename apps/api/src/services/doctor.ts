@@ -1,8 +1,8 @@
 /**
- * `keelson doctor` checks (Part C.3), shared by the CLI and Settings → System.
+ * `tulia doctor` checks (Part C.3), shared by the CLI and Settings → System.
  */
 import { statfsSync } from 'node:fs';
-import { connections, migrationStatus } from '@keelson/db';
+import { connections, migrationStatus } from '@tulia/db';
 import type { AppContext } from '../context';
 
 export interface DoctorCheck {
@@ -54,7 +54,7 @@ export async function runDoctor(ctx: AppContext, workspaceId?: string): Promise<
             name: 'Migrations',
             status: 'fail',
             message: `${m.applied} of ${m.available} applied.`,
-            fix: 'Run `keelson migrate` or restart the container.',
+            fix: 'Run `tulia migrate` or restart the container.',
           },
     );
   } catch (err) {
@@ -62,12 +62,12 @@ export async function runDoctor(ctx: AppContext, workspaceId?: string): Promise<
       name: 'Migrations',
       status: 'fail',
       message: (err as Error).message,
-      fix: 'Run `keelson migrate`.',
+      fix: 'Run `tulia migrate`.',
     });
   }
 
   try {
-    const probe = 'keelson-doctor-probe';
+    const probe = 'tulia-doctor-probe';
     const ok = (await ctx.vault.decrypt(await ctx.vault.encrypt(probe))) === probe;
     checks.push(
       ok
@@ -79,7 +79,7 @@ export async function runDoctor(ctx: AppContext, workspaceId?: string): Promise<
       name: 'Master key',
       status: 'fail',
       message: (err as Error).message,
-      fix: 'Restore master.key in the data volume or set KEELSON_MASTER_KEY.',
+      fix: 'Restore master.key in the data volume or set TULIA_MASTER_KEY.',
     });
   }
 
@@ -109,7 +109,7 @@ export async function runDoctor(ctx: AppContext, workspaceId?: string): Promise<
   }
 
   try {
-    const s = statfsSync(ctx.config.KEELSON_DATA_DIR);
+    const s = statfsSync(ctx.config.TULIA_DATA_DIR);
     const freeGb = (s.bavail * s.bsize) / 1024 ** 3;
     checks.push(
       freeGb < 1
@@ -130,18 +130,17 @@ export async function runDoctor(ctx: AppContext, workspaceId?: string): Promise<
   }
 
   checks.push(
-    ctx.config.KEELSON_ALLOW_REMOTE === '1'
+    ctx.config.TULIA_ALLOW_REMOTE === '1'
       ? {
           name: 'Remote operations',
           status: 'ok',
-          message:
-            'Enabled (KEELSON_ALLOW_REMOTE=1). Hosts must also be on the workspace allowlist.',
+          message: 'Enabled (TULIA_ALLOW_REMOTE=1). Hosts must also be on the workspace allowlist.',
         }
       : {
           name: 'Remote operations',
           status: 'warn',
-          message: 'Disabled. Keelson will not connect to real servers.',
-          fix: 'Set KEELSON_ALLOW_REMOTE=1 when you are ready to run operations on real servers.',
+          message: 'Disabled. Tulia will not connect to real servers.',
+          fix: 'Set TULIA_ALLOW_REMOTE=1 when you are ready to run operations on real servers.',
         },
   );
   return checks;

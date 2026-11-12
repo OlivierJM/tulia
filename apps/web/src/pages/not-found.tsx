@@ -1,5 +1,5 @@
-import { Button, EmptyState } from '@keelson/ui';
 import { Link } from '@tanstack/react-router';
+import { Button, EmptyState } from '@tulia/ui';
 import { Compass } from 'lucide-react';
 
 export function NotFound() {

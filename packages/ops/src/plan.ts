@@ -3,7 +3,7 @@
  * with tiers, each with a plain-English "why" sourced from findings and discovery facts. The order
  * follows Part G (provision, then restore in G.5 order, rehearse twice, cut over per G.9, monitor).
  */
-import { chooseTargetPhp } from '@keelson/analyzers';
+import { chooseTargetPhp } from '@tulia/analyzers';
 import {
   type ApprovalGroup,
   approvalGroups,
@@ -15,7 +15,7 @@ import {
   type PlanSection,
   type PlanStep,
   type ServerProfileSpec,
-} from '@keelson/shared';
+} from '@tulia/shared';
 import { phpPolicy } from './catalog/policy';
 
 export interface PlanInput {
@@ -261,7 +261,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     'TRANSFER_ARTIFACT',
     'target',
     {},
-    'Streams the verified backups to the target; resumable, no plaintext copy kept on the Keelson worker.',
+    'Streams the verified backups to the target; resumable, no plaintext copy kept on the Tulia worker.',
     [],
     'restore.transfer_artifact',
   );

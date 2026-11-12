@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# keelson-discover.sh - read-only discovery for a Laravel server (Bitnami or plain Ubuntu/Debian).
+# tulia-discover.sh - read-only discovery for a Laravel server (Bitnami or plain Ubuntu/Debian).
 #
 # What it does:  collects OS, PHP, Nginx, database, Laravel, deployment-layout, hooks, workers,
 #                cron, SSL, users and security facts into ONE report file.
@@ -8,8 +8,8 @@
 #                The only file it writes is the report (mode 600).
 #
 # Usage:
-#   sudo bash keelson-discover.sh [base_directory] [php_executable]
-#   sudo bash keelson-discover.sh /opt/bitnami/nginx/html php
+#   sudo bash tulia-discover.sh [base_directory] [php_executable]
+#   sudo bash tulia-discover.sh /opt/bitnami/nginx/html php
 #
 # Run with sudo so it can read Nginx, cron, sudoers and other users' crontabs.
 # Artisan commands are run as the owner of the app directory (never as root), so no root-owned
@@ -22,7 +22,7 @@ php_executable="${2:-php}"
 base_directory="${base_directory%/}"
 
 umask 077
-report="/tmp/keelson-discovery-$(hostname -s)-$(date +%Y%m%d-%H%M%S).txt"
+report="/tmp/tulia-discovery-$(hostname -s)-$(date +%Y%m%d-%H%M%S).txt"
 
 # ---------------------------------------------------------------- helpers
 

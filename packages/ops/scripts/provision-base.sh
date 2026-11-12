@@ -17,8 +17,8 @@ if ufw --force enable >/dev/null 2>&1; then change "Firewall on: only $ssh_port,
 
 # SSH: keys only, no root login.
 install -d /etc/ssh/sshd_config.d
-cat <<CONF | install_file /etc/ssh/sshd_config.d/50-keelson.conf 0644 root:root && change "SSH: password and root login disabled" || true
-# Managed by Keelson.
+cat <<CONF | install_file /etc/ssh/sshd_config.d/50-tulia.conf 0644 root:root && change "SSH: password and root login disabled" || true
+# Managed by Tulia.
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 PermitRootLogin no

@@ -13,7 +13,7 @@ test('adds a server from the (fake) Lightsail catalog and records it in the audi
   const dialog = page.getByRole('dialog', { name: 'Add server' });
   await dialog.getByRole('button', { name: 'Enter a host and port instead' }).click();
   await dialog.getByLabel('Host or IP address').fill('10.20.30.40');
-  await dialog.getByLabel('Name in Keelson').fill('e2e-server');
+  await dialog.getByLabel('Name in Tulia').fill('e2e-server');
   await dialog.getByLabel('SSH user').fill('ubuntu');
   await expectAccessible(page);
   await dialog.getByRole('button', { name: 'Continue' }).click();

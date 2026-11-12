@@ -8,7 +8,7 @@ import Handlebars from 'handlebars';
 
 export function templatesDir(): string {
   const candidates = [
-    process.env.KEELSON_TEMPLATES_DIR,
+    process.env.TULIA_TEMPLATES_DIR,
     resolve(import.meta.dirname, 'templates'),
     resolve(import.meta.dirname, '../../../templates'),
     resolve(process.cwd(), 'templates'),

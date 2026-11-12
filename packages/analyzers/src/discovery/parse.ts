@@ -1,9 +1,9 @@
 /**
- * Parses keelson-discover output (from the DISCOVER_* operations or an uploaded report) into
+ * Parses tulia-discover output (from the DISCOVER_* operations or an uploaded report) into
  * `DiscoveryData`. Tolerant by design: missing sections leave fields null or empty. A final
  * redaction pass is applied by the caller before storage.
  */
-import type { DiscoveryData, EnvKey, Hook } from '@keelson/shared';
+import type { DiscoveryData, EnvKey, Hook } from '@tulia/shared';
 import { block, commandBlocks, num, splitSections, sqlTables } from './sections';
 
 function emptyDiscovery(): DiscoveryData {
@@ -639,7 +639,7 @@ function escapeRe(s: string) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/** Parses one or more concatenated keelson-discover outputs. */
+/** Parses one or more concatenated tulia-discover outputs. */
 export function parseDiscoveryReport(report: string): DiscoveryData {
   const d = emptyDiscovery();
   const s = splitSections(report);

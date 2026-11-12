@@ -7,7 +7,7 @@
 #   disable   <name>
 mode="$1"; name="$2"
 [[ "$name" =~ ^[a-z0-9-]+$ ]] || fail "Invalid tunnel name $name"
-conn="keelson-$name"
+conn="tulia-$name"
 
 # Replaces this tunnel's marked block in a file with stdin (an empty stdin removes it). Returns 1 if
 # unchanged. Writes in place (keeps the inode): /etc/hosts is a bind mount in containers. Callers use
@@ -17,9 +17,9 @@ replace_block() {   # file mode
     new=$(cat)
     [[ -f "$file" ]] || install -m "$mode" /dev/null "$file" || fail "Cannot create $file"
     tmp=$(mktemp) || fail "Cannot create a temporary file"
-    awk -v b="# BEGIN keelson $name" -v e="# END keelson $name" \
+    awk -v b="# BEGIN tulia $name" -v e="# END tulia $name" \
         '$0 == b { skip = 1; next } $0 == e { skip = 0; next } !skip' "$file" > "$tmp" || fail "Cannot read $file"
-    if [[ -n "$new" ]]; then printf '%s\n%s\n%s\n' "# BEGIN keelson $name" "$new" "# END keelson $name" >> "$tmp"; fi
+    if [[ -n "$new" ]]; then printf '%s\n%s\n%s\n' "# BEGIN tulia $name" "$new" "# END tulia $name" >> "$tmp"; fi
     if cmp -s "$tmp" "$file"; then rm -f "${tmp:?}"; return 1; fi
     chmod "$mode" "$file" || fail "Cannot set the mode of $file"
     cat "$tmp" > "$file" || fail "Cannot write $file"

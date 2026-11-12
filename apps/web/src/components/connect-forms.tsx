@@ -1,6 +1,6 @@
-import type { Connection } from '@keelson/shared';
-import { Badge, Button, Field, Input, StatusBadge } from '@keelson/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Connection } from '@tulia/shared';
+import { Badge, Button, Field, Input, StatusBadge } from '@tulia/ui';
 import { type FormEvent, useState } from 'react';
 import { api, errorMessage } from '../lib/api';
 import { keys } from '../lib/queries';
@@ -54,7 +54,7 @@ export function AwsConnectForm({ onSaved }: { onSaved?: (r: SaveResult) => void 
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
           <p className="text-sm">
-            Create an IAM user for Keelson with only this policy, then create an access key for it.
+            Create an IAM user for Tulia with only this policy, then create an access key for it.
           </p>
           {policyJson ? <CopyButton value={policyJson} label="Copy policy" /> : null}
         </div>
@@ -82,7 +82,7 @@ export function AwsConnectForm({ onSaved }: { onSaved?: (r: SaveResult) => void 
           )}
         </Field>
       </div>
-      <Field label="Secret access key" hint="Stored encrypted. Keelson never shows it again.">
+      <Field label="Secret access key" hint="Stored encrypted. Tulia never shows it again.">
         {(p) => (
           <Input
             {...p}
@@ -152,7 +152,7 @@ export function GitHubConnectForm({ onSaved }: { onSaved?: (r: SaveResult) => vo
           </li>
         ))}
       </ul>
-      <Field label="Fine-grained token" hint="Stored encrypted. Keelson never shows it again.">
+      <Field label="Fine-grained token" hint="Stored encrypted. Tulia never shows it again.">
         {(p) => (
           <Input
             {...p}

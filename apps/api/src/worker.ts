@@ -1,5 +1,5 @@
 /**
- * The Keelson worker: consumes `run.execute` jobs from pg-boss, resumes runs interrupted by a
+ * The Tulia worker: consumes `run.execute` jobs from pg-boss, resumes runs interrupted by a
  * restart, and (from Phase 3) runs scheduled fleet checks.
  */
 import { PgBoss } from 'pg-boss';
@@ -25,7 +25,7 @@ export const scheduledJobs: ScheduledJob[] = [
 ];
 
 export async function runWorker(): Promise<void> {
-  const log = pino({ name: 'worker', level: process.env.KEELSON_LOG_LEVEL ?? 'info' });
+  const log = pino({ name: 'worker', level: process.env.TULIA_LOG_LEVEL ?? 'info' });
   const config = loadConfig();
   const ctx = await bootstrap(config, (m) => log.info(m));
   const boss = new PgBoss(config.DATABASE_URL);

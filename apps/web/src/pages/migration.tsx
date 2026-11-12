@@ -1,4 +1,6 @@
-import { approvalGroups, isApprovalGroup, operationMeta, stageLabels } from '@keelson/shared';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Link, useParams } from '@tanstack/react-router';
+import { approvalGroups, isApprovalGroup, operationMeta, stageLabels } from '@tulia/shared';
 import {
   Button,
   Card,
@@ -12,9 +14,7 @@ import {
   SeverityBadge,
   Skeleton,
   StatusBadge,
-} from '@keelson/ui';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link, useParams } from '@tanstack/react-router';
+} from '@tulia/ui';
 import { ChevronLeft, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { BackupsCard } from '../components/backups-card';

@@ -1,4 +1,6 @@
-import { sectionLabels } from '@keelson/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { sectionLabels } from '@tulia/shared';
 import {
   Button,
   Card,
@@ -11,9 +13,7 @@ import {
   RelativeTime,
   Skeleton,
   Textarea,
-} from '@keelson/ui';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+} from '@tulia/ui';
 import { ClipboardCheck, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';

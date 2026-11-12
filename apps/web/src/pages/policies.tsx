@@ -1,3 +1,5 @@
+import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import {
   Card,
   CardContent,
@@ -14,9 +16,7 @@ import {
   TH,
   THead,
   TR,
-} from '@keelson/ui';
-import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+} from '@tulia/ui';
 import { api } from '../lib/api';
 
 interface PoliciesResponse {
@@ -54,7 +54,7 @@ export default function PoliciesPage() {
     <>
       <PageHeader
         title="Policies"
-        description="Rules Keelson checks on every server, daily and after each discovery. They are data files, so they can change without a Keelson release."
+        description="Rules Tulia checks on every server, daily and after each discovery. They are data files, so they can change without a Tulia release."
       />
       {!d ? (
         <Skeleton className="h-96" />
@@ -92,7 +92,7 @@ export default function PoliciesPage() {
                 <p>
                   Not allowed:{' '}
                   {d.php.endOfLife.map((e) => `${e.branch} (end of life ${e.on})`).join(', ')}, any
-                  .0 release and pre-releases. A version Keelson cannot compare counts as below the
+                  .0 release and pre-releases. A version Tulia cannot compare counts as below the
                   floor.
                 </p>
                 <ul className="flex flex-col gap-1">

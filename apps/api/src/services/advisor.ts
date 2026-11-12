@@ -1,14 +1,14 @@
 /**
  * Optional AI advisor (Part F 9.3). Explains a finding in plain English. Read-only: it never runs,
- * schedules or approves anything, and Keelson works fully without it. Off unless the instance sets
- * KEELSON_AI_ADVISOR=1 and an owner switches it on for the workspace (ADR 0013).
+ * schedules or approves anything, and Tulia works fully without it. Off unless the instance sets
+ * TULIA_AI_ADVISOR=1 and an owner switches it on for the workspace (ADR 0013).
  *
  * Input is sanitized before it leaves the instance (secrets redacted, IP addresses, e-mail addresses
  * and server names replaced); output must pass a Zod schema or nothing is shown.
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
-import { redact } from '@keelson/ops';
+import { redact } from '@tulia/ops';
 import { z } from 'zod';
 
 /** What the model is asked to produce (kept to plain types the structured-output format accepts). */
@@ -17,17 +17,17 @@ const adviceFormat = z.object({
   risk: z.enum(['low', 'medium', 'high']),
   whyItMatters: z.string(),
   checks: z.array(z.string()),
-  howKeelsonHandlesIt: z.string(),
+  howTuliaHandlesIt: z.string(),
   caveats: z.array(z.string()),
 });
 
-/** What Keelson accepts and shows: the same shape with limits. */
+/** What Tulia accepts and shows: the same shape with limits. */
 export const adviceSchema = z.object({
   summary: z.string().min(1).max(1200),
   risk: z.enum(['low', 'medium', 'high']),
   whyItMatters: z.string().max(1500),
   checks: z.array(z.string().min(1).max(400)).max(8),
-  howKeelsonHandlesIt: z.string().max(1000),
+  howTuliaHandlesIt: z.string().max(1000),
   caveats: z.array(z.string().max(400)).max(5),
 });
 export type Advice = z.infer<typeof adviceSchema>;
@@ -75,8 +75,8 @@ export function sanitizeInput(input: AdvisorInput, names: string[]): AdvisorInpu
   return clean(input) as AdvisorInput;
 }
 
-const SYSTEM = `You explain findings from Keelson, a tool that audits and migrates Laravel/PHP servers on AWS Lightsail (from Bitnami stacks to plain Nginx + PHP-FPM).
-The reader is an operator deciding what to do. Explain the finding in plain English: what it means, why it matters, what a person could look at to confirm it, and how Keelson's plan deals with it (backups, approvals, rehearsals, rollback) when that applies.
+const SYSTEM = `You explain findings from Tulia, a tool that audits and migrates Laravel/PHP servers on AWS Lightsail (from Bitnami stacks to plain Nginx + PHP-FPM).
+The reader is an operator deciding what to do. Explain the finding in plain English: what it means, why it matters, what a person could look at to confirm it, and how Tulia's plan deals with it (backups, approvals, rehearsals, rollback) when that applies.
 You are read-only. Never tell the reader to run destructive commands; suggested checks must only read state. Never invent facts that are not in the input; say what is unknown instead.
 Values shown as [ip], [email], [server] or [redacted] were removed on purpose; do not guess them.
 Keep the summary to two or three sentences and each check to one line.`;
@@ -143,7 +143,7 @@ export class FakeAdvisor implements Advisor {
           : 'medium',
       whyItMatters: input.finding.message,
       checks: ['Open the evidence on the finding and confirm the path or value it names.'],
-      howKeelsonHandlesIt: input.finding.blocking
+      howTuliaHandlesIt: input.finding.blocking
         ? 'The plan cannot be approved until this is resolved.'
         : 'The plan includes steps that address it on the new server.',
       caveats: ['Simulated: no model was called.'],

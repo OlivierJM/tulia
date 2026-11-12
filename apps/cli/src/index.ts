@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * `keelson` CLI: init, migrate, doctor, create-admin, seed-demo, profile-import, setup-link (Part E.2).
- * In the container: `docker compose exec keelson keelson doctor`.
+ * `tulia` CLI: init, migrate, doctor, create-admin, seed-demo, profile-import, setup-link (Part E.2).
+ * In the container: `docker compose exec tulia tulia doctor`.
  */
 import { stdin, stdout } from 'node:process';
 import { createInterface } from 'node:readline/promises';
@@ -14,10 +14,10 @@ import {
   issueSetupToken,
   loadConfig,
   runDoctor,
-} from '@keelson/api/cli-support';
-import { brand } from '@keelson/brand';
-import { memberships, users, workspaces } from '@keelson/db';
-import { seedDemoWorkspace } from '@keelson/db/seed';
+} from '@tulia/api/cli-support';
+import { brand } from '@tulia/brand';
+import { memberships, users, workspaces } from '@tulia/db';
+import { seedDemoWorkspace } from '@tulia/db/seed';
 import { Command } from 'commander';
 import { eq } from 'drizzle-orm';
 
@@ -35,14 +35,14 @@ async function withContext<T>(fn: (ctx: AppContext) => Promise<T>): Promise<T> {
 const program = new Command()
   .name(brand.cliName)
   .description(`${brand.name}: ${brand.tagline}`)
-  .version(process.env.KEELSON_VERSION ?? '0.0.0-dev');
+  .version(process.env.TULIA_VERSION ?? '0.0.0-dev');
 
 program
   .command('init')
   .description('Generate instance keys, apply migrations and print the first-run setup link')
   .action(async () => {
     await withContext(async (ctx) => {
-      log(`Data directory: ${ctx.config.KEELSON_DATA_DIR}`);
+      log(`Data directory: ${ctx.config.TULIA_DATA_DIR}`);
       log('Migrations applied.');
       await announceSetup(ctx, log);
     });
@@ -50,7 +50,7 @@ program
 
 program
   .command('migrate')
-  .description('Apply pending database migrations (safe to run while Keelson is running)')
+  .description('Apply pending database migrations (safe to run while Tulia is running)')
   .action(async () => {
     await withContext(async () => log('Migrations applied.'));
   });
@@ -148,8 +148,8 @@ program
   .description(
     'Create the demo workspace (fake fleet, findings, a migration mid-run, pending approvals)',
   )
-  .option('--email <email>', 'demo owner email', 'demo@keelson.local')
-  .option('--password <password>', 'demo owner password', 'keelson-demo-password')
+  .option('--email <email>', 'demo owner email', 'demo@tulia.local')
+  .option('--password <password>', 'demo owner password', 'tulia-demo-password')
   .action(async (opts: { email: string; password: string }) => {
     await withContext(async (ctx) => {
       const [existing] = await ctx.db.select().from(users).where(eq(users.email, opts.email));
@@ -204,12 +204,12 @@ program
     await withContext(async (ctx) => {
       const [u] = await ctx.db.select().from(users).limit(1);
       if (u) {
-        log('Setup is complete. Use `keelson create-admin` to add or reset an owner.');
+        log('Setup is complete. Use `tulia create-admin` to add or reset an owner.');
         return;
       }
-      const token = await issueSetupToken(ctx.config.KEELSON_DATA_DIR);
+      const token = await issueSetupToken(ctx.config.TULIA_DATA_DIR);
       log(
-        `${(ctx.config.KEELSON_PUBLIC_URL ?? `http://localhost:${ctx.config.PORT}`).replace(/\/$/, '')}/setup?token=${token}`,
+        `${(ctx.config.TULIA_PUBLIC_URL ?? `http://localhost:${ctx.config.PORT}`).replace(/\/$/, '')}/setup?token=${token}`,
       );
     });
   });

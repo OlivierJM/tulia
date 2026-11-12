@@ -1,5 +1,5 @@
-import { memberships, users, workspaces } from '@keelson/db';
-import { permissions as allPermissions, can, type SessionInfo } from '@keelson/shared';
+import { memberships, users, workspaces } from '@tulia/db';
+import { permissions as allPermissions, can, type SessionInfo } from '@tulia/shared';
 import { asc, eq } from 'drizzle-orm';
 import type { AppContext } from '../context';
 import { unauthorized } from '../errors';

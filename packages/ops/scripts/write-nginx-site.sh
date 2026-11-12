@@ -7,7 +7,7 @@ command -v nginx >/dev/null || { apt_install nginx && change "Installed Nginx"; 
 install -d -m 755 /var/www/letsencrypt
 avail="/etc/nginx/sites-available/$name.conf"
 backup=""
-[[ -f "$avail" ]] && { backup="$avail.keelson-prev"; cp -p "$avail" "$backup"; }
+[[ -f "$avail" ]] && { backup="$avail.tulia-prev"; cp -p "$avail" "$backup"; }
 conf=$(printf '%s' "$2" | base64 -d)
 # `http2 on;` needs Nginx 1.25.1+. Older Nginx (Ubuntu 24.04 ships 1.24) gets the equivalent listen flag.
 ver=$(nginx -v 2>&1 | sed -E 's|.*nginx/([0-9.]+).*|\1|')

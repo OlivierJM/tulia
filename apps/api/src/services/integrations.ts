@@ -1,10 +1,10 @@
 /**
- * Resolves the integrations for a workspace. With KEELSON_FAKE_INTEGRATIONS=1 every workspace gets
+ * Resolves the integrations for a workspace. With TULIA_FAKE_INTEGRATIONS=1 every workspace gets
  * in-memory fakes seeded from its registered servers plus the Sekela catalog (Part E.9); otherwise
  * clients are built from the workspace's encrypted connection credentials.
  */
-import { connections, type Db, notifications, servers, workspaces } from '@keelson/db';
-import type { Vault } from '@keelson/db/crypto';
+import { connections, type Db, notifications, servers, workspaces } from '@tulia/db';
+import type { Vault } from '@tulia/db/crypto';
 import {
   AwsLightsailClient,
   EmailNotifier,
@@ -19,8 +19,8 @@ import {
   type Notifier,
   OctokitGitHubClient,
   SlackNotifier,
-} from '@keelson/integrations';
-import { demoRepoFiles } from '@keelson/ops';
+} from '@tulia/integrations';
+import { demoRepoFiles } from '@tulia/ops';
 import { and, eq } from 'drizzle-orm';
 
 export interface WorkspaceFakes {

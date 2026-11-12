@@ -1,9 +1,9 @@
-# Keelson production install: `docker compose up -d`, then open http://localhost:8080.
+# Tulia production install: `docker compose up -d`, then open http://localhost:8080.
 # Optional settings are documented in .env.example; none are required.
-name: keelson
+name: tulia
 services:
-  keelson:
-    image: ${KEELSON_IMAGE:-keelson:latest}
+  tulia:
+    image: ${TULIA_IMAGE:-tulia:latest}
     build:
       context: ..
       dockerfile: deploy/Dockerfile
@@ -12,18 +12,18 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      - "${KEELSON_PORT:-8080}:8080"
+      - "${TULIA_PORT:-8080}:8080"
     environment:
-      DATABASE_URL: postgres://keelson:${POSTGRES_PASSWORD:-keelson}@postgres:5432/keelson
-      KEELSON_PUBLIC_URL: ${KEELSON_PUBLIC_URL:-http://localhost:8080}
-      KEELSON_DEMO: ${KEELSON_DEMO:-0}
-      KEELSON_ALLOW_REMOTE: ${KEELSON_ALLOW_REMOTE:-0}
-      KEELSON_SMTP_URL: ${KEELSON_SMTP_URL:-}
-      KEELSON_SMTP_FROM: ${KEELSON_SMTP_FROM:-keelson@localhost}
-      KEELSON_AI_ADVISOR: ${KEELSON_AI_ADVISOR:-0}
+      DATABASE_URL: postgres://tulia:${POSTGRES_PASSWORD:-tulia}@postgres:5432/tulia
+      TULIA_PUBLIC_URL: ${TULIA_PUBLIC_URL:-http://localhost:8080}
+      TULIA_DEMO: ${TULIA_DEMO:-0}
+      TULIA_ALLOW_REMOTE: ${TULIA_ALLOW_REMOTE:-0}
+      TULIA_SMTP_URL: ${TULIA_SMTP_URL:-}
+      TULIA_SMTP_FROM: ${TULIA_SMTP_FROM:-tulia@localhost}
+      TULIA_AI_ADVISOR: ${TULIA_AI_ADVISOR:-0}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     volumes:
-      - keelson-data:/data
+      - tulia-data:/data
     healthcheck:
       test:
         [
@@ -41,17 +41,17 @@ services:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: keelson
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-keelson}
-      POSTGRES_DB: keelson
+      POSTGRES_USER: tulia
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tulia}
+      POSTGRES_DB: tulia
     volumes:
-      - keelson-pg:/var/lib/postgresql/data
+      - tulia-pg:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U keelson -d keelson"]
+      test: ["CMD-SHELL", "pg_isready -U tulia -d tulia"]
       interval: 5s
       timeout: 3s
       retries: 20
 
 volumes:
-  keelson-data:
-  keelson-pg:
+  tulia-data:
+  tulia-pg:

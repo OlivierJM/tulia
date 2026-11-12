@@ -1,4 +1,4 @@
-import { findings, servers } from '@keelson/db';
+import { findings, servers } from '@tulia/db';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { defineOperation } from './types';
@@ -11,7 +11,7 @@ export const SCAN_HOST_KEY = defineOperation({
   id: 'SCAN_HOST_KEY',
   title: 'Scan host key',
   description:
-    'Fetches the SSH host key the server presents and shows its fingerprint so you can confirm it before Keelson pins it. Also renders the known_hosts line for CI.',
+    'Fetches the SSH host key the server presents and shows its fingerprint so you can confirm it before Tulia pins it. Also renders the known_hosts line for CI.',
   tier: 'read',
   kind: 'local',
   input: z.object({}),
@@ -55,7 +55,7 @@ export const SCAN_HOST_KEY = defineOperation({
         rule: 'host_key.changed',
         severity: 'critical',
         title: 'The host key changed',
-        message: `The pinned key is ${server.hostKeyFingerprint}; the server now presents ${out.fingerprint}. Keelson will not connect until you confirm the new key.`,
+        message: `The pinned key is ${server.hostKeyFingerprint}; the server now presents ${out.fingerprint}. Tulia will not connect until you confirm the new key.`,
         blocking: true,
         evidence: { pinned: server.hostKeyFingerprint, presented: out.fingerprint },
       });

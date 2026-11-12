@@ -92,7 +92,7 @@ test('the optional AI advisor explains a finding once an owner switches it on', 
   await page.getByRole('button', { name: 'Explain' }).first().click();
   const panel = page.getByRole('region', { name: 'Advisor explanation' }).first();
   await expect(panel.getByText(/simulated explanation/)).toBeVisible();
-  await expect(panel.getByText(/Keelson never runs them/)).toBeVisible();
+  await expect(panel.getByText(/Tulia never runs them/)).toBeVisible();
   await expectAccessible(page);
   await page.goto('/settings');
   await page.getByLabel('Explain findings with the AI advisor').uncheck();

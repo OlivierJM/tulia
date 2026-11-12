@@ -1,9 +1,9 @@
 # BACKUP_DATABASE: consistent dump of one database (Part E.5). Reads only.
 # Args: $1 database, $2 .env path (for credentials), $3 output directory.
-# keelson:include db-lib.sh
+# tulia:include db-lib.sh
 db="$1"; env_file="$2"; out="$3"
 valid_identifier "$db"
-[[ "$out" == /var/backups/keelson/* ]] || fail "Backups are written under /var/backups/keelson only."
+[[ "$out" == /var/backups/tulia/* ]] || fail "Backups are written under /var/backups/tulia only."
 install -d -m 700 "$out"
 db_connect_args "$env_file"
 dump=$(dump_bin) || fail "mariadb-dump/mysqldump is not installed."

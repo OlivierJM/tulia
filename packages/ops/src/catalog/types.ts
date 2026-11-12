@@ -3,9 +3,9 @@
  * fixed versioned script (hashed), a tier, a timeout and an audit trail. Inputs are validated with
  * Zod and passed to the script as positional arguments; they are never interpolated into shell code.
  */
-import type { Db, servers } from '@keelson/db';
-import type { GitHubClient, LightsailClient } from '@keelson/integrations';
-import type { Tier } from '@keelson/shared';
+import type { Db, servers } from '@tulia/db';
+import type { GitHubClient, LightsailClient } from '@tulia/integrations';
+import type { Tier } from '@tulia/shared';
 import type { z } from 'zod';
 import type { Redactor } from '../redact';
 import type { RemoteExecutor, Target } from '../ssh/executor';
@@ -16,7 +16,7 @@ export type ServerRow = typeof servers.$inferSelect;
 
 export interface OpContext {
   db: Db;
-  vault: import('@keelson/db/crypto').Vault;
+  vault: import('@tulia/db/crypto').Vault;
   workspaceId: string;
   /** The server the operation targets (null for workspace-level API operations). */
   server: ServerRow | null;
@@ -32,14 +32,14 @@ export interface OpContext {
   runState: Record<string, unknown>;
   runId: string | null;
   actorId: string | null;
-  /** Throws unless Keelson may touch this server (pinning aside): KEELSON_ALLOW_REMOTE + allowlist. */
+  /** Throws unless Tulia may touch this server (pinning aside): TULIA_ALLOW_REMOTE + allowlist. */
   assertRemoteAllowed: () => Promise<void>;
   /** The migration's source and target servers, when the run belongs to a migration. */
   roles: { migrationId: string | null; source: ServerRow | null; target: ServerRow | null };
   /** Connects to another server of the run (pinning and allowlist enforced). */
   connect: (server: ServerRow) => Promise<{ executor: RemoteExecutor; target: Target }>;
   /** In-app + Slack/email notification (filtered by workspace settings). */
-  notify: (n: import('@keelson/integrations').Notification) => Promise<void>;
+  notify: (n: import('@tulia/integrations').Notification) => Promise<void>;
 }
 
 export interface OpResult<O> {

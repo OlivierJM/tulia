@@ -1,3 +1,4 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Button,
   Card,
@@ -9,8 +10,7 @@ import {
   Input,
   Skeleton,
   Textarea,
-} from '@keelson/ui';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+} from '@tulia/ui';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { FormError } from '../../components/common';
@@ -76,7 +76,7 @@ export function WorkspaceSettings() {
           <CardTitle>Workspace</CardTitle>
           <CardDescription>
             Remote operations only run against hosts on the allowlist, and only when
-            KEELSON_ALLOW_REMOTE=1.
+            TULIA_ALLOW_REMOTE=1.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -98,7 +98,7 @@ export function WorkspaceSettings() {
               )}
             </Field>
             <p className="-mt-2 text-xs text-muted-foreground">
-              Slug, for the <span className="font-mono">keelson</span> command line:{' '}
+              Slug, for the <span className="font-mono">tulia</span> command line:{' '}
               <span className="font-mono">{ws.data?.slug}</span>
             </p>
             <Field label="Remote host allowlist" hint="One host or IP per line.">

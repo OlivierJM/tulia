@@ -1,5 +1,5 @@
-import { Button, Card, CardContent, Skeleton, StatusBadge } from '@keelson/ui';
 import { useQuery } from '@tanstack/react-query';
+import { Button, Card, CardContent, Skeleton, StatusBadge } from '@tulia/ui';
 import { RefreshCw } from 'lucide-react';
 import { api } from '../../lib/api';
 import { usePermission } from '../../lib/shell-data';
@@ -26,7 +26,7 @@ export function SystemSettings() {
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">
-          The same checks as <code className="font-mono">keelson doctor</code>. Version{' '}
+          The same checks as <code className="font-mono">tulia doctor</code>. Version{' '}
           {doctor.data?.version ?? '…'}.
         </p>
         <Button

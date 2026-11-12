@@ -41,12 +41,12 @@ run('docker', ['compose', '-f', 'deploy/docker-compose.dev.yml', 'up', '-d', '--
 if (existsSync('apps/cli/src/index.ts')) {
   const env = {
     DATABASE_URL: process.env.DATABASE_URL ?? DEV_DATABASE_URL,
-    KEELSON_DATA_DIR: resolve('.keelson-data'),
+    TULIA_DATA_DIR: resolve('.tulia-data'),
   };
   step('Running migrations');
-  run('pnpm', ['--filter', '@keelson/cli', 'exec', 'tsx', 'src/index.ts', 'migrate'], { env });
+  run('pnpm', ['--filter', '@tulia/cli', 'exec', 'tsx', 'src/index.ts', 'migrate'], { env });
   step('Seeding the demo workspace');
-  run('pnpm', ['--filter', '@keelson/cli', 'exec', 'tsx', 'src/index.ts', 'seed-demo'], { env });
+  run('pnpm', ['--filter', '@tulia/cli', 'exec', 'tsx', 'src/index.ts', 'seed-demo'], { env });
 }
 
 console.log(

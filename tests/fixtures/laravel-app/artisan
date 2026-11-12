@@ -1,6 +1,6 @@
 #!/usr/bin/env php
 <?php
-// Fake artisan for Keelson tests. See README.md.
+// Fake artisan for Tulia tests. See README.md.
 
 $base = __DIR__;
 
@@ -80,8 +80,8 @@ switch ($cmd) {
     case 'migrate':
         try {
             $pdo = db($env);
-            $pdo->exec('CREATE TABLE IF NOT EXISTS keelson_fake_migrations (id INT AUTO_INCREMENT PRIMARY KEY, migrated_at DATETIME)');
-            $pdo->exec('INSERT INTO keelson_fake_migrations (migrated_at) VALUES (NOW())');
+            $pdo->exec('CREATE TABLE IF NOT EXISTS tulia_fake_migrations (id INT AUTO_INCREMENT PRIMARY KEY, migrated_at DATETIME)');
+            $pdo->exec('INSERT INTO tulia_fake_migrations (migrated_at) VALUES (NOW())');
             echo "\n   INFO  Nothing to migrate.\n";
         } catch (Throwable $e) {
             fwrite(STDERR, "\n   Illuminate\\Database\\QueryException  " . $e->getMessage() . "\n");

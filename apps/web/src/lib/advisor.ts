@@ -13,7 +13,7 @@ export interface Advice {
   risk: 'low' | 'medium' | 'high';
   whyItMatters: string;
   checks: string[];
-  howKeelsonHandlesIt: string;
+  howTuliaHandlesIt: string;
   caveats: string[];
 }
 

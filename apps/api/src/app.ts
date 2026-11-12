@@ -5,8 +5,8 @@ import fastifyRateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
 import fastifySwagger from '@fastify/swagger';
 import fastifySwaggerUi from '@fastify/swagger-ui';
-import { brand } from '@keelson/brand';
-import { migrationStatus } from '@keelson/db';
+import { brand } from '@tulia/brand';
+import { migrationStatus } from '@tulia/db';
 import Fastify, { type FastifyInstance } from 'fastify';
 import {
   hasZodFastifySchemaValidationErrors,
@@ -23,7 +23,7 @@ import { type RouteHooks, registerApiRoutes } from './routes';
 export async function buildApp(ctx: AppContext, hooks: RouteHooks = {}): Promise<FastifyInstance> {
   const app = Fastify({
     logger: {
-      level: ctx.config.KEELSON_LOG_LEVEL,
+      level: ctx.config.TULIA_LOG_LEVEL,
       redact: {
         paths: ['req.headers.cookie', 'req.headers.authorization', 'req.headers["x-csrf-token"]'],
         remove: true,
@@ -85,7 +85,7 @@ export async function buildApp(ctx: AppContext, hooks: RouteHooks = {}): Promise
       error: {
         code: 'internal',
         message:
-          'Something went wrong on the Keelson server. Nothing was changed. Check the server logs.',
+          'Something went wrong on the Tulia server. Nothing was changed. Check the server logs.',
       },
     });
   });
@@ -142,7 +142,7 @@ export async function buildApp(ctx: AppContext, hooks: RouteHooks = {}): Promise
   );
 
   const webDir = resolve(
-    ctx.config.KEELSON_WEB_DIR ?? resolve(import.meta.dirname, '../../web/dist'),
+    ctx.config.TULIA_WEB_DIR ?? resolve(import.meta.dirname, '../../web/dist'),
   );
   if (existsSync(webDir)) {
     await app.register(fastifyStatic, { root: webDir, wildcard: false });

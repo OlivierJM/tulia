@@ -1,13 +1,13 @@
 /**
- * Richer demo data built with the real analyzers, so the demo shows exactly what Keelson would find:
+ * Richer demo data built with the real analyzers, so the demo shows exactly what Tulia would find:
  * recorded Bitnami discovery for the Sekela servers (drift + PHP policy findings) and the Sekela
  * staging profile. Later phases add a migration mid-run and pending approvals.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { evaluatePhpVersion } from '@keelson/analyzers';
-import { servers } from '@keelson/db';
-import { type DemoContext, demoExtensions } from '@keelson/db/seed';
+import { evaluatePhpVersion } from '@tulia/analyzers';
+import { servers } from '@tulia/db';
+import { type DemoContext, demoExtensions } from '@tulia/db/seed';
 import {
   persistDiscovery,
   phpPolicy,
@@ -17,12 +17,12 @@ import {
   saveProfileVersion,
   syncFindings,
   validateProfile,
-} from '@keelson/ops';
+} from '@tulia/ops';
 import { eq } from 'drizzle-orm';
 
 function demoReport(): string {
   const candidates = [
-    process.env.KEELSON_DEMO_DIR,
+    process.env.TULIA_DEMO_DIR,
     join(import.meta.dirname, 'demo'),
     join(import.meta.dirname, '../../../../packages/ops/demo'),
   ].filter(Boolean) as string[];
@@ -97,9 +97,9 @@ export function registerDemoExtensions(): void {
  */
 export async function seedDemoMigration(ctx: DemoContext): Promise<void> {
   const { approvals, backups, migrations, plans, runEvents, runs, runSteps, serverProfiles } =
-    await import('@keelson/db');
-  const { generatePlan, latestDiscovery, approvalsNeeded } = await import('@keelson/ops');
-  const { serverProfileSpecSchema } = await import('@keelson/shared');
+    await import('@tulia/db');
+  const { generatePlan, latestDiscovery, approvalsNeeded } = await import('@tulia/ops');
+  const { serverProfileSpecSchema } = await import('@tulia/shared');
   const sourceId = ctx.serverIds['sekela-staging-bitnami'];
   const targetId = ctx.serverIds['sekela-staging'];
   if (!sourceId || !targetId) return;
@@ -250,7 +250,7 @@ export async function seedDemoMigration(ctx: DemoContext): Promise<void> {
             ? 'c1f0a7e3b9d24f6a8e5b7c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f'
             : '9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b',
       },
-      location: `server:${sourceId}:/var/backups/keelson/demo/${kind === 'database' ? 'database.sql.gz' : 'files.tar.gz'}`,
+      location: `server:${sourceId}:/var/backups/tulia/demo/${kind === 'database' ? 'database.sql.gz' : 'files.tar.gz'}`,
       sizeBytes: kind === 'database' ? 7_340_032 : 155_189_248,
       verifiedAt: new Date(now - 30 * 60_000),
     });

@@ -1,15 +1,15 @@
 {
-  "name": "@keelson/cli",
+  "name": "@tulia/cli",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "bin": {
-    "keelson": "./src/index.ts"
+    "tulia": "./src/index.ts"
   },
   "dependencies": {
-    "@keelson/api": "workspace:*",
-    "@keelson/brand": "workspace:*",
-    "@keelson/db": "workspace:*",
+    "@tulia/api": "workspace:*",
+    "@tulia/brand": "workspace:*",
+    "@tulia/db": "workspace:*",
     "@opentelemetry/api": "^1.10.0",
     "commander": "^15.1.0",
     "drizzle-orm": "^0.45.4"

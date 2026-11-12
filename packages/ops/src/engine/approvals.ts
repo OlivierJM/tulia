@@ -3,8 +3,8 @@
  * destructive and cutover need an individual approval per step, used once. Approvals expire and are
  * invalidated when the plan changes.
  */
-import { approvals, type Db, type runSteps, type runs } from '@keelson/db';
-import { type ApprovalGroup, approvalGroups, approvalKeyFor } from '@keelson/shared';
+import { approvals, type Db, type runSteps, type runs } from '@tulia/db';
+import { type ApprovalGroup, approvalGroups, approvalKeyFor } from '@tulia/shared';
 import { and, eq, gt, isNull, or } from 'drizzle-orm';
 
 export type ApprovalCheck = { ok: true; approvalId?: string } | { ok: false; reason: string };

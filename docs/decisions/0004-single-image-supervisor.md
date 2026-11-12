@@ -3,7 +3,7 @@
 - Status: accepted · 2026-11-12
 
 ## Context
-C.1 asks for two compose services (`keelson` and `postgres`), with API, worker and web in one image.
+C.1 asks for two compose services (`tulia` and `postgres`), with API, worker and web in one image.
 
 ## Decision
 - The API bundle serves the built web app with `@fastify/static` (SPA fallback for non-`/api` paths).

@@ -1,3 +1,4 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Button,
   Dialog,
@@ -14,8 +15,7 @@ import {
   TH,
   THead,
   TR,
-} from '@keelson/ui';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+} from '@tulia/ui';
 import { LockKeyhole, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -33,8 +33,8 @@ export function SecretsSettings() {
     <div className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-4">
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Values go in and never come out: Keelson shows only names and versions. Operations read
-          them in memory when they run.
+          Values go in and never come out: Tulia shows only names and versions. Operations read them
+          in memory when they run.
         </p>
         {canManage ? (
           <Button onClick={() => setEditing('')}>

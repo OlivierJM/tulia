@@ -1,17 +1,17 @@
-import { connections, servers } from '@keelson/db';
+import { connections, servers } from '@tulia/db';
 import {
   AwsLightsailClient,
   githubTokenPermissions,
   lightsailIamPolicy,
   OctokitGitHubClient,
   SlackNotifier,
-} from '@keelson/integrations';
+} from '@tulia/integrations';
 import {
   awsConnectionInput,
   connectionSchema,
   githubConnectionInput,
   slackConnectionInput,
-} from '@keelson/shared';
+} from '@tulia/shared';
 import { and, eq } from 'drizzle-orm';
 import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -72,7 +72,7 @@ async function testCredentials(
     if (!ctx.integrations.fake) {
       await new SlackNotifier(String(creds.webhookUrl)).send({
         event: 'run.failed',
-        title: 'Keelson test message',
+        title: 'Tulia test message',
         body: 'Slack notifications are connected.',
         severity: 'info',
       });

@@ -1,4 +1,5 @@
-import { type Tier, tierLabels } from '@keelson/shared';
+import { useQuery } from '@tanstack/react-query';
+import { type Tier, tierLabels } from '@tulia/shared';
 import {
   Badge,
   Card,
@@ -8,8 +9,7 @@ import {
   EmptyState,
   PageHeader,
   Skeleton,
-} from '@keelson/ui';
-import { useQuery } from '@tanstack/react-query';
+} from '@tulia/ui';
 import { BookOpenCheck } from 'lucide-react';
 import { useState } from 'react';
 import { CodeBlock, CopyButton } from '../components/common';
@@ -47,7 +47,7 @@ export default function OperationsPage() {
     <>
       <PageHeader
         title="Operations"
-        description="Keelson can only do what is listed here. Each operation has a fixed, versioned script, typed inputs and an approval tier, and every run is audited."
+        description="Tulia can only do what is listed here. Each operation has a fixed, versioned script, typed inputs and an approval tier, and every run is audited."
       />
       {ops.isLoading ? (
         <Skeleton className="h-64" />
@@ -187,8 +187,8 @@ function OperationDetail({ id }: { id: string }) {
             </div>
           ) : (
             <p className="text-muted-foreground">
-              This operation calls the {o.kind === 'api' ? 'AWS or GitHub API' : 'Keelson worker'},
-              so there is no server script.
+              This operation calls the {o.kind === 'api' ? 'AWS or GitHub API' : 'Tulia worker'}, so
+              there is no server script.
             </p>
           )}
         </div>

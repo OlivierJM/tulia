@@ -5,9 +5,9 @@ import {
   loadPhpPolicy,
   missingExtensions,
   phpBranchVerdicts,
-} from '@keelson/analyzers';
-import { servers } from '@keelson/db';
-import type { DiscoveryData } from '@keelson/shared';
+} from '@tulia/analyzers';
+import { servers } from '@tulia/db';
+import type { DiscoveryData } from '@tulia/shared';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { latestDiscovery, recomputeServerStatus, syncFindings } from '../discovery';

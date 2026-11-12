@@ -1,4 +1,4 @@
-import { brand } from '@keelson/brand';
+import { brand } from '@tulia/brand';
 import { Secret, TOTP } from 'otpauth';
 
 export function newTotpSecret(): string {

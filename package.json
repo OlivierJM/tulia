@@ -1,5 +1,5 @@
 {
-  "name": "keelson",
+  "name": "tulia",
   "version": "0.0.0",
   "private": true,
   "description": "Move and run your Lightsail fleet with confidence.",
@@ -19,12 +19,12 @@
     "build": "pnpm -r --filter ./apps/** run build",
     "verify": "node scripts/verify.mjs",
     "e2e": "node scripts/e2e.mjs",
-    "screenshots": "KEELSON_SCREENSHOTS=1 playwright test -c tests/e2e/playwright.config.ts 01-setup-wizard screenshots"
+    "screenshots": "TULIA_SCREENSHOTS=1 playwright test -c tests/e2e/playwright.config.ts 01-setup-wizard screenshots"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
     "@biomejs/biome": "^2.6.7",
-    "@keelson/ops": "workspace:*",
+    "@tulia/ops": "workspace:*",
     "@playwright/test": "^1.65.0",
     "@types/node": "^24.19.2",
     "esbuild": "^0.28.2",

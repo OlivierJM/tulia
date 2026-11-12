@@ -1,4 +1,4 @@
-# Drift rules (Part E.5). Data, not code: add or tune rules without changing Keelson.
+# Drift rules (Part E.5). Data, not code: add or tune rules without changing Tulia.
 # targets: hooks (server-side deploy scripts), ci-hooks (scripts that run on the CI runner),
 #          workflows, cron, config (grep hits from config/*.php), env, database.
 # A rule has either `pattern` (regular expression, evaluated per line) or `check` (a built-in).
@@ -53,7 +53,7 @@ rules:
     targets: [hooks, ci-hooks, workflows]
     pattern: 'StrictHostKeyChecking\s+no'
     message: SSH host keys are not verified, so a deploy could be sent to an impostor.
-    fix: Pass the server's known_hosts line (Keelson shows it on the server page) and remove StrictHostKeyChecking no.
+    fix: Pass the server's known_hosts line (Tulia shows it on the server page) and remove StrictHostKeyChecking no.
 
   - id: drift.chmod_777
     title: World-writable files (chmod -R 777)

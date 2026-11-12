@@ -2,9 +2,9 @@
  * Server profiles: validation (schema + PHP policy) and versioning. Editing a profile creates a new
  * version; plans reference the exact version they were generated from.
  */
-import { evaluatePhpVersion } from '@keelson/analyzers';
-import { type Db, serverProfiles } from '@keelson/db';
-import { type ServerProfileSpec, serverProfileSpecSchema } from '@keelson/shared';
+import { evaluatePhpVersion } from '@tulia/analyzers';
+import { type Db, serverProfiles } from '@tulia/db';
+import { type ServerProfileSpec, serverProfileSpecSchema } from '@tulia/shared';
 import { and, desc, eq, max } from 'drizzle-orm';
 import { parse as parseYaml } from 'yaml';
 import { phpPolicy } from './catalog/policy';

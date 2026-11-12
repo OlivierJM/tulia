@@ -1,4 +1,4 @@
-import { findings } from '@keelson/db';
+import { findings } from '@tulia/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FakeAdvisor, sanitizeText } from './services/advisor';
 import { setupOwner, startTestApp, type TestApp, type TestClient } from './testing';

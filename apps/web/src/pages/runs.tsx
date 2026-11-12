@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import {
   EmptyState,
   PageHeader,
@@ -9,8 +10,7 @@ import {
   TH,
   THead,
   TR,
-} from '@keelson/ui';
-import { Link } from '@tanstack/react-router';
+} from '@tulia/ui';
 import { Activity } from 'lucide-react';
 import { duration, RunStateBadge } from '../components/run-status';
 import { useRuns } from '../lib/runs';
@@ -22,7 +22,7 @@ export default function RunsPage() {
     <>
       <PageHeader
         title="Runs"
-        description="Every discovery, operation and workflow Keelson has run, newest first."
+        description="Every discovery, operation and workflow Tulia has run, newest first."
       />
       {runs.isLoading ? (
         <Skeleton className="h-64" />

@@ -5,7 +5,7 @@
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { startTestDatabase, type TestDatabase } from '@keelson/db/testing';
+import { startTestDatabase, type TestDatabase } from '@tulia/db/testing';
 import type { FastifyInstance, InjectOptions } from 'fastify';
 import { buildApp } from './app';
 import { bootstrap } from './bootstrap';
@@ -27,13 +27,13 @@ export async function startTestApp(
   hooks: RouteHooks = {},
 ): Promise<TestApp> {
   const database = await startTestDatabase();
-  const dataDir = mkdtempSync(join(tmpdir(), 'keelson-test-'));
+  const dataDir = mkdtempSync(join(tmpdir(), 'tulia-test-'));
   const config = loadConfig({
     NODE_ENV: 'test',
     DATABASE_URL: database.url,
-    KEELSON_DATA_DIR: dataDir,
-    KEELSON_LOG_LEVEL: 'warn',
-    KEELSON_FAKE_INTEGRATIONS: '1',
+    TULIA_DATA_DIR: dataDir,
+    TULIA_LOG_LEVEL: 'warn',
+    TULIA_FAKE_INTEGRATIONS: '1',
     ...env,
   });
   const ctx = await bootstrap(config, () => {});
@@ -62,8 +62,8 @@ export class TestClient {
     if (this.cookie) headers.cookie = this.cookie;
     if (this.csrf && opts.method && opts.method !== 'GET') headers['x-csrf-token'] = this.csrf;
     const res = await this.app.inject({ ...opts, headers });
-    const setCookie = res.cookies.find((c) => c.name === 'keelson_session');
-    if (setCookie) this.cookie = setCookie.value ? `keelson_session=${setCookie.value}` : undefined;
+    const setCookie = res.cookies.find((c) => c.name === 'tulia_session');
+    if (setCookie) this.cookie = setCookie.value ? `tulia_session=${setCookie.value}` : undefined;
     const body = res.body ? safeJson(res.body) : undefined;
     if (body && typeof body === 'object' && 'csrfToken' in body) this.csrf = String(body.csrfToken);
     // biome-ignore lint/suspicious/noExplicitAny: test responses are asserted field by field

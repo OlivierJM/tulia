@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Bundles an app entry point (TypeScript) into dist/ with esbuild. Workspace packages (@keelson/*)
+// Bundles an app entry point (TypeScript) into dist/ with esbuild. Workspace packages (@tulia/*)
 // are compiled in; npm dependencies stay external and are installed by `pnpm deploy` in the image.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -30,7 +30,7 @@ const result = await build({
   sourcemap: true,
   logLevel: 'warning',
   loader: { '.sh': 'text', '.yaml': 'text', '.hbs': 'text', '.sql': 'text' },
-  define: { 'process.env.KEELSON_VERSION': JSON.stringify(pkg.version) },
+  define: { 'process.env.TULIA_VERSION': JSON.stringify(pkg.version) },
   banner: {
     js: "import { createRequire as __kcr } from 'node:module'; const require = __kcr(import.meta.url);",
   },
@@ -39,7 +39,7 @@ const result = await build({
       name: 'externalize-npm',
       setup(b) {
         b.onResolve({ filter: /^[^./]/ }, (a) =>
-          a.path.startsWith('@keelson/') ? undefined : { path: a.path, external: true },
+          a.path.startsWith('@tulia/') ? undefined : { path: a.path, external: true },
         );
       },
     },

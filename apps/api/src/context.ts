@@ -1,6 +1,6 @@
-import type { Db } from '@keelson/db';
-import type { Vault } from '@keelson/db/crypto';
-import type { AnyOperation, Engine, FakeExecutor, WorkflowRunner } from '@keelson/ops';
+import type { Db } from '@tulia/db';
+import type { Vault } from '@tulia/db/crypto';
+import type { AnyOperation, Engine, FakeExecutor, WorkflowRunner } from '@tulia/ops';
 import type pg from 'pg';
 import type { Config } from './config';
 import type { Advisor } from './services/advisor';
@@ -20,6 +20,6 @@ export interface AppContext {
   runner: WorkflowRunner;
   /** The simulated executor (fake mode); tests read its state. */
   fakeExecutor?: FakeExecutor;
-  /** The optional AI advisor (KEELSON_AI_ADVISOR=1); null when the instance has it off. */
+  /** The optional AI advisor (TULIA_AI_ADVISOR=1); null when the instance has it off. */
   advisor?: Advisor | null;
 }

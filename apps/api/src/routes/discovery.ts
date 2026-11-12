@@ -1,4 +1,4 @@
-import { discoveries, runSteps, servers, workspaces } from '@keelson/db';
+import { discoveries, runSteps, servers, workspaces } from '@tulia/db';
 import {
   createRun,
   discoverySteps,
@@ -6,8 +6,8 @@ import {
   latestDiscovery,
   persistDiscovery,
   runDriftScan,
-} from '@keelson/ops';
-import { idParam } from '@keelson/shared';
+} from '@tulia/ops';
+import { idParam } from '@tulia/shared';
 import { desc, eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -96,7 +96,7 @@ export const discoveryRoutes = (ctx: AppContext) =>
           throw new ApiError(
             502,
             'host_key_scan_failed',
-            step?.error ?? run.error ?? 'Keelson could not reach the server.',
+            step?.error ?? run.error ?? 'Tulia could not reach the server.',
             { runId },
           );
         }
@@ -235,7 +235,7 @@ export const discoveryRoutes = (ctx: AppContext) =>
       },
     );
 
-    // Report upload (Part C.2 #4): for servers Keelson cannot reach yet.
+    // Report upload (Part C.2 #4): for servers Tulia cannot reach yet.
     app.post(
       '/servers/:id/discovery/upload',
       {
@@ -250,7 +250,7 @@ export const discoveryRoutes = (ctx: AppContext) =>
         const server = await getServer(ctx, auth.workspaceId, req.params.id);
         if (!/={10,} 0\. RUN INFO ={10,}/.test(req.body.report)) {
           throw badRequest(
-            'This does not look like a keelson-discover.sh report. Upload the .txt file the script printed at the end.',
+            'This does not look like a tulia-discover.sh report. Upload the .txt file the script printed at the end.',
           );
         }
         const { discoveryId, data } = await persistDiscovery(ctx.db, {

@@ -1,4 +1,4 @@
-import { Button, cn, type Status, StatusBadge } from '@keelson/ui';
+import { Button, cn, type Status, StatusBadge } from '@tulia/ui';
 import { Check, Copy } from 'lucide-react';
 import { type ReactNode, type SelectHTMLAttributes, useState } from 'react';
 import { toast } from 'sonner';

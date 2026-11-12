@@ -1,6 +1,6 @@
-import type { Severity } from '@keelson/shared';
-import { PageHeader } from '@keelson/ui';
 import { useNavigate, useSearch } from '@tanstack/react-router';
+import type { Severity } from '@tulia/shared';
+import { PageHeader } from '@tulia/ui';
 import { FindingsList } from './server-detail';
 
 /** Open findings across the fleet; the overview's severity tiles link here. */

@@ -2,10 +2,10 @@
  * Integration harness for multi-server operations: a Postgres, an engine with the real SSH executor,
  * and a migration with an approved plan so additive steps can run.
  */
-import { approvals, migrations, plans, runs, servers, sshKeys, workspaces } from '@keelson/db';
-import { Vault } from '@keelson/db/crypto';
-import { startTestDatabase, type TestDatabase } from '@keelson/db/testing';
-import { FakeGitHub, FakeLightsail } from '@keelson/integrations';
+import { approvals, migrations, plans, runs, servers, sshKeys, workspaces } from '@tulia/db';
+import { Vault } from '@tulia/db/crypto';
+import { startTestDatabase, type TestDatabase } from '@tulia/db/testing';
+import { FakeGitHub, FakeLightsail } from '@tulia/integrations';
 import { eq } from 'drizzle-orm';
 import sodium from 'libsodium-wrappers';
 import { buildRegistry } from './catalog';

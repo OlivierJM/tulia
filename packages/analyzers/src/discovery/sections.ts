@@ -1,5 +1,5 @@
 /**
- * Low-level helpers for keelson-discover output: split into numbered sections, then into
+ * Low-level helpers for tulia-discover output: split into numbered sections, then into
  * `$ command` blocks and `-- title` SQL tables.
  */
 export interface Section {

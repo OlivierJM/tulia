@@ -7,9 +7,9 @@ import {
   servers,
   sshKeys,
   workspaces,
-} from '@keelson/db';
-import { Vault } from '@keelson/db/crypto';
-import { startTestDatabase, type TestDatabase } from '@keelson/db/testing';
+} from '@tulia/db';
+import { Vault } from '@tulia/db/crypto';
+import { startTestDatabase, type TestDatabase } from '@tulia/db/testing';
 import { eq } from 'drizzle-orm';
 import sodium from 'libsodium-wrappers';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -119,10 +119,10 @@ afterAll(async () => {
 });
 
 describe('engine', () => {
-  it('refuses real servers unless KEELSON_ALLOW_REMOTE=1', async () => {
+  it('refuses real servers unless TULIA_ALLOW_REMOTE=1', async () => {
     const r = await run(engine(false), 'SCAN_HOST_KEY');
     expect(r.state).toBe('failed');
-    expect(r.step.error).toMatch(/KEELSON_ALLOW_REMOTE/);
+    expect(r.step.error).toMatch(/TULIA_ALLOW_REMOTE/);
   });
 
   it('refuses hosts that are not on the allowlist', async () => {

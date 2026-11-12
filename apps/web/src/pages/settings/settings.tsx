@@ -1,5 +1,5 @@
-import { PageHeader, Tabs, TabsContent, TabsList, TabsTrigger } from '@keelson/ui';
 import { useNavigate, useSearch } from '@tanstack/react-router';
+import { PageHeader, Tabs, TabsContent, TabsList, TabsTrigger } from '@tulia/ui';
 import { ConnectionsSettings } from './connections';
 import { MembersSettings } from './members';
 import { NotificationsSettings } from './notifications';
@@ -26,7 +26,7 @@ export default function SettingsPage() {
     <>
       <PageHeader
         title="Settings"
-        description="Workspace, people, connections and the health of this Keelson instance."
+        description="Workspace, people, connections and the health of this Tulia instance."
       />
       <Tabs
         value={current}

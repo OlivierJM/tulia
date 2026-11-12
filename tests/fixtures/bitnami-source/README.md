@@ -14,7 +14,7 @@ the discovery, backup, transfer and cutover integration tests.
 | Drift | `APP_DEBUG=true`, duplicate `SESSION_*`, a `.env` value under `/opt/bitnami`, `chmod -R 777` uploads | same |
 | Not migrated | `.env.save1`, the file `.env\`, `temp-folder/`, `releases/894`, `/home/bitnami/backup_script.sh`, a Supervisor program, phpMyAdmin | same |
 
-Versions differ where Debian 11 packages differ from Bitnami's bundled builds; nothing in Keelson
+Versions differ where Debian 11 packages differ from Bitnami's bundled builds; nothing in Tulia
 depends on those patch versions.
 
 The release content is `tests/fixtures/laravel-app` plus the real deployment scripts from
@@ -28,5 +28,5 @@ apt sources are pinned to snapshot.debian.org because Debian 11 mirrors drift ou
 Build context is `tests/fixtures`:
 
 ```bash
-docker build -f tests/fixtures/bitnami-source/Dockerfile -t keelson-test-bitnami-source tests/fixtures
+docker build -f tests/fixtures/bitnami-source/Dockerfile -t tulia-test-bitnami-source tests/fixtures
 ```

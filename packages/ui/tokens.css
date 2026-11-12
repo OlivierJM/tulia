@@ -1,5 +1,5 @@
 /*
- * Keelson design tokens (Part D.2). Import after `@import "tailwindcss";`.
+ * Tulia design tokens (Part D.2). Import after `@import "tailwindcss";`.
  * Neutral slate base, one deep-teal accent, semantic status colours, light and dark themes.
  * Theme follows the OS unless <html data-theme="light|dark"> is set.
  */

@@ -1,6 +1,6 @@
-import type { Server } from '@keelson/shared';
-import { Badge, Button, cn, Field, Input, Skeleton, Textarea } from '@keelson/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Server } from '@tulia/shared';
+import { Badge, Button, cn, Field, Input, Skeleton, Textarea } from '@tulia/ui';
 import { Check, CircleCheck, KeyRound, Server as ServerIcon, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { api, errorMessage, fieldErrors } from '../lib/api';
@@ -54,7 +54,7 @@ function Progress({ step }: { step: number }) {
 
 /**
  * Add server in three steps (Part D.4 #1): choose instance → confirm host key fingerprint → add key
- * and discover. A report from keelson-discover.sh can be uploaded instead for unreachable servers.
+ * and discover. A report from tulia-discover.sh can be uploaded instead for unreachable servers.
  */
 export function AddServerFlow({
   onCreated,
@@ -239,7 +239,7 @@ function ChooseStep({ onCreated }: { onCreated: (s: Server) => void }) {
       )}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
-          label="Name in Keelson"
+          label="Name in Tulia"
           hint="Lowercase letters, numbers and dashes."
           error={errors.name}
         >
@@ -320,13 +320,13 @@ function HostKeyStep({
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm">
-        Keelson connected to{' '}
+        Tulia connected to{' '}
         <span className="font-mono">
           {server.host}:{server.port}
         </span>{' '}
         and read its host key. Compare the fingerprint with the one in the Lightsail console (or run{' '}
         <code className="font-mono">ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code> on the
-        server). Keelson will refuse any other key from now on.
+        server). Tulia will refuse any other key from now on.
       </p>
       {scan.isLoading ? (
         <Skeleton className="h-16" />
@@ -361,9 +361,9 @@ function HostKeyStep({
                 onChange={(e) => setAllow(e.target.checked)}
               />
               <span>
-                Allow Keelson to run operations on <span className="font-mono">{server.host}</span>
+                Allow Tulia to run operations on <span className="font-mono">{server.host}</span>
                 <span className="block text-muted-foreground">
-                  Adds it to the workspace allowlist. Real servers also need KEELSON_ALLOW_REMOTE=1.
+                  Adds it to the workspace allowlist. Real servers also need TULIA_ALLOW_REMOTE=1.
                 </span>
               </span>
             </label>
@@ -414,7 +414,7 @@ function KeyAndDiscoverStep({
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm">
-        Choose the private key Keelson should use. It is stored encrypted and only used by catalog
+        Choose the private key Tulia should use. It is stored encrypted and only used by catalog
         operations. Discovery only reads the server.
       </p>
       {items.length > 0 ? (
@@ -494,10 +494,10 @@ export function UploadReport({ server, onDone }: { server: Server; onDone: () =>
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm">
-        For servers Keelson cannot reach yet: run the read-only discovery script on the server, then
+        For servers Tulia cannot reach yet: run the read-only discovery script on the server, then
         upload the report it writes.
       </p>
-      <CodeBlock>{`sudo bash keelson-discover.sh /opt/bitnami/nginx/html php\n# then copy the /tmp/keelson-discovery-*.txt file it prints`}</CodeBlock>
+      <CodeBlock>{`sudo bash tulia-discover.sh /opt/bitnami/nginx/html php\n# then copy the /tmp/tulia-discovery-*.txt file it prints`}</CodeBlock>
       <label className="flex flex-col gap-1.5 text-sm font-medium">
         Report file
         <input

@@ -60,7 +60,7 @@ export interface RemoteExecutor {
 export class HostKeyMismatchError extends Error {
   constructor(expected: string, actual: string) {
     super(
-      `Host key mismatch: expected ${expected}, the server presented ${actual}. Keelson refused to connect.`,
+      `Host key mismatch: expected ${expected}, the server presented ${actual}. Tulia refused to connect.`,
     );
   }
 }
@@ -95,7 +95,7 @@ export class SshExecutor implements RemoteExecutor {
       conn.connect({
         host,
         port,
-        username: 'keelson-host-key-scan',
+        username: 'tulia-host-key-scan',
         readyTimeout: this.opts.readyTimeoutMs ?? 15_000,
         algorithms: {
           serverHostKey: ['ssh-ed25519', 'ecdsa-sha2-nistp256', 'rsa-sha2-512', 'rsa-sha2-256'],
@@ -116,7 +116,7 @@ export class SshExecutor implements RemoteExecutor {
   private connect(target: Target): Promise<ssh2.Client> {
     if (!target.hostKeyFingerprint) {
       return Promise.reject(
-        new Error('The host key of this server is not pinned. Keelson refuses to connect.'),
+        new Error('The host key of this server is not pinned. Tulia refuses to connect.'),
       );
     }
     return new Promise((resolve, reject) => {
@@ -281,7 +281,7 @@ export class SshExecutor implements RemoteExecutor {
 export function withPayload(script: string, payload: string | Buffer | undefined): string {
   if (payload === undefined) return script;
   const b64 = (typeof payload === 'string' ? Buffer.from(payload) : payload).toString('base64');
-  return `KEELSON_PAYLOAD_B64='${b64}'\n${script}`;
+  return `TULIA_PAYLOAD_B64='${b64}'\n${script}`;
 }
 
 export function bufferStream(data: string | Buffer): Readable {
