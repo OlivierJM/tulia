@@ -4,8 +4,8 @@ Current phase: 0 · Last verified: — · `pnpm verify`: not yet run
 ## Phase 0 — Foundation and tooling  ⏳
 - [x] 0.1 Repository bootstrap
 - [x] 0.2 setup / dev / verify / e2e scripts; dev Postgres compose
-- [ ] 0.3 Keelson CI workflow   ← next
-- [ ] 0.4 Brand and UI packages, app shell, empty Overview
+- [x] 0.3 Keelson CI workflow
+- [ ] 0.4 Brand and UI packages, app shell, empty Overview   ← next
 - [ ] 0.5 Dockerfile and production compose with healthchecks
 
 ## Phase 1 — Workspace, auth and fleet registry
