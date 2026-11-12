@@ -1,7 +1,12 @@
 import type { FastifyInstance } from 'fastify';
 import type { AppContext } from '../context';
+import { auditRoutes } from './audit';
 import { authRoutes } from './auth';
+import { memberRoutes } from './members';
+import { secretRoutes } from './secrets';
+import { serverRoutes } from './servers';
 import { setupRoutes } from './setup';
+import { sshKeyRoutes } from './ssh-keys';
 
 export interface RouteHooks {
   /** Called after the first-run wizard creates a workspace (seeds the demo when asked). */
@@ -15,4 +20,9 @@ export async function registerApiRoutes(
 ): Promise<void> {
   await api.register(setupRoutes(ctx, hooks));
   await api.register(authRoutes(ctx));
+  await api.register(serverRoutes(ctx));
+  await api.register(sshKeyRoutes(ctx));
+  await api.register(memberRoutes(ctx));
+  await api.register(secretRoutes(ctx));
+  await api.register(auditRoutes(ctx));
 }

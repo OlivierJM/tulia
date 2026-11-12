@@ -16,6 +16,7 @@
     "@keelson/brand": "workspace:*",
     "@keelson/cli": "workspace:*",
     "@keelson/db": "workspace:*",
+    "@keelson/ops": "workspace:*",
     "@keelson/shared": "workspace:*",
     "@keelson/worker": "workspace:*",
     "argon2": "^0.45.2",

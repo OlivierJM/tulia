@@ -11,8 +11,8 @@ Current phase: 1 · Last verified: 2026-11-12T10:35Z · `pnpm verify`: passing
 ## Phase 1 — Workspace, auth and fleet registry  ⏳
 - [x] 1.1 Drizzle schema and envelope encryption
 - [x] 1.2 Auth: setup token, owner, login/logout, sessions, roles, TOTP, rate limits, CSRF
-- [ ] 1.3 Servers CRUD, SSH keys, audit events   ← next
-- [ ] 1.4 Fake integrations, demo seed, `keelson` CLI
+- [x] 1.3 Servers CRUD, SSH keys, audit events
+- [ ] 1.4 Fake integrations, demo seed, `keelson` CLI   ← next
 - [ ] 1.5 UI: wizard, login, Fleet, Server detail, Settings, Audit log
 
 ## Phase 2 — SSH runner, discovery and drift

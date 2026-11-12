@@ -73,14 +73,12 @@ export async function buildApp(ctx: AppContext, hooks: RouteHooks = {}): Promise
       });
     }
     if (status < 500) {
-      return reply
-        .code(status)
-        .send({
-          error: {
-            code: (err as { code?: string }).code ?? 'bad_request',
-            message: (err as Error).message,
-          },
-        });
+      return reply.code(status).send({
+        error: {
+          code: (err as { code?: string }).code ?? 'bad_request',
+          message: (err as Error).message,
+        },
+      });
     }
     req.log.error({ err }, 'unhandled error');
     return reply.code(500).send({
