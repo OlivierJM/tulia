@@ -1,9 +1,12 @@
-import type { AuditEvent, Finding } from '@keelson/shared';
+import type { AuditEvent, DiscoveryData, Finding, Severity } from '@keelson/shared';
 import {
+  Button,
   Card,
   CardContent,
   CardHeader,
   CardTitle,
+  Dialog,
+  DialogContent,
   EmptyState,
   ErrorNotice,
   PageHeader,
@@ -16,13 +19,29 @@ import {
   TabsList,
   TabsTrigger,
 } from '@keelson/ui';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
-import { Activity, ChevronLeft, FileSearch, KeyRound, ListChecks, ScrollText } from 'lucide-react';
+import {
+  Activity,
+  ChevronLeft,
+  FileSearch,
+  KeyRound,
+  ListChecks,
+  ScanSearch,
+  ScrollText,
+  Upload,
+} from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { AddServerFlow, UploadReport } from '../components/add-server';
 import { CopyButton, Fact, PolicyBadge } from '../components/common';
+import { DiscoveryView } from '../components/discovery-view';
 import { osLabel } from '../components/os-label';
-import { api } from '../lib/api';
+import { duration, RunStateBadge } from '../components/run-status';
+import { api, errorMessage } from '../lib/api';
 import { useFindings, useServer } from '../lib/queries';
+import { useRuns } from '../lib/runs';
+import { usePermission } from '../lib/shell-data';
 
 const tabs = ['summary', 'findings', 'discovery', 'runs', 'profile', 'activity'] as const;
 
@@ -31,6 +50,19 @@ export default function ServerDetailPage() {
   const { tab } = useSearch({ from: '/app/fleet/$serverId' });
   const navigate = useNavigate({ from: '/fleet/$serverId' });
   const server = useServer(serverId);
+  const qc = useQueryClient();
+  const canRun = usePermission('operations.run');
+  const canWrite = usePermission('servers.write');
+  const [dialog, setDialog] = useState<'pin' | 'upload' | null>(null);
+  const discover = useMutation({
+    mutationFn: () => api<{ runId: string }>(`/servers/${serverId}/discover`, { body: {} }),
+    onSuccess: (r) => {
+      toast.success('Discovery started');
+      qc.invalidateQueries({ queryKey: ['runs'] });
+      navigate({ to: '/runs/$runId', params: { runId: r.runId } });
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
   const current = tabs.includes(tab as (typeof tabs)[number]) ? (tab as string) : 'summary';
 
   if (server.isLoading) {
@@ -90,7 +122,64 @@ export default function ServerDetailPage() {
             </span>
           </span>
         }
+        actions={
+          <>
+            {canWrite ? (
+              <Button variant="secondary" onClick={() => setDialog('upload')}>
+                <Upload aria-hidden="true" />
+                Upload report
+              </Button>
+            ) : null}
+            {s.hostKeyPinnedAt ? (
+              canRun ? (
+                <Button onClick={() => discover.mutate()} disabled={discover.isPending}>
+                  <ScanSearch aria-hidden="true" />
+                  Run discovery
+                </Button>
+              ) : null
+            ) : canWrite ? (
+              <Button onClick={() => setDialog('pin')}>
+                <KeyRound aria-hidden="true" />
+                Confirm host key
+              </Button>
+            ) : null}
+          </>
+        }
       />
+      <Dialog open={dialog !== null} onOpenChange={(o) => !o && setDialog(null)}>
+        {dialog === 'upload' ? (
+          <DialogContent
+            side="right"
+            title="Upload a discovery report"
+            description="Read-only facts from keelson-discover.sh, for servers Keelson cannot reach yet."
+          >
+            <UploadReport
+              server={s}
+              onDone={() => {
+                setDialog(null);
+                toast.success('Report uploaded');
+                qc.invalidateQueries({ queryKey: ['discovery', s.id] });
+                qc.invalidateQueries({ queryKey: ['findings'] });
+              }}
+            />
+          </DialogContent>
+        ) : dialog === 'pin' ? (
+          <DialogContent
+            side="right"
+            title="Connect to this server"
+            description="Confirm the host key, add a key and run discovery."
+          >
+            <AddServerFlow
+              startAt={1}
+              existing={s}
+              onDone={({ runId }) => {
+                setDialog(null);
+                if (runId) navigate({ to: '/runs/$runId', params: { runId } });
+              }}
+            />
+          </DialogContent>
+        ) : null}
+      </Dialog>
       <Tabs
         value={current}
         onValueChange={(v) => navigate({ search: { tab: v === 'summary' ? undefined : v } })}
@@ -156,18 +245,10 @@ export default function ServerDetailPage() {
           <FindingsList serverId={s.id} />
         </TabsContent>
         <TabsContent value="discovery">
-          <EmptyState
-            icon={FileSearch}
-            title="No discovery yet"
-            description="Run discovery to read this server's system, PHP, web server, database, app and release layout. Discovery never changes the server."
-          />
+          <DiscoveryTab serverId={s.id} />
         </TabsContent>
         <TabsContent value="runs">
-          <EmptyState
-            icon={ListChecks}
-            title="No runs on this server"
-            description="Operations run on this server show up here with their steps and logs."
-          />
+          <ServerRuns serverId={s.id} />
         </TabsContent>
         <TabsContent value="profile">
           <EmptyState
@@ -184,10 +265,37 @@ export default function ServerDetailPage() {
   );
 }
 
+const severityFilters: (Severity | undefined)[] = [undefined, 'critical', 'high', 'medium', 'low'];
+
 export function FindingsList({ serverId }: { serverId?: string }) {
-  const findings = useFindings({ serverId, status: 'open' });
-  if (findings.isLoading) return <Skeleton className="h-32" />;
-  const items: Finding[] = findings.data?.items ?? [];
+  const [severity, setSeverity] = useState<Severity | undefined>();
+  const findings = useFindings({ serverId, status: 'open', severity });
+  return (
+    <div className="flex flex-col gap-3">
+      <fieldset className="flex flex-wrap gap-1">
+        <legend className="sr-only">Filter by severity</legend>
+        {severityFilters.map((sv) => (
+          <Button
+            key={sv ?? 'all'}
+            size="sm"
+            variant={severity === sv ? 'secondary' : 'ghost'}
+            aria-pressed={severity === sv}
+            onClick={() => setSeverity(sv)}
+          >
+            {sv ? sv.charAt(0).toUpperCase() + sv.slice(1) : 'All'}
+          </Button>
+        ))}
+      </fieldset>
+      {findings.isLoading ? (
+        <Skeleton className="h-32" />
+      ) : (
+        <FindingItems items={findings.data?.items ?? []} />
+      )}
+    </div>
+  );
+}
+
+function FindingItems({ items }: { items: Finding[] }) {
   if (items.length === 0) {
     return (
       <EmptyState
@@ -207,6 +315,7 @@ export function FindingsList({ serverId }: { serverId?: string }) {
             {f.blocking ? <span className="text-xs text-blocked">Blocks plan approval</span> : null}
           </div>
           <p className="text-sm text-muted-foreground">{f.message}</p>
+          <Evidence evidence={f.evidence} />
           <p className="text-xs text-muted-foreground">
             {f.source} · <span className="font-mono">{f.rule}</span>
           </p>
@@ -246,5 +355,92 @@ function ActivityList({ targetId }: { targetId: string }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+function Evidence({ evidence }: { evidence: Record<string, unknown> }) {
+  const items =
+    (evidence.items as
+      | { file?: string; line?: number; text?: string; keys?: string[] }[]
+      | undefined) ?? [];
+  if (items.length === 0) return null;
+  return (
+    <ul className="mt-1 flex flex-col gap-1 rounded-md bg-muted p-2 font-mono text-xs">
+      {items.slice(0, 6).map((e, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: evidence has no stable id
+        <li key={i} className="break-all">
+          {e.file ? `${e.file}${e.line ? `:${e.line}` : ''}` : ''}{' '}
+          {e.keys ? `keys: ${e.keys.join(', ')}` : ''}{' '}
+          {e.text ? <span className="text-muted-foreground">{e.text}</span> : null}
+        </li>
+      ))}
+      {items.length > 6 ? (
+        <li className="text-muted-foreground">and {items.length - 6} more</li>
+      ) : null}
+    </ul>
+  );
+}
+
+function DiscoveryTab({ serverId }: { serverId: string }) {
+  const q = useQuery({
+    queryKey: ['discovery', serverId],
+    queryFn: () =>
+      api<{
+        latest: { version: number; source: string; createdAt: string; data: DiscoveryData } | null;
+      }>(`/servers/${serverId}/discovery`),
+  });
+  if (q.isLoading) return <Skeleton className="h-64" />;
+  if (!q.data?.latest) {
+    return (
+      <EmptyState
+        icon={FileSearch}
+        title="No discovery yet"
+        description="Run discovery to read this server's system, PHP, web server, database, app and release layout. Discovery never changes the server."
+      />
+    );
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm text-muted-foreground">
+        Version {q.data.latest.version} ·{' '}
+        {q.data.latest.source === 'upload' ? 'uploaded report' : 'read over SSH'} ·{' '}
+        <RelativeTime value={q.data.latest.createdAt} />
+      </p>
+      <DiscoveryView data={q.data.latest.data} />
+    </div>
+  );
+}
+
+function ServerRuns({ serverId }: { serverId: string }) {
+  const runs = useRuns({ serverId });
+  const items = runs.data?.items ?? [];
+  if (runs.isLoading) return <Skeleton className="h-32" />;
+  if (items.length === 0)
+    return (
+      <EmptyState
+        icon={ListChecks}
+        title="No runs on this server"
+        description="Operations run on this server show up here with their steps and logs."
+      />
+    );
+  return (
+    <ul className="flex flex-col divide-y divide-border rounded-md border border-border bg-surface-raised">
+      {items.map((r) => (
+        <li key={r.id} className="flex flex-wrap items-center gap-3 p-3 text-sm">
+          <Link
+            to="/runs/$runId"
+            params={{ runId: r.id }}
+            className="flex-1 font-medium hover:text-accent hover:underline"
+          >
+            {r.title}
+          </Link>
+          <RunStateBadge state={r.state} />
+          <span className="text-muted-foreground">
+            <RelativeTime value={r.createdAt} />{' '}
+            {r.startedAt ? `· ${duration(r.startedAt, r.finishedAt)}` : ''}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -189,16 +189,14 @@ export class IntegrationProvider {
         delivery = { sent: false, error: (err as Error).message };
       }
     }
-    await this.db
-      .insert(notifications)
-      .values({
-        workspaceId,
-        event: n.event,
-        title: n.title,
-        body: n.body,
-        link: n.link ?? null,
-        delivery,
-      });
+    await this.db.insert(notifications).values({
+      workspaceId,
+      event: n.event,
+      title: n.title,
+      body: n.body,
+      link: n.link ?? null,
+      delivery,
+    });
   }
 
   async notifier(workspaceId: string): Promise<Notifier> {

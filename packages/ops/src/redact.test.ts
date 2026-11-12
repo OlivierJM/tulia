@@ -18,6 +18,11 @@ describe('redact', () => {
     expect(redact(`before\n${key}\nafter`)).toBe('before\n[REDACTED PRIVATE KEY BLOCK]\nafter');
   });
 
+  it('does not mistake prose about .env keys for an nginx env directive', () => {
+    expect(redact('MEDIUM   Duplicate .env keys (1)')).toBe('MEDIUM   Duplicate .env keys (1)');
+    expect(redact('    env APP_KEY abc;')).toBe('    env APP_KEY [REDACTED];');
+  });
+
   it('keeps discovery placeholders and plain facts', () => {
     expect(redact('DB_PASSWORD=<hidden>\nPHP 8.1.18 (cli)')).toBe(
       'DB_PASSWORD=<hidden>\nPHP 8.1.18 (cli)',

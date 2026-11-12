@@ -296,7 +296,7 @@ export default function SetupWizardPage() {
             </>
           }
         >
-          <AddServerFlow onCreated={() => finish()} />
+          <AddServerFlow onDone={() => finish()} />
         </StepCard>
       ) : null}
     </AuthLayout>

@@ -20,7 +20,8 @@ Current phase: 2 · Last verified: 2026-11-12T13:10Z · `pnpm verify`: passing
 - [x] 2.2 SCAN_HOST_KEY, DISCOVER_*, SCAN_DRIFT; discovery parsers
 - [x] 2.3 Report upload
 - [x] 2.4 Bitnami source fixture container
-- [ ] 2.5 UI: Add server, Discovery tabs, Findings, Operations catalog   ← next
+- [x] 2.5 UI: Add server, Discovery tabs, Findings, Operations catalog
+- [ ] Phase 2 close-out: run `pnpm verify` and `pnpm e2e`, refresh screenshots, phase commit, tag phase-2   ← next
 
 ## Phase 3 — Compatibility, PHP policy and plans
 - [ ] 3.1 Composer constraint parser

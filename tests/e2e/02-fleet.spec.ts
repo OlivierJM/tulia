@@ -16,9 +16,10 @@ test('adds a server from the (fake) Lightsail catalog and records it in the audi
   await dialog.getByLabel('Name in Keelson').fill('e2e-server');
   await dialog.getByLabel('SSH user').fill('ubuntu');
   await expectAccessible(page);
-  await dialog.getByRole('button', { name: 'Add server' }).click();
-  await expect(page.getByRole('heading', { name: /e2e-server/ })).toBeVisible();
-  await expectAccessible(page);
+  await dialog.getByRole('button', { name: 'Continue' }).click();
+  await expect(dialog.getByText(/host key fingerprint/)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('link', { name: 'e2e-server' })).toBeVisible();
 
   await page.goto('/audit');
   await expect(page.getByRole('cell', { name: 'server.created' }).first()).toBeVisible();

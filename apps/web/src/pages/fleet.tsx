@@ -209,12 +209,14 @@ export default function FleetPage() {
           description="Register a server so Keelson can read it. Nothing on the server changes."
         >
           <AddServerFlow
-            onCreated={(server) =>
-              navigate({
-                to: '/fleet/$serverId',
-                params: { serverId: server.id },
-                search: { tab: undefined },
-              })
+            onDone={({ server, runId }) =>
+              runId
+                ? navigate({ to: '/runs/$runId', params: { runId } })
+                : navigate({
+                    to: '/fleet/$serverId',
+                    params: { serverId: server.id },
+                    search: { tab: undefined },
+                  })
             }
           />
         </DialogContent>

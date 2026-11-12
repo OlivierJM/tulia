@@ -17,7 +17,9 @@ const expected: Record<string, string> = {
 
 describe('Sekela deployment fixtures', () => {
   it.each(Object.entries(expected))('%s is byte-for-byte the staging file', (file, prefix) => {
-    const sha = createHash('sha256').update(readFileSync(join(dir, file))).digest('hex');
+    const sha = createHash('sha256')
+      .update(readFileSync(join(dir, file)))
+      .digest('hex');
     expect(sha.slice(0, 16)).toBe(prefix);
   });
 });

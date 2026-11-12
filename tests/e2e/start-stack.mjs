@@ -52,6 +52,6 @@ const env = {
 if (existsSync('apps/api/dist/cli.js')) {
   sh('node', ['apps/api/dist/cli.js', 'migrate'], { env });
 }
-const child = spawn('node', ['apps/api/dist/main.js'], { stdio: 'inherit', env });
+const child = spawn('node', ['apps/api/dist/supervisor.js'], { stdio: 'inherit', env });
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => child.kill(sig));
 child.on('exit', (code) => process.exit(code ?? 0));
