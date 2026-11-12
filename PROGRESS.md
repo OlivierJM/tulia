@@ -48,10 +48,10 @@ Current phase: 7 · Last verified: 2026-11-12T22:40Z · `pnpm verify`: passing
 - [x] 7.1 kits/laravel-release and generator
 - [x] 7.2 SET_CI_TARGET, DISPATCH_REHEARSAL, rehearsal checks
 - [x] 7.3 Cutover unlock rule
-- [ ] 7.4 UI: Rehearsal stage   ← next
+- [x] 7.4 UI: Rehearsal stage (kit change sets, typed-repo PR, live rehearsals and checks)
 
 ## Phase 8 — Cutover and rollback
-- [ ] 8.1 Cutover workflow (G.9)
+- [ ] 8.1 Cutover workflow (G.9)   ← next
 - [ ] 8.2 Rollback workflow and monitoring checks
 - [ ] 8.3 UI: Cutover stage
 
@@ -62,6 +62,7 @@ Current phase: 7 · Last verified: 2026-11-12T22:40Z · `pnpm verify`: passing
 - [ ] 9.4 README, runbooks, CHANGELOG v1.0.0
 
 ## Operator actions
+- [ ] GATE 7: merge the kit's pipeline PR in Support-Education/sekela_backend, then run two real rehearsals on staging from the Rehearse stage
 - [ ] GATE 5: launch a throwaway Lightsail Nginx instance, run Prepare target against it, confirm OS, default user, Nginx version (≥ 1.25.1 avoids ADR 0010's translation) and that ppa:ondrej/php offers PHP 8.3 ≥ 8.3.36 (open item H.1), then delete it
 - [ ] GATE 2: register the real staging server, pin its host key, allowlist it, set KEELSON_ALLOW_REMOTE=1 and run discovery from the UI (see Part F, Phase 2)
 

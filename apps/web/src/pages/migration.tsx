@@ -18,9 +18,11 @@ import { Link, useParams } from '@tanstack/react-router';
 import { ChevronLeft, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { BackupsCard } from '../components/backups-card';
+import { KitPanel } from '../components/kit-panel';
 import { PlanReview, StageTracker, TierBadge } from '../components/plan';
+import { RehearsalPanel } from '../components/rehearsal-panel';
 import { RunStateBadge } from '../components/run-status';
-import { StagePanel } from '../components/stage-panel';
+import { focusStage, StagePanel } from '../components/stage-panel';
 import { api, errorMessage } from '../lib/api';
 import { type Approval, useMigration } from '../lib/migrations';
 import { usePermission } from '../lib/shell-data';
@@ -162,6 +164,12 @@ export default function MigrationPage() {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-6">
           <StagePanel migration={d} />
+          {focusStage(d) === 'rehearse' || d.rehearsals.length ? (
+            <RehearsalPanel migration={d} />
+          ) : null}
+          {d.plan && ['restore', 'rehearse'].includes(focusStage(d) ?? '') ? (
+            <KitPanel migrationId={d.id} />
+          ) : null}
           <Card>
             <CardHeader>
               <CardTitle>{d.stage === 'done' ? 'Done' : `${stageLabels[d.stage]} stage`}</CardTitle>

@@ -63,6 +63,8 @@ test('new migration wizard → plan review → request approval → approve', as
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Next: Restore' })).toBeVisible();
 
+  const migrationUrl = page.url();
+
   // Restore pauses for the destructive RESTORE_DATABASE approval with the server name typed.
   await page.getByRole('button', { name: 'Start Restore' }).click();
   await expect(page).toHaveURL(/\/runs\//);
@@ -82,6 +84,29 @@ test('new migration wizard → plan review → request approval → approve', as
   await approve.click();
   await page.goto(runUrl);
   await expect(page.getByText('Succeeded').first()).toBeVisible({ timeout: 60_000 });
+
+  // Rehearse: the kit's pipeline change set opens a PR only with the repo name typed.
+  await page.goto(migrationUrl);
+  await expect(page.getByRole('heading', { name: 'Next: Rehearse' })).toBeVisible();
+  await expect(page.getByText('0 of 2 passed', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Open pull request' }).first().click();
+  const openPr = page.getByRole('dialog').getByRole('button', { name: 'Open pull request' });
+  await expect(openPr).toBeDisabled();
+  await page
+    .getByLabel(/Type the repository name to confirm/)
+    .fill('Support-Education/sekela_backend');
+  await expectAccessible(page);
+  await openPr.click();
+  await expect(page.getByRole('link', { name: /Pull request #\d+/ }).first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Start Rehearse' }).click();
+  await expect(page).toHaveURL(/\/runs\//);
+  await expect(page.getByText('Succeeded').first()).toBeVisible({ timeout: 60_000 });
+  await page.goBack();
+  await expect(page.getByText('2 of 2 passed', { exact: false })).toBeVisible();
+  await expect(page.getByText('cutover is unlocked', { exact: false })).toBeVisible();
+  await expect(page.getByText('Rehearsal 2', { exact: true })).toBeVisible();
+  await expectAccessible(page);
 });
 
 test('approvals inbox works on a phone', async ({ page }) => {
