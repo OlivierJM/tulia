@@ -1,15 +1,15 @@
 # Keelson build progress
-Current phase: 0 · Last verified: — · `pnpm verify`: not yet run
+Current phase: 1 · Last verified: 2026-11-12T10:35Z · `pnpm verify`: passing
 
-## Phase 0 — Foundation and tooling  ⏳
+## Phase 0 — Foundation and tooling  ✅ (tag phase-0)
 - [x] 0.1 Repository bootstrap
 - [x] 0.2 setup / dev / verify / e2e scripts; dev Postgres compose
 - [x] 0.3 Keelson CI workflow
 - [x] 0.4 Brand and UI packages, app shell, empty Overview
-- [ ] 0.5 Dockerfile and production compose with healthchecks   ← next
+- [x] 0.5 Dockerfile and production compose with healthchecks
 
-## Phase 1 — Workspace, auth and fleet registry
-- [ ] 1.1 Drizzle schema and envelope encryption
+## Phase 1 — Workspace, auth and fleet registry  ⏳
+- [ ] 1.1 Drizzle schema and envelope encryption   ← next
 - [ ] 1.2 Auth: setup token, owner, login/logout, sessions, roles, TOTP, rate limits, CSRF
 - [ ] 1.3 Servers CRUD, SSH keys, audit events
 - [ ] 1.4 Fake integrations, demo seed, `keelson` CLI
@@ -68,6 +68,7 @@ Current phase: 0 · Last verified: — · `pnpm verify`: not yet run
 - [0001](docs/decisions/0001-biome-instead-of-eslint-prettier.md) Use Biome instead of ESLint + Prettier
 - [0002](docs/decisions/0002-pnpm-run-setup.md) `pnpm run setup` because `pnpm setup` is a pnpm built-in
 - [0003](docs/decisions/0003-toolchain-versions.md) Toolchain versions and source-first workspace packages
+- [0004](docs/decisions/0004-single-image-supervisor.md) One image: tini + a Node supervisor running API and worker
 
 ## Known issues
 - (none)

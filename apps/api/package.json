@@ -1,0 +1,23 @@
+{
+  "name": "@keelson/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --clear-screen=false src/main.ts",
+    "build": "node ../../scripts/bundle.mjs main=src/main.ts supervisor=src/supervisor.ts worker=../worker/src/main.ts cli=../cli/src/index.ts"
+  },
+  "dependencies": {
+    "@fastify/static": "^10.1.10",
+    "@keelson/cli": "workspace:*",
+    "@keelson/worker": "workspace:*",
+    "fastify": "^5.12.8",
+    "pg": "^8.23.1",
+    "pino": "^10.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.15"
+  }
+}

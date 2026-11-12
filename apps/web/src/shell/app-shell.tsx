@@ -153,7 +153,6 @@ export function AppShell() {
         Skip to content
       </a>
       <aside
-        aria-label="Main navigation"
         className={cn(
           'sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-sidebar px-3 py-4 md:flex',
           collapsed ? 'w-16' : 'w-60',
@@ -171,7 +170,7 @@ export function AppShell() {
             <Logo className="text-foreground [&_svg]:text-accent" />
           )}
         </div>
-        <nav className="mt-6 flex flex-1 flex-col gap-6">
+        <nav aria-label="Main navigation" className="mt-6 flex flex-1 flex-col gap-6">
           <ul className="flex flex-col gap-0.5">
             {primaryNav.map((item) => (
               <li key={item.to}>
