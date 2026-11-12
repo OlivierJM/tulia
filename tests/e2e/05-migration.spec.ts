@@ -62,6 +62,26 @@ test('new migration wizard → plan review → request approval → approve', as
   await expect(page.getByText('Succeeded').first()).toBeVisible({ timeout: 60_000 });
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Next: Restore' })).toBeVisible();
+
+  // Restore pauses for the destructive RESTORE_DATABASE approval with the server name typed.
+  await page.getByRole('button', { name: 'Start Restore' }).click();
+  await expect(page).toHaveURL(/\/runs\//);
+  await expect(page.getByText('Waiting for approval').first()).toBeVisible({ timeout: 60_000 });
+  const runUrl = page.url();
+  await page.goto('/approvals');
+  await page
+    .getByRole('button', { name: /Restore the database.*sekela-staging-e2e/ })
+    .first()
+    .click();
+  const approve = page.getByRole('button', { name: 'Approve', exact: true });
+  await expect(approve).toBeDisabled();
+  await page
+    .getByLabel(/Type the server name to approve \(sekela-staging-e2e\)/)
+    .fill('sekela-staging-e2e');
+  await expectAccessible(page);
+  await approve.click();
+  await page.goto(runUrl);
+  await expect(page.getByText('Succeeded').first()).toBeVisible({ timeout: 60_000 });
 });
 
 test('approvals inbox works on a phone', async ({ page }) => {

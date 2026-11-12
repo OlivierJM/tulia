@@ -1,5 +1,5 @@
 # Keelson build progress
-Current phase: 6 · Last verified: 2026-11-12T21:30Z · `pnpm verify`: passing
+Current phase: 7 · Last verified: 2026-11-12T22:40Z · `pnpm verify`: passing
 
 ## Phase 0 — Foundation and tooling  ✅ (tag phase-0)
 - [x] 0.1 Repository bootstrap
@@ -40,12 +40,12 @@ Current phase: 6 · Last verified: 2026-11-12T21:30Z · `pnpm verify`: passing
 - [x] 5.2 Templates rendered and validated
 - [x] 5.3 UI: Prepare target stage
 
-## Phase 6 — Restore and permissions  ⏳
+## Phase 6 — Restore and permissions  ✅ (tag phase-6)
 - [x] 6.1 RESTORE_DATABASE, RESTORE_RELEASE, APPLY_PERMISSIONS, HEALTH_CHECK
 - [x] 6.2 `.env` builder
 
-## Phase 7 — Pipeline kit and rehearsal gate
-- [ ] 7.1 kits/laravel-release and generator
+## Phase 7 — Pipeline kit and rehearsal gate  ⏳
+- [ ] 7.1 kits/laravel-release and generator   ← next
 - [ ] 7.2 SET_CI_TARGET, DISPATCH_REHEARSAL, rehearsal checks
 - [ ] 7.3 Cutover unlock rule
 - [ ] 7.4 UI: Rehearsal stage
