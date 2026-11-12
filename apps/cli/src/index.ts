@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * `keelson` CLI: init, migrate, doctor, create-admin, seed-demo (Part E.2).
+ * `keelson` CLI: init, migrate, doctor, create-admin, seed-demo, profile-import, setup-link (Part E.2).
  * In the container: `docker compose exec keelson keelson doctor`.
  */
 import { stdin, stdout } from 'node:process';
@@ -10,6 +10,7 @@ import {
   announceSetup,
   bootstrap,
   hashPassword,
+  importProfile,
   issueSetupToken,
   loadConfig,
   runDoctor,
@@ -166,6 +167,33 @@ program
       log(
         `Demo workspace created (${Object.keys(demo.serverIds).length} servers). Sign in as ${opts.email}.`,
       );
+    });
+  });
+
+program
+  .command('profile-import')
+  .description('Add a server profile, or a new version of one, from a YAML file (use - for stdin)')
+  .requiredOption('-w, --workspace <slug>', 'workspace slug (see Settings → Workspace)')
+  .argument('<file>', 'profile YAML, e.g. policies/profiles/sekela-staging.yaml')
+  .action(async (file: string, opts: { workspace: string }) => {
+    const { readFileSync } = await import('node:fs');
+    let text: string;
+    if (file === '-') {
+      const chunks: Buffer[] = [];
+      for await (const c of stdin) chunks.push(c as Buffer);
+      text = Buffer.concat(chunks).toString('utf8');
+    } else {
+      text = readFileSync(file, 'utf8');
+    }
+    await withContext(async (ctx) => {
+      const r = await importProfile(ctx, opts.workspace, text);
+      if (r.issues) {
+        console.error('The profile is not valid:');
+        for (const i of r.issues) console.error(`  ${i.path || '(root)'}: ${i.message}`);
+        process.exitCode = 1;
+        return;
+      }
+      log(`Saved profile ${r.name} version ${r.version}.`);
     });
   });
 

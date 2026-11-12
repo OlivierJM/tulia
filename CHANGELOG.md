@@ -3,5 +3,55 @@
 All notable changes to Keelson are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
-## [Unreleased]
-- Repository bootstrap.
+## [1.0.0] - 2026-11-12
+
+First release: everything needed to move the Sekela backend from Bitnami to clean Nginx + PHP-FPM servers
+on Lightsail, with rehearsals and a rehearsed rollback.
+
+### Added
+
+- **Install and operations.** One Docker image (API, worker and web behind a supervisor) next to Postgres;
+  `docker compose up -d` and a one-time setup link. A first-run wizard with optional two-factor
+  authentication. `keelson` command line: `init`, `migrate`, `doctor`, `create-admin`, `setup-link`,
+  `seed-demo`, `profile-import`. A demo workspace with a simulated fleet.
+- **Security.** Server-side sessions with CSRF protection and rate-limited login; roles (owner, admin,
+  operator, approver, auditor); secrets, SSH keys and credentials encrypted with an instance master key
+  (envelope encryption); an append-only audit log exportable as CSV.
+- **Fleet.** Servers from Lightsail or by address, with the SSH host key confirmed and pinned before first
+  contact; bulk discovery; status and PHP policy badges.
+- **Discovery and findings.** Read-only discovery of OS, PHP, Nginx, database, release layout, scheduler,
+  deploy pipeline and security settings, with secrets redacted. Drift rules and the PHP security policy
+  (patch floors, end-of-life branches, daily fleet check) as data in `policies/`. Findings with evidence,
+  severity filters, a fleet-wide Findings page and CSV export.
+- **Operations engine.** A catalog of typed operations with fixed, hashed scripts; runs with live
+  streaming (SSE), retries, cancellation and resumable transfers; remote access only with
+  `KEELSON_ALLOW_REMOTE=1` and an allowlisted host.
+- **Plans and approvals.** Plans generated from discovery, a target profile and the kit, with a reason for
+  each step and for the target PHP version. Approval tiers (plan-wide for additive steps, individual for
+  destructive steps, one each for cutover and rollback) with the server name typed, four-eyes, expiry and
+  invalidation when the plan changes; plan diffs between versions.
+- **Prepare target and restore.** Provisioning from profiles (base system, PHP from `ppa:ondrej/php` above
+  the floor, MariaDB with a least-privilege user, deploy user, sudo allowlist, Nginx site, disabled
+  scheduler, log rotation); verified backups streamed between servers without a copy on the worker;
+  database, release, `.env` and permission restore with a health check.
+- **Pipeline kit and rehearsals.** The `laravel-release` kit for the app repository (patch download or a
+  pull request opened with the repository name typed); CI pointed at the target; rehearsal deploys checked
+  afterwards. Cutover unlocks after two rehearsals pass on the current plan version.
+- **Cutover and rollback.** Pre-flight checklist; maintenance mode, final backup and file sync, certificate
+  transfer and certbot issuance, scheduler switch that never runs on both servers, static IP move and CI
+  switch; a Roll back button until sign-off that reports writes made on the new server; post-cutover
+  monitoring checks and the owner's sign-off.
+- **Overview and notifications.** A dashboard of servers, findings, PHP compliance, approvals, active
+  migrations and recent runs, each linking to a filtered list; a notifications bell; Slack and email
+  notifications for approvals, failed runs, rehearsals and cutover events.
+- **Optional modules.** strongSwan IPsec tunnels driven by the profile's `tunnels` list; an AI advisor that
+  explains findings from redacted input, off unless the instance and the workspace enable it.
+- **Documentation.** README with an install guide, operator runbooks in `docs/runbooks/`, and decision
+  records in `docs/decisions/`.
+
+### Known limitations
+
+- Server profiles are created and versioned with `keelson profile-import` or the API; there is no profile
+  editor in the UI.
+- The final normal CI deploy after cutover is an operator check, not an automated step.
+- Real-infrastructure gates (GATE 2, 5, 7 and 8 in `PROGRESS.md`) are for the operator to run.

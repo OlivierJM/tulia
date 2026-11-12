@@ -97,6 +97,10 @@ export function WorkspaceSettings() {
                 />
               )}
             </Field>
+            <p className="-mt-2 text-xs text-muted-foreground">
+              Slug, for the <span className="font-mono">keelson</span> command line:{' '}
+              <span className="font-mono">{ws.data?.slug}</span>
+            </p>
             <Field label="Remote host allowlist" hint="One host or IP per line.">
               {(p) => (
                 <Textarea

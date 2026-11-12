@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { importProfile } from './services/profile-import';
 import { setupOwner, startTestApp, type TestApp, type TestClient } from './testing';
 
 let t: TestApp;
@@ -62,5 +65,22 @@ describe('overview, notifications and exports (Phase 9.1)', () => {
     for (const l of lines.slice(1)) expect(l).not.toMatch(/(^|,)"[=+@]/);
     const audit = await owner.get('/api/v1/audit-events?action=findings.exported');
     expect(audit.body.items.length).toBe(1);
+  });
+});
+
+describe('keelson profile-import', () => {
+  it('saves a profile from YAML and reports validation issues', async () => {
+    const slug = (await owner.get('/api/v1/auth/session')).body.workspace.slug;
+    const yaml = readFileSync(
+      join(import.meta.dirname, '../../../policies/profiles/sekela-staging.yaml'),
+      'utf8',
+    ).replace('name: sekela-staging', 'name: sekela-production');
+    const r = await importProfile(t.ctx, slug, yaml);
+    expect(r).toEqual({ name: 'sekela-production', version: 1 });
+    expect((await importProfile(t.ctx, slug, yaml)).version).toBe(2);
+    const bad = await importProfile(t.ctx, slug, 'name: Not Valid\n');
+    expect(bad.issues?.length).toBeGreaterThan(0);
+    const profiles = (await owner.get('/api/v1/profiles')).body.items as { name: string }[];
+    expect(profiles.map((p) => p.name)).toContain('sekela-production');
   });
 });

@@ -55,12 +55,11 @@ Current phase: 7 · Last verified: 2026-11-12T22:40Z · `pnpm verify`: passing
 - [x] 8.2 Rollback workflow and monitoring checks (HTTP, log errors, FPM, disk, certificate expiry), sign-off
 - [x] 8.3 UI: Cutover stage (pre-flight, typed confirmation, persistent Roll back, sign-off)
 
-## Phase 9 — Fleet operations and polish
+## Phase 9 — Fleet operations and polish  ✅ (tag phase-9)
 - [x] 9.1 Overview dashboard, notifications bell, CSV export of findings (audit CSV since Phase 1)
-
 - [x] 9.2 Optional IPsec module (CONFIGURE/CHECK/DISABLE_IPSEC behind the profile's tunnels)
 - [x] 9.3 Optional AI advisor (KEELSON_AI_ADVISOR=1 + per-workspace switch; explains findings, read-only)
-- [ ] 9.4 README, runbooks, CHANGELOG v1.0.0   ← next
+- [x] 9.4 README with install guide and screenshots, runbooks in docs/runbooks/, CHANGELOG v1.0.0, `keelson profile-import`
 
 ## Operator actions
 - [ ] GATE 8: staging cutover from the UI, verify, rehearse the rollback, cut over again (then production); certbot issuance and the final normal CI deploy are checked here (ADR 0011)

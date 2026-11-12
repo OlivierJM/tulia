@@ -2,29 +2,143 @@
 
 **Move and run your Lightsail fleet with confidence.**
 
-Keelson is a fleet operations and migration platform for Laravel/PHP servers. It registers servers,
-discovers their real state read-only, flags drift and PHP security findings, and plans, approves and runs
-migrations — with rehearsals and a rehearsed rollback — through a catalog of typed, audited operations.
+Keelson is a fleet operations and migration platform for Laravel/PHP servers on AWS Lightsail. It
+registers servers, discovers their real state read-only, flags drift and PHP security findings, and
+plans, approves and runs migrations, with rehearsals and a rehearsed rollback, through a catalog of
+typed, audited operations. Its first job is moving the Sekela backend from Bitnami to clean Nginx +
+PHP-FPM servers.
 
-> Status: under construction. See [`PROGRESS.md`](PROGRESS.md).
+![Overview](docs/screenshots/overview-light.png)
 
-## Quick start (production)
+## What it does
+
+- **Fleet** — every server with its status, PHP version against the security policy, open findings and
+  last discovery. Adding a server pins its SSH host key before anything runs.
+- **Discovery and findings** — read-only scripts report the OS, PHP, Nginx, database, release layout,
+  scheduler and deploy pipeline. Drift rules and the PHP policy (patch floors, end-of-life branches) turn
+  that into findings with evidence. Secrets are redacted before anything is stored.
+- **Migrations** — a plan generated from the source discovery and a target profile, grouped into stages
+  (Prepare target → Restore → Rehearse → Cut over → Monitor), each step with a tier and a "why".
+- **Approvals** — read-only steps need none; additive steps one approval per plan version; each
+  destructive step its own approval with the server name typed; the cutover and the rollback one each.
+  Editing a plan invalidates its approvals. Someone other than the requester approves.
+- **Rehearsals** — real CI deploys to the new server through the app repository's pipeline (the
+  `laravel-release` kit), checked after each run. Cutover unlocks after two pass.
+- **Cutover and rollback** — maintenance mode, final backup and sync, TLS, scheduler switch (never on
+  both servers), static IP move and CI switch, with a pre-flight checklist and a Roll back button that
+  stays until the owner signs off.
+- **Audit** — every operation, approval and change is an append-only audit event, exportable as CSV.
+
+| Migration | Approvals |
+|---|---|
+| ![Migration](docs/screenshots/migration-light.png) | ![Approvals](docs/screenshots/approvals-light.png) |
+| **Fleet** | **Server** |
+| ![Fleet](docs/screenshots/fleet-light.png) | ![Server](docs/screenshots/server-light.png) |
+
+Dark mode screenshots are in [`docs/screenshots/`](docs/screenshots/).
+
+## Install
+
+You need Docker with Compose v2 and about 1 GB of free memory. Keelson runs as one container next to
+Postgres.
 
 ```bash
+git clone <this repository> keelson && cd keelson
 docker compose -f deploy/docker-compose.yml up -d
-# open http://localhost:8080 and follow the first-run wizard
 ```
+
+Then get the one-time setup link and open it:
+
+```bash
+docker compose -f deploy/docker-compose.yml logs keelson | grep -A1 "first-run setup"
+```
+
+The wizard creates the owner account and workspace (two-factor authentication is offered), then connects
+AWS and GitHub and adds your first server; those steps can be skipped and done later from Settings, where
+Slack is connected too. The link works once. If you lost it before finishing, print a new one:
+
+```bash
+docker compose -f deploy/docker-compose.yml exec keelson keelson setup-link
+```
+
+To look around first, start with the demo workspace (a simulated fleet with a migration mid-run; nothing
+touches real infrastructure):
+
+```bash
+KEELSON_DEMO=1 KEELSON_FAKE_INTEGRATIONS=1 docker compose -f deploy/docker-compose.yml up -d
+```
+
+### Configuration
+
+Every setting is optional. Put them in `deploy/.env` (Compose reads it) or the environment. The full
+list with comments is in [`.env.example`](.env.example).
+
+| Setting | Default | What it does |
+|---|---|---|
+| `KEELSON_PUBLIC_URL` | `http://localhost:8080` | The URL people use; appears in setup links, emails and Slack |
+| `KEELSON_PORT` | `8080` | Port published on the host |
+| `POSTGRES_PASSWORD` | `keelson` | Password of the bundled Postgres; change it for any shared host |
+| `KEELSON_ALLOW_REMOTE` | `0` | `1` lets operations reach real servers and AWS. Hosts must also be on the workspace allowlist |
+| `KEELSON_SMTP_URL` / `KEELSON_SMTP_FROM` | unset | Email notifications |
+| `KEELSON_DEMO` / `KEELSON_FAKE_INTEGRATIONS` | `0` | Demo workspace and simulated AWS/GitHub/servers |
+| `KEELSON_AI_ADVISOR` + `ANTHROPIC_API_KEY` | `0` | Optional advisor that explains findings ([ADR 0013](docs/decisions/0013-ai-advisor.md)) |
+
+### Connecting AWS, GitHub and Slack
+
+Settings → Connections. Keelson needs:
+
+- **AWS**: an IAM user limited to the Lightsail actions Keelson uses. The exact policy is shown on the
+  connection form and in `packages/integrations/src/lightsail.ts` (`lightsailIamPolicy`).
+- **GitHub**: a fine-grained token for the app repository with Actions (read/write), Variables and
+  Secrets (read/write), Contents and Pull requests (read/write).
+- **Slack**: an incoming webhook URL for your operations channel.
+
+Credentials are encrypted with the instance master key and never shown again.
+
+### Safety model
+
+- Nothing touches a real server or AWS unless `KEELSON_ALLOW_REMOTE=1` **and** the host is on the
+  workspace allowlist (Settings → Workspace).
+- SSH refuses hosts whose key is not pinned; the fingerprint is confirmed when the server is added.
+- Operations are fixed, versioned scripts with typed inputs (Operations page); there is no way to run an
+  arbitrary command. Each run records the script hash and an input hash.
+- Secrets are never logged, stored in plain text, or returned by the API. Output is redacted as it streams.
+
+### Backups and upgrades
+
+Back up two things: the Postgres database and the `keelson-data` volume, which holds the **master key**.
+Without the master key, stored credentials and secrets cannot be decrypted. See
+[the install and upgrade runbook](docs/runbooks/install-and-upgrade.md).
+
+To upgrade, pull or build the new image and run `docker compose up -d`; migrations run on start.
+
+## Runbooks
+
+- [Install, back up and upgrade Keelson](docs/runbooks/install-and-upgrade.md)
+- [Register a real server (GATE 2)](docs/runbooks/register-a-server.md)
+- [Staging cutover (GATE 8)](docs/runbooks/staging-cutover.md)
+- [Production cutover](docs/runbooks/production-cutover.md)
+- [Rolling back](docs/runbooks/rollback.md)
 
 ## Development
 
+Requires Node 24, pnpm 10 and Docker (Postgres and the integration-test containers).
+
 ```bash
-pnpm run setup   # checks tools, installs deps, git hooks, starts Postgres, migrates, seeds the demo
-pnpm dev         # api + worker + web with hot reload
-pnpm verify      # lint, typecheck, unit + integration tests, build
-pnpm e2e         # Playwright against the demo workspace
+pnpm run setup   # checks tools, installs deps and git hooks, starts Postgres, migrates, seeds the demo
+pnpm dev         # api + worker + web with hot reload on http://localhost:5173
+pnpm verify      # lint, typecheck, unit + integration tests (containers), build
+pnpm e2e         # Playwright + axe against the demo workspace
 ```
+
+The dev demo signs in with `demo@keelson.local` / `keelson-demo-password`.
+
+Repository layout: `apps/` (api, worker, web, cli), `packages/` (db, ops, analyzers, integrations,
+shared, ui), `kits/laravel-release`, `policies/` (drift rules, PHP policy, profiles), `templates/`
+(Nginx, PHP-FPM, sudoers, cron, logrotate, IPsec), `tests/` (E2E and container fixtures).
 
 ## Documentation
 
-- [Build plan](docs/BUILD_PLAN.md)
+- [Build plan](docs/BUILD_PLAN.md) and [progress](PROGRESS.md)
 - [Decisions](docs/decisions/)
+- [Changelog](CHANGELOG.md)
