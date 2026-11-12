@@ -1,3 +1,4 @@
+export * from './composer';
 export { parseDiscoveryReport } from './discovery/parse';
 export { splitSections } from './discovery/sections';
 export {
@@ -7,4 +8,4 @@ export {
   loadDriftRules,
   scanDrift,
 } from './drift';
-export * from './composer';
+export * from './php-policy';

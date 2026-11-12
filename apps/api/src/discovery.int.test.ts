@@ -72,7 +72,9 @@ describe('add server, pin, discover (fake executor)', () => {
       'DISCOVER_APP',
       'DISCOVER_PIPELINE',
       'SCAN_DRIFT',
+      'CHECK_PHP_POLICY',
     ]);
+    expect(run.body.steps.at(-1).output).toContain('end of life');
     expect(run.body.steps[0].scriptHash).toMatch(/^[0-9a-f]{64}$/);
     const disc = await owner.get(`/api/v1/servers/${serverId}/discovery`);
     expect(disc.body.latest.data.app.currentRelease).toBe('1113');
@@ -128,5 +130,18 @@ describe('add server, pin, discover (fake executor)', () => {
     expect(one.body.script).toContain('DEPLOYMENT LAYOUT');
     expect(one.body.scriptSha256).toMatch(/^[0-9a-f]{64}$/);
     expect(one.body.tier).toBe('read');
+  });
+});
+
+describe('daily fleet PHP policy check', () => {
+  it('checks every discovered server and records non-compliance', async () => {
+    const { runFleetPolicyCheck } = await import('./services/fleet-check');
+    const runIds = await runFleetPolicyCheck(t.ctx);
+    expect(runIds.length).toBeGreaterThan(0);
+    const run = await owner.get(`/api/v1/runs/${runIds[0]}`);
+    expect(run.body.state).toBe('succeeded');
+    const findings = await owner.get('/api/v1/findings?source=php-policy&status=open');
+    expect(findings.body.items.length).toBeGreaterThan(0);
+    expect(findings.body.items[0].message).toMatch(/end of life|below the security floor/);
   });
 });

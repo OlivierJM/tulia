@@ -4,6 +4,7 @@ export {
   discoverySteps,
   knownHostsLine,
   operations,
+  phpPolicy,
 } from './catalog';
 export type {
   AnyOperation,

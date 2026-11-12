@@ -284,6 +284,9 @@ export class Engine {
         runState,
         runId: run.id,
         actorId: run.createdBy,
+        notify: async (n) => {
+          await this.deps.notify?.(run.workspaceId, n);
+        },
         assertRemoteAllowed: async () => {
           if (server) await this.assertRemoteAllowed(server, this.deps.executorFor(server));
         },

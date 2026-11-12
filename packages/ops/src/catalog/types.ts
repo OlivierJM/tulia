@@ -33,6 +33,8 @@ export interface OpContext {
   actorId: string | null;
   /** Throws unless Keelson may touch this server (pinning aside): KEELSON_ALLOW_REMOTE + allowlist. */
   assertRemoteAllowed: () => Promise<void>;
+  /** In-app + Slack/email notification (filtered by workspace settings). */
+  notify: (n: import('@keelson/integrations').Notification) => Promise<void>;
 }
 
 export interface OpResult<O> {

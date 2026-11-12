@@ -25,13 +25,19 @@ interface Range {
   max?: Bound;
 }
 
-const parts = (v: string) => v.replace(/^v/, '').split('.').filter((p) => p !== '');
+const parts = (v: string) =>
+  v
+    .replace(/^v/, '')
+    .split('.')
+    .filter((p) => p !== '');
 
 function caret(v: string): Range {
   const p = parts(v).map(Number);
   const base = parseVersion(v)!;
-  if ((p[0] ?? 0) > 0 || p.length === 1) return { min: { v: base, inclusive: true }, max: { v: [base[0] + 1, 0, 0], inclusive: false } };
-  if ((p[1] ?? 0) > 0 || p.length === 2) return { min: { v: base, inclusive: true }, max: { v: [0, base[1] + 1, 0], inclusive: false } };
+  if ((p[0] ?? 0) > 0 || p.length === 1)
+    return { min: { v: base, inclusive: true }, max: { v: [base[0] + 1, 0, 0], inclusive: false } };
+  if ((p[1] ?? 0) > 0 || p.length === 2)
+    return { min: { v: base, inclusive: true }, max: { v: [0, base[1] + 1, 0], inclusive: false } };
   return { min: { v: base, inclusive: true }, max: { v: [0, 0, base[2] + 1], inclusive: false } };
 }
 
@@ -39,16 +45,24 @@ function tilde(v: string): Range {
   const p = parts(v);
   const base = parseVersion(v)!;
   // ~8.1 means >=8.1 <9.0; ~8.1.0 means >=8.1.0 <8.2.0
-  if (p.length <= 2) return { min: { v: base, inclusive: true }, max: { v: [base[0] + 1, 0, 0], inclusive: false } };
-  return { min: { v: base, inclusive: true }, max: { v: [base[0], base[1] + 1, 0], inclusive: false } };
+  if (p.length <= 2)
+    return { min: { v: base, inclusive: true }, max: { v: [base[0] + 1, 0, 0], inclusive: false } };
+  return {
+    min: { v: base, inclusive: true },
+    max: { v: [base[0], base[1] + 1, 0], inclusive: false },
+  };
 }
 
 function wildcard(v: string): Range {
   const p = parts(v.replace(/\.[*x]$/i, ''));
   if (v === '*' || p.length === 0) return {};
   const base = parseVersion(p.join('.'))!;
-  if (p.length === 1) return { min: { v: base, inclusive: true }, max: { v: [base[0] + 1, 0, 0], inclusive: false } };
-  return { min: { v: base, inclusive: true }, max: { v: [base[0], base[1] + 1, 0], inclusive: false } };
+  if (p.length === 1)
+    return { min: { v: base, inclusive: true }, max: { v: [base[0] + 1, 0, 0], inclusive: false } };
+  return {
+    min: { v: base, inclusive: true },
+    max: { v: [base[0], base[1] + 1, 0], inclusive: false },
+  };
 }
 
 function single(term: string): Range {
@@ -97,7 +111,17 @@ export function parseConstraint(raw: string): Constraint {
       if (hyphen) {
         const hi = parts(hyphen[2]!);
         const upper: Range =
-          hi.length < 3 ? { max: { v: hi.length === 1 ? [Number(hi[0]) + 1, 0, 0] : [Number(hi[0]), Number(hi[1]) + 1, 0], inclusive: false } } : { max: { v: parseVersion(hyphen[2]!)!, inclusive: true } };
+          hi.length < 3
+            ? {
+                max: {
+                  v:
+                    hi.length === 1
+                      ? [Number(hi[0]) + 1, 0, 0]
+                      : [Number(hi[0]), Number(hi[1]) + 1, 0],
+                  inclusive: false,
+                },
+              }
+            : { max: { v: parseVersion(hyphen[2]!)!, inclusive: true } };
         return [{ min: { v: parseVersion(hyphen[1]!)!, inclusive: true } }, upper];
       }
       return group
@@ -150,7 +174,10 @@ export interface ComposerFacts {
 
 /** Parses composer.json + composer.lock text (for uploads and the kit generator). */
 export function readComposerFiles(composerJson: string, composerLock?: string): ComposerFacts {
-  const json = JSON.parse(composerJson) as { require?: Record<string, string>; config?: { platform?: { php?: string } } };
+  const json = JSON.parse(composerJson) as {
+    require?: Record<string, string>;
+    config?: { platform?: { php?: string } };
+  };
   const facts: ComposerFacts = {
     require: json.require ?? {},
     platformPhp: json.config?.platform?.php ?? null,
@@ -159,12 +186,16 @@ export function readComposerFiles(composerJson: string, composerLock?: string): 
     extRequirements: {},
   };
   if (composerLock) {
-    const lock = JSON.parse(composerLock) as { packages?: { name: string; version: string; require?: Record<string, string> }[] };
+    const lock = JSON.parse(composerLock) as {
+      packages?: { name: string; version: string; require?: Record<string, string> }[];
+    };
     for (const p of lock.packages ?? []) {
       facts.packages[p.name] = p.version;
       for (const [k, v] of Object.entries(p.require ?? {})) {
         if (k === 'php') facts.phpRequirements.push({ package: p.name, constraint: v });
-        else if (k.startsWith('ext-')) (facts.extRequirements[k] ??= []).push(p.name);
+        else if (k.startsWith('ext-')) {
+          facts.extRequirements[k] = [...(facts.extRequirements[k] ?? []), p.name];
+        }
       }
     }
   }
@@ -184,7 +215,12 @@ export interface PhpBranchVerdict {
  * it pins resolution and must be raised when the target branch differs.
  */
 export function phpBranchVerdicts(facts: ComposerFacts, branches: string[]): PhpBranchVerdict[] {
-  const reqs = [...(facts.require.php ? [{ package: '(composer.json require.php)', constraint: facts.require.php }] : []), ...facts.phpRequirements];
+  const reqs = [
+    ...(facts.require.php
+      ? [{ package: '(composer.json require.php)', constraint: facts.require.php }]
+      : []),
+    ...facts.phpRequirements,
+  ];
   return branches.map((branch) => {
     const blockers = reqs.filter((r) => {
       try {

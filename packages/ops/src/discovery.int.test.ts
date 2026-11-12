@@ -88,10 +88,9 @@ beforeAll(async () => {
       stepKey: op,
       operationId: op,
       serverId,
-      input:
-        op === 'SCAN_DRIFT'
-          ? {}
-          : { baseDirectory: '/opt/bitnami/nginx/html', phpExecutable: 'php' },
+      input: op.startsWith('DISCOVER_')
+        ? { baseDirectory: '/opt/bitnami/nginx/html', phpExecutable: 'php' }
+        : {},
     })),
   });
   const state = await engine.executeRun(runId);

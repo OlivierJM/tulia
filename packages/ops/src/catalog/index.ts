@@ -1,8 +1,13 @@
 import { discoveryOperations } from './discovery';
 import { SCAN_HOST_KEY } from './host-key';
+import { policyOperations } from './policy';
 import type { AnyOperation } from './types';
 
-export const operations: AnyOperation[] = [SCAN_HOST_KEY, ...discoveryOperations];
+export const operations: AnyOperation[] = [
+  SCAN_HOST_KEY,
+  ...discoveryOperations,
+  ...policyOperations,
+];
 
 /** The steps of a full read-only discovery run (Run discovery). */
 export const discoverySteps = [
@@ -11,6 +16,7 @@ export const discoverySteps = [
   'DISCOVER_APP',
   'DISCOVER_PIPELINE',
   'SCAN_DRIFT',
+  'CHECK_PHP_POLICY',
 ] as const;
 
 export function buildRegistry(extra: AnyOperation[] = []): Map<string, AnyOperation> {
@@ -24,3 +30,4 @@ export function buildRegistry(extra: AnyOperation[] = []): Map<string, AnyOperat
 
 export { discoverInput } from './discovery';
 export { knownHostsLine } from './host-key';
+export { phpPolicy } from './policy';

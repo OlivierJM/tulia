@@ -58,7 +58,7 @@ export async function startDiscovery(
       stepKey: op,
       operationId: op,
       serverId: server.id,
-      input: op === 'SCAN_DRIFT' ? {} : input,
+      input: op.startsWith('DISCOVER_') ? input : {},
     })),
   });
   await ctx.runner.enqueue(runId);

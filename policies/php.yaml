@@ -1,0 +1,41 @@
+# PHP security policy (Part E.6). Data: update floors here when PHP ships security releases.
+# Facts as of 2026-11-12: 8.5.12, 8.4.27, 8.3.36 and 8.2.35 (21 Oct 2026) fix CVE-2026-109618 and
+# CVE-2026-109619 (unauthenticated RCE, CVSS 9.2). 8.1 is end of life; 8.2 ends 2026-12-31.
+version: 1
+updated: 2026-11-12
+allowedBranches:
+  - branch: "8.3"
+    floor: 8.3.36
+    securitySupportUntil: 2027-12-31
+  - branch: "8.4"
+    floor: 8.4.27
+    securitySupportUntil: 2028-12-31
+  - branch: "8.5"
+    floor: 8.5.12
+    securitySupportUntil: 2029-12-31
+endOfLife:
+  - branch: "8.1"
+    on: 2025-12-31
+  - branch: "8.2"
+    on: 2026-12-31
+advisories:
+  - id: CVE-2026-109618
+    cvss: 9.2
+    fixedIn: [8.5.12, 8.4.27, 8.3.36, 8.2.35]
+  - id: CVE-2026-109619
+    cvss: 9.2
+    fixedIn: [8.5.12, 8.4.27, 8.3.36, 8.2.35]
+upcoming: "PHP 8.4.28, 8.5.13 and 8.6.0 are due 2026-11-19."
+rules:
+  rejectDotZero: true
+  rejectPrereleases: true
+  # Distro builds backport fixes under old version strings, so a version gate cannot verify them.
+  packageSource: ppa:ondrej/php
+  sapi: php-fpm behind nginx
+  unknownVersionIs: below_floor
+# Framework support used when choosing the target branch.
+frameworks:
+  laravel/framework:
+    "10": ["8.1", "8.2", "8.3"]
+    "11": ["8.2", "8.3", "8.4"]
+    "12": ["8.2", "8.3", "8.4", "8.5"]

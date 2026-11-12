@@ -34,11 +34,22 @@ describe('Composer constraints', () => {
 });
 
 describe('Sekela composer files', () => {
-  const json = JSON.stringify({ require: { php: '^8.1', 'lcobucci/jwt': '^5.3' }, config: { platform: { php: '8.1.0' } } });
+  const json = JSON.stringify({
+    require: { php: '^8.1', 'lcobucci/jwt': '^5.3' },
+    config: { platform: { php: '8.1.0' } },
+  });
   const lock = JSON.stringify({
     packages: [
-      { name: 'laravel/framework', version: 'v10.50.4', require: { php: '^8.1', 'ext-mbstring': '*' } },
-      { name: 'lcobucci/jwt', version: '5.3.0', require: { php: '~8.1.0 || ~8.2.0 || ~8.3.0', 'ext-sodium': '*' } },
+      {
+        name: 'laravel/framework',
+        version: 'v10.50.4',
+        require: { php: '^8.1', 'ext-mbstring': '*' },
+      },
+      {
+        name: 'lcobucci/jwt',
+        version: '5.3.0',
+        require: { php: '~8.1.0 || ~8.2.0 || ~8.3.0', 'ext-sodium': '*' },
+      },
       { name: 'laravel/tinker', version: 'v2.11.1', require: { php: '^7.2.5|^8.0' } },
     ],
   });
@@ -52,6 +63,8 @@ describe('Sekela composer files', () => {
   it('caps PHP at 8.3 because of lcobucci/jwt', () => {
     const v = phpBranchVerdicts(facts, ['8.3', '8.4', '8.5']);
     expect(v.find((x) => x.branch === '8.3')?.allowed).toBe(true);
-    expect(v.find((x) => x.branch === '8.4')?.blockers).toEqual([{ package: 'lcobucci/jwt', constraint: '~8.1.0 || ~8.2.0 || ~8.3.0' }]);
+    expect(v.find((x) => x.branch === '8.4')?.blockers).toEqual([
+      { package: 'lcobucci/jwt', constraint: '~8.1.0 || ~8.2.0 || ~8.3.0' },
+    ]);
   });
 });

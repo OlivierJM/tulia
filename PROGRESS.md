@@ -24,8 +24,8 @@ Current phase: 3 · Last verified: 2026-11-12T16:20Z · `pnpm verify`: passing
 
 ## Phase 3 — Compatibility, PHP policy and plans  ⏳
 - [x] 3.1 Composer constraint parser
-- [ ] 3.2 PHP policy engine and daily fleet check   ← next
-- [ ] 3.3 Server profiles with Sekela staging seed
+- [x] 3.2 PHP policy engine and daily fleet check
+- [ ] 3.3 Server profiles with Sekela staging seed   ← next
 - [ ] 3.4 Plan generator, plan versions, approvals service
 - [ ] 3.5 UI: Policies, compliance badges, New migration wizard, plan review, Approvals inbox
 

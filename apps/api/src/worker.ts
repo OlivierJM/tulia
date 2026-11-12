@@ -8,6 +8,7 @@ import { bootstrap } from './bootstrap';
 import { loadConfig } from './config';
 import type { AppContext } from './context';
 import { RUN_QUEUE } from './services/engine';
+import { runFleetPolicyCheck } from './services/fleet-check';
 
 export type ScheduledJob = {
   name: string;
@@ -15,7 +16,13 @@ export type ScheduledJob = {
   handler: (ctx: AppContext) => Promise<void>;
 };
 /** Registered by later phases (daily PHP policy check). */
-export const scheduledJobs: ScheduledJob[] = [];
+export const scheduledJobs: ScheduledJob[] = [
+  {
+    name: 'fleet.php-policy',
+    cron: '15 6 * * *',
+    handler: async (ctx) => void (await runFleetPolicyCheck(ctx)),
+  },
+];
 
 export async function runWorker(): Promise<void> {
   const log = pino({ name: 'worker', level: process.env.KEELSON_LOG_LEVEL ?? 'info' });
