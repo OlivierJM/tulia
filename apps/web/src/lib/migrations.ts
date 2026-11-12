@@ -41,6 +41,8 @@ export interface InboxApproval extends Approval {
   migrationName: string;
   serverName: string | null;
   step: PlanStep | null;
+  /** For a cutover or rollback group approval: the steps it covers. */
+  groupSteps: Pick<PlanStep, 'key' | 'title' | 'server' | 'why'>[] | null;
   planSummary: {
     additiveSteps: Pick<PlanStep, 'key' | 'title' | 'stage' | 'server' | 'why'>[];
     totalSteps: number;
@@ -56,6 +58,9 @@ export interface MigrationDetail {
   status: string;
   kit: string;
   draft: Record<string, unknown>;
+  signedOffAt: string | null;
+  preflight: { key: string; label: string; ok: boolean; detail: string }[];
+  rollbackWrites: { newWrites: boolean | null; changedTables: string[]; at: string } | null;
   source: {
     id: string;
     name: string;
@@ -87,7 +92,12 @@ export interface MigrationDetail {
   runs: RunSummary[];
   stageRuns: Record<
     string,
-    { runId: string; state: string; steps: { key: string; status: string; error: string | null }[] }
+    {
+      runId: string;
+      state: string;
+      createdAt: string;
+      steps: { key: string; status: string; error: string | null }[];
+    }
   >;
   backups: {
     id: string;

@@ -107,6 +107,57 @@ test('new migration wizard → plan review → request approval → approve', as
   await expect(page.getByText('cutover is unlocked', { exact: false })).toBeVisible();
   await expect(page.getByText('Rehearsal 2', { exact: true })).toBeVisible();
   await expectAccessible(page);
+
+  // Cutover: the pre-flight checklist must be green; the cutover and rollback approvals are missing.
+  await expect(page.getByRole('heading', { name: 'Next: Cut over' })).toBeVisible();
+  const preflight = page.getByRole('list', { name: 'Pre-flight checklist' });
+  await expect(preflight.getByText('(not ready)')).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Start cutover' })).toBeDisabled();
+  const approvals: [RegExp, string][] = [
+    [/Cut over to the new server.*sekela-staging-e2e/, 'sekela-staging-e2e'],
+    [/Restore the final dump.*sekela-staging-e2e/, 'sekela-staging-e2e'],
+    [/Roll back to the old server.*sekela-staging-bitnami/, 'sekela-staging-bitnami'],
+  ];
+  for (const [name, server] of approvals) {
+    await page.goto('/approvals');
+    // The demo migration in this workspace has its own pending rollback approval.
+    const mine = page
+      .getByRole('button', { name })
+      .filter({ hasNotText: 'Sekela staging to Nginx' });
+    await mine.click();
+    if (String(name).startsWith('/Cut'))
+      await expect(page.getByText(/steps this approval covers/)).toBeVisible();
+    await page.getByLabel(/Type the server name to approve/).fill(server);
+    await page.getByRole('button', { name: 'Approve', exact: true }).click();
+    await expect(mine).toHaveCount(0);
+  }
+  await page.goto(migrationUrl);
+  await expect(preflight.getByText('(ready)')).toHaveCount(7);
+  await page.getByRole('button', { name: 'Start cutover' }).click();
+  const startCutover = page.getByRole('dialog').getByRole('button', { name: 'Start cutover' });
+  await expect(startCutover).toBeDisabled();
+  await page.getByLabel(/Type the new server's name/).fill('sekela-staging-e2e');
+  await expectAccessible(page);
+  await startCutover.click();
+  await expect(page).toHaveURL(/\/runs\//);
+  await expect(page.getByText('Succeeded').first()).toBeVisible({ timeout: 60_000 });
+
+  // Roll back stays visible until sign-off, and needs the old server's name.
+  await page.goto(migrationUrl);
+  await expect(page.getByText('Live on sekela-staging-e2e')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Next: Monitor' })).toBeVisible();
+  await page.getByRole('button', { name: 'Roll back' }).click();
+  const rollbackNow = page.getByRole('button', { name: 'Roll back now' });
+  await expect(rollbackNow).toBeDisabled();
+  await page.getByLabel(/Type the old server's name/).fill('sekela-staging-bitnami');
+  await expectAccessible(page);
+  await rollbackNow.click();
+  await expect(page).toHaveURL(/\/runs\//);
+  await expect(page.getByText('Succeeded').first()).toBeVisible({ timeout: 60_000 });
+  await page.goto(migrationUrl);
+  await expect(page.getByText('Rolled back to sekela-staging-bitnami')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Next: Cut over' })).toBeVisible();
+  await expectAccessible(page);
 });
 
 test('approvals inbox works on a phone', async ({ page }) => {

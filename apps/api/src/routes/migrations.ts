@@ -289,6 +289,7 @@ export const migrationRoutes = (ctx: AppContext) =>
           {
             runId: string;
             state: string;
+            createdAt: string;
             steps: { key: string; status: string; error: string | null }[];
           }
         > = {};
@@ -304,6 +305,7 @@ export const migrationRoutes = (ctx: AppContext) =>
             stageRuns[st] = {
               runId: r.id,
               state: r.state,
+              createdAt: r.createdAt.toISOString(),
               steps: rs.map((x) => ({ key: x.stepKey, status: x.status, error: x.error })),
             };
           }

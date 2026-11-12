@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { api, errorMessage } from '../lib/api';
 import type { MigrationDetail } from '../lib/migrations';
 import { usePermission } from '../lib/shell-data';
+import { PreflightList, rolledBack, StartCutover } from './cutover';
 import { TierBadge } from './plan';
 import { StepStatusBadge } from './run-status';
 
@@ -33,7 +34,9 @@ const purpose: Record<(typeof runnable)[number], string> = {
 
 /** The stage that needs attention next: the first runnable stage that has not succeeded. */
 export function focusStage(m: MigrationDetail): (typeof runnable)[number] | null {
-  if (!m.plan) return null;
+  if (!m.plan || m.signedOffAt) return null;
+  // After a rollback the next action is cutting over again.
+  if (rolledBack(m)) return 'cutover';
   for (const s of runnable) {
     if (!m.plan.steps.some((x) => x.stage === s)) continue;
     if (m.stageRuns[s]?.state !== 'succeeded') return s;
@@ -72,7 +75,9 @@ export function StagePanel({ migration: m }: { migration: MigrationDetail }) {
   });
   if (!m.plan || !stage) return null;
   const steps = m.plan.steps.filter((s) => s.stage === stage);
-  const run = m.stageRuns[stage];
+  const latest = m.stageRuns[stage];
+  // After a rollback the earlier cutover run is history: show the checklist fresh.
+  const run = stage === 'cutover' && rolledBack(m) ? undefined : latest;
   const statusOf = (s: PlanStep) => run?.steps.find((x) => x.key === s.key)?.status ?? 'pending';
   const planApproved = m.approvals.some(
     (a) => !a.invalidated && a.stepKey === null && a.decision === 'approved',
@@ -88,7 +93,9 @@ export function StagePanel({ migration: m }: { migration: MigrationDetail }) {
           <CardTitle>Next: {stageLabels[stage as Stage]}</CardTitle>
           <CardDescription>{purpose[stage]}</CardDescription>
         </div>
-        {canRun ? (
+        {canRun && stage === 'cutover' && !busy ? (
+          <StartCutover migration={m} disabled={!planApproved || m.preflight.some((i) => !i.ok)} />
+        ) : canRun ? (
           busy ? (
             <Button asChild>
               <Link to="/runs/$runId" params={{ runId: run.runId }}>
@@ -111,6 +118,7 @@ export function StagePanel({ migration: m }: { migration: MigrationDetail }) {
             The plan needs its approval before this stage can start.
           </p>
         ) : null}
+        {stage === 'cutover' && !busy ? <PreflightList items={m.preflight} /> : null}
         {stage === 'prepare' && bundle ? (
           <p className="rounded-md bg-muted p-3 text-sm">
             Bundle {bundle}

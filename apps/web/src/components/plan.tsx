@@ -1,6 +1,7 @@
 import {
   type PlanStep,
   type Stage,
+  sectionLabels,
   stageLabels,
   stages,
   tierExplanations,
@@ -88,12 +89,12 @@ export function PlanReview({
 }) {
   return (
     <div className="flex flex-col gap-6">
-      {stages
+      {[...stages, 'rollback' as const]
         .filter((s) => steps.some((x) => x.stage === s))
         .map((stage) => (
           <section key={stage} aria-labelledby={`plan-${stage}`}>
             <h3 id={`plan-${stage}`} className="mb-2 text-sm font-semibold">
-              {stageLabels[stage]}
+              {sectionLabels[stage]}
             </h3>
             <ol className="flex flex-col divide-y divide-border rounded-md border border-border bg-surface-raised">
               {steps

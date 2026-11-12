@@ -1,4 +1,4 @@
-import { stageLabels } from '@keelson/shared';
+import { sectionLabels } from '@keelson/shared';
 import {
   Button,
   Card,
@@ -130,7 +130,7 @@ function ReviewPanel({ approval: a }: { approval: InboxApproval }) {
             <dd>
               {a.step
                 ? a.step.why
-                : `${a.planSummary?.additiveSteps.length ?? 0} additive steps on the target, out of ${a.planSummary?.totalSteps ?? 0}. Read-only steps need no approval; destructive and cutover steps are approved one by one.`}
+                : `${a.planSummary?.additiveSteps.length ?? 0} additive steps on the target, out of ${a.planSummary?.totalSteps ?? 0}. Read-only steps need no approval; destructive steps are approved one by one, cutover and rollback once each.`}
             </dd>
           </div>
           <div>
@@ -148,7 +148,9 @@ function ReviewPanel({ approval: a }: { approval: InboxApproval }) {
             <dd>
               {a.tier === 'destructive'
                 ? 'A verified backup is taken earlier in the same plan; the step does not run without it.'
-                : 'The source is not changed by additive steps.'}
+                : a.groupSteps
+                  ? 'A final backup is taken and verified during the cutover, and the old server stays intact until sign-off.'
+                  : 'The source is not changed by additive steps.'}
             </dd>
           </div>
           <div>
@@ -156,13 +158,25 @@ function ReviewPanel({ approval: a }: { approval: InboxApproval }) {
             <dd>An approver, admin or owner other than the requester.</dd>
           </div>
         </dl>
+        {a.groupSteps ? (
+          <details className="text-sm" open>
+            <summary className="cursor-pointer text-accent">
+              The {a.groupSteps.length} steps this approval covers
+            </summary>
+            <ol className="mt-2 flex list-decimal flex-col gap-1 pl-5">
+              {a.groupSteps.map((s) => (
+                <li key={s.key}>{s.title}</li>
+              ))}
+            </ol>
+          </details>
+        ) : null}
         {a.planSummary ? (
           <details className="text-sm">
             <summary className="cursor-pointer text-accent">Show the additive steps</summary>
             <ul className="mt-2 flex flex-col gap-1">
               {a.planSummary.additiveSteps.map((s) => (
                 <li key={s.key}>
-                  <span className="text-muted-foreground">{stageLabels[s.stage]}:</span> {s.title}
+                  <span className="text-muted-foreground">{sectionLabels[s.stage]}:</span> {s.title}
                 </li>
               ))}
             </ul>

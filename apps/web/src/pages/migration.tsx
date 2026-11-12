@@ -1,4 +1,4 @@
-import { operationMeta, stageLabels } from '@keelson/shared';
+import { approvalGroups, isApprovalGroup, operationMeta, stageLabels } from '@keelson/shared';
 import {
   Button,
   Card,
@@ -18,6 +18,7 @@ import { Link, useParams } from '@tanstack/react-router';
 import { ChevronLeft, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { BackupsCard } from '../components/backups-card';
+import { RollbackBar, SignOffCard } from '../components/cutover';
 import { KitPanel } from '../components/kit-panel';
 import { PlanReview, StageTracker, TierBadge } from '../components/plan';
 import { RehearsalPanel } from '../components/rehearsal-panel';
@@ -150,6 +151,8 @@ export default function MigrationPage() {
         </Card>
       </PageHeader>
 
+      <RollbackBar migration={d} />
+
       {d.blockingFindings.length ? (
         <div className="mb-6">
           <ErrorNotice
@@ -164,6 +167,9 @@ export default function MigrationPage() {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-6">
           <StagePanel migration={d} />
+          {plan && !focusStage(d) && d.stageRuns.cutover?.state === 'succeeded' ? (
+            <SignOffCard migration={d} />
+          ) : null}
           {focusStage(d) === 'rehearse' || d.rehearsals.length ? (
             <RehearsalPanel migration={d} />
           ) : null}
@@ -228,10 +234,12 @@ export default function MigrationPage() {
                     >
                       <span className="flex items-center gap-2">
                         <TierBadge tier={a.tier} />
-                        {a.stepKey
-                          ? (plan?.steps.find((s) => s.key === a.stepKey)?.title ??
-                            operationMeta[a.operationId ?? '']?.title)
-                          : 'The whole plan'}
+                        {isApprovalGroup(a.stepKey)
+                          ? approvalGroups[a.stepKey].title
+                          : a.stepKey
+                            ? (plan?.steps.find((s) => s.key === a.stepKey)?.title ??
+                              operationMeta[a.operationId ?? '']?.title)
+                            : 'The whole plan'}
                       </span>
                       {approvalStatus(a)}
                     </li>
