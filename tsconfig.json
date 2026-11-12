@@ -1,6 +1,19 @@
 {
   "extends": "./tsconfig.base.json",
-  "compilerOptions": { "rootDir": "." },
-  "include": ["vitest.config.ts", "tests/**/*.ts"],
-  "references": []
+  "include": [
+    "vitest.config.ts",
+    "tests/**/*.ts",
+    "apps/api/src",
+    "apps/worker/src",
+    "apps/cli/src",
+    "packages/shared/src",
+    "packages/db/src",
+    "packages/db/drizzle.config.ts",
+    "packages/ops/src",
+    "packages/analyzers/src",
+    "packages/integrations/src",
+    "packages/brand/src/index.ts",
+    "kits/*/src"
+  ],
+  "exclude": ["tests/e2e/**", "**/node_modules/**"]
 }

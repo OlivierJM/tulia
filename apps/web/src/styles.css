@@ -1,0 +1,22 @@
+@import "tailwindcss";
+@import "@keelson/ui/tokens.css";
+@source "../../../packages/ui/src";
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes slide-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}

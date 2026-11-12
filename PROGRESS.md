@@ -5,8 +5,8 @@ Current phase: 0 · Last verified: — · `pnpm verify`: not yet run
 - [x] 0.1 Repository bootstrap
 - [x] 0.2 setup / dev / verify / e2e scripts; dev Postgres compose
 - [x] 0.3 Keelson CI workflow
-- [ ] 0.4 Brand and UI packages, app shell, empty Overview   ← next
-- [ ] 0.5 Dockerfile and production compose with healthchecks
+- [x] 0.4 Brand and UI packages, app shell, empty Overview
+- [ ] 0.5 Dockerfile and production compose with healthchecks   ← next
 
 ## Phase 1 — Workspace, auth and fleet registry
 - [ ] 1.1 Drizzle schema and envelope encryption

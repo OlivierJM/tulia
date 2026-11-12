@@ -1,0 +1,178 @@
+/*
+ * Keelson design tokens (Part D.2). Import after `@import "tailwindcss";`.
+ * Neutral slate base, one deep-teal accent, semantic status colours, light and dark themes.
+ * Theme follows the OS unless <html data-theme="light|dark"> is set.
+ */
+
+:root {
+  --background: #ffffff;
+  --surface: #f8fafc;
+  --surface-raised: #ffffff;
+  --foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #556479;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --input: #cbd5e1;
+  --ring: #0f5f5c;
+
+  --accent: #0f5f5c;
+  --accent-hover: #0b4a48;
+  --accent-foreground: #ffffff;
+  --accent-soft: #e6f2f1;
+  --accent-soft-foreground: #0b4a48;
+
+  --status-healthy: #15803d;
+  --status-healthy-soft: #ecfdf3;
+  --status-attention: #b45309;
+  --status-attention-soft: #fffbeb;
+  --status-blocked: #b91c1c;
+  --status-blocked-soft: #fef2f2;
+  --status-unknown: #556479;
+  --status-unknown-soft: #f1f5f9;
+  --status-running: #1d4ed8;
+  --status-running-soft: #eff6ff;
+
+  --sidebar: #f8fafc;
+  --code-bg: #0f172a;
+  --code-fg: #e2e8f0;
+
+  --radius: 8px;
+  --shadow-panel: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -12px rgb(15 23 42 / 0.18);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --background: #0b1220;
+    --surface: #0f172a;
+    --surface-raised: #131d31;
+    --foreground: #e2e8f0;
+    --muted: #1a2438;
+    --muted-foreground: #94a3b8;
+    --border: #1f2a40;
+    --border-strong: #2c3a55;
+    --input: #2c3a55;
+    --ring: #3fb8ae;
+    --accent: #3fb8ae;
+    --accent-hover: #5cc9bf;
+    --accent-foreground: #04201e;
+    --accent-soft: #0f2e2e;
+    --accent-soft-foreground: #7fd6ce;
+    --status-healthy: #4ade80;
+    --status-healthy-soft: #0f2a1c;
+    --status-attention: #fbbf24;
+    --status-attention-soft: #2d230b;
+    --status-blocked: #f87171;
+    --status-blocked-soft: #321414;
+    --status-unknown: #94a3b8;
+    --status-unknown-soft: #1a2438;
+    --status-running: #60a5fa;
+    --status-running-soft: #0f203f;
+    --sidebar: #0d1526;
+    --code-bg: #070c17;
+    --code-fg: #e2e8f0;
+    --shadow-panel: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --background: #0b1220;
+  --surface: #0f172a;
+  --surface-raised: #131d31;
+  --foreground: #e2e8f0;
+  --muted: #1a2438;
+  --muted-foreground: #94a3b8;
+  --border: #1f2a40;
+  --border-strong: #2c3a55;
+  --input: #2c3a55;
+  --ring: #3fb8ae;
+  --accent: #3fb8ae;
+  --accent-hover: #5cc9bf;
+  --accent-foreground: #04201e;
+  --accent-soft: #0f2e2e;
+  --accent-soft-foreground: #7fd6ce;
+  --status-healthy: #4ade80;
+  --status-healthy-soft: #0f2a1c;
+  --status-attention: #fbbf24;
+  --status-attention-soft: #2d230b;
+  --status-blocked: #f87171;
+  --status-blocked-soft: #321414;
+  --status-unknown: #94a3b8;
+  --status-unknown-soft: #1a2438;
+  --status-running: #60a5fa;
+  --status-running-soft: #0f203f;
+  --sidebar: #0d1526;
+  --code-bg: #070c17;
+  --code-fg: #e2e8f0;
+  --shadow-panel: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-foreground: var(--accent-soft-foreground);
+  --color-healthy: var(--status-healthy);
+  --color-healthy-soft: var(--status-healthy-soft);
+  --color-attention: var(--status-attention);
+  --color-attention-soft: var(--status-attention-soft);
+  --color-blocked: var(--status-blocked);
+  --color-blocked-soft: var(--status-blocked-soft);
+  --color-unknown: var(--status-unknown);
+  --color-unknown-soft: var(--status-unknown-soft);
+  --color-running: var(--status-running);
+  --color-running-soft: var(--status-running-soft);
+  --color-sidebar: var(--sidebar);
+  --color-code-bg: var(--code-bg);
+  --color-code-fg: var(--code-fg);
+  --radius-sm: 6px;
+  --radius-md: var(--radius);
+  --radius-lg: 12px;
+  --shadow-panel: var(--shadow-panel);
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --ease-out-panel: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      /* biome-ignore lint/complexity/noImportantStyles: reduced motion must win over component styles */
+      animation-duration: 0.01ms !important;
+      /* biome-ignore lint/complexity/noImportantStyles: reduced motion must win over component styles */
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

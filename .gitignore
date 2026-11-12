@@ -11,3 +11,4 @@ test-results/
 .vite/
 *.log
 .claude/settings.local.json
+apps/web/public/favicon.svg
