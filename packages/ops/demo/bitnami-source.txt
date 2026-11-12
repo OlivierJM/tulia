@@ -1,0 +1,1483 @@
+
+
+==================== 0. RUN INFO ====================
+report:          
+date (local):    Thu Nov 12 10:04:58 UTC 2026
+date (UTC):      Thu Nov 12 10:04:58 UTC 2026
+run as:          root (EUID=0)
+base_directory:  /opt/bitnami/nginx/html
+current:         /opt/bitnami/nginx/html/current -> /opt/bitnami/nginx/html/releases/1113
+.env file used:  /opt/bitnami/nginx/html/.env
+app owner:       bitnami
+web user:        daemon
+php binary:      /usr/bin/php
+nginx binary:    /usr/sbin/nginx
+mysql client:    /usr/bin/mysql
+
+
+==================== 1. OS, HARDWARE, TIME ====================
+
+$ cat /etc/os-release
+PRETTY_NAME="Debian GNU/Linux 11 (bullseye)"
+NAME="Debian GNU/Linux"
+VERSION_ID="11"
+VERSION="11 (bullseye)"
+VERSION_CODENAME=bullseye
+ID=debian
+HOME_URL="https://www.debian.org/"
+SUPPORT_URL="https://www.debian.org/support"
+BUG_REPORT_URL="https://bugs.debian.org/"
+
+$ uname -a
+Linux 1d8e0ec0e7c0 7.2.12-orbstack-00394-gbecdd6130068 #1 SMP PREEMPT Thu Oct 22 22:17:17 UTC 2026 aarch64 GNU/Linux
+
+$ nproc; free -h
+10
+               total        used        free      shared  buff/cache   available
+Mem:           7.8Gi       416Mi       6.3Gi        59Mi       1.2Gi       7.2Gi
+Swap:          8.8Gi          0B       8.8Gi
+
+$ df -hT -x tmpfs -x devtmpfs
+Filesystem     Type     Size  Used Avail Use% Mounted on
+overlay        overlay   34G  6.8G   28G  20% /
+/dev/vdb1      btrfs     34G  6.8G   28G  20% /etc/hosts
+
+$ timedatectl 2>/dev/null || cat /etc/timezone
+Etc/UTC
+
+$ uptime
+ 10:04:58 up  1:56,  0 users,  load average: 0.31, 0.16, 0.14
+
+
+==================== 1b. LIGHTSAIL / EC2 METADATA (IMDSv2) ====================
+metadata service not reachable
+
+
+==================== 2. BITNAMI STACK ====================
+
+$ ls -la /opt/bitnami
+total 8
+drwxr-xr-x 1 root root  6 Nov 12 10:04 .
+drwxr-xr-x 1 root root 14 Nov 12 10:04 ..
+-rw-r--r-- 1 root root 98 Nov 12 10:04 .bitnami_components.json
+-rwxr-xr-x 1 root root 41 Nov 12 10:04 ctlscript.sh
+drwxr-xr-x 1 root root 24 Nov 12 10:04 letsencrypt
+drwxr-xr-x 1 root root  6 Nov 12 10:04 mariadb
+drwxr-xr-x 1 root root  8 Nov 12 10:04 nginx
+drwxr-xr-x 1 root root  6 Nov 12 10:04 php
+drwxr-xr-x 1 root root 18 Nov 12 10:04 phpmyadmin
+
+$ cat /opt/bitnami/.bitnami_components.json 2>/dev/null || cat /opt/bitnami/properties.ini 2>/dev/null
+{"name":"nginx","version":"1.23.4","components":["nginx","php","mariadb","phpmyadmin","varnish"]}
+
+$ /opt/bitnami/ctlscript.sh status 2>/dev/null
+php-fpm already running
+
+$ ls -la /opt/bitnami/letsencrypt /opt/bitnami/bncert-tool* 2>/dev/null
+/opt/bitnami/letsencrypt:
+total 0
+drwxr-xr-x 1 root root 24 Nov 12 10:04 .
+drwxr-xr-x 1 root root  6 Nov 12 10:04 ..
+drwxr-xr-x 1 root root 88 Nov 12 10:04 certificates
+(exit 2)
+
+
+==================== 11. USERS, GROUPS, SUDO ====================
+uid=1(daemon) gid=1(daemon) groups=1(daemon)
+uid=1000(bitnami) gid=1000(bitnami) groups=1000(bitnami),1(daemon)
+uid=33(www-data) gid=33(www-data) groups=33(www-data)
+
+$ getent group daemon www-data bitnami
+daemon:x:1:bitnami
+www-data:x:33:
+bitnami:x:1000:
+
+$ sudo -l -U "bitnami" 2>&1
+Matching Defaults entries for bitnami on 1d8e0ec0e7c0:
+    env_reset, mail_badpass, secure_path=/usr/local/sbin\:/usr/local/bin\:/usr/sbin\:/usr/bin\:/sbin\:/bin
+
+User bitnami may run the following commands on 1d8e0ec0e7c0:
+    (ALL) NOPASSWD: [REDACTED]
+
+$ ls -la /etc/sudoers.d/
+total 8
+drwxr-xr-x 1 root root  20 Nov 12 10:04 .
+drwxr-xr-x 1 root root   6 Nov 12 10:04 ..
+-r--r----- 1 root root  31 Nov 12 10:04 90-bitnami
+-r--r----- 1 root root 958 Jun  4 10:31 README
+
+$ command -v setfacl getfacl
+/usr/bin/setfacl
+/usr/bin/getfacl
+
+
+==================== 12. SSH AND SECURITY ====================
+
+$ sshd -T 2>/dev/null | grep -Ei '^(port|permitrootlogin|passwordauthentication|pubkeyauthentication|kbdinteractiveauthentication|allowusers|allowgroups) '
+port 22
+permitrootlogin without-password
+pubkeyauthentication yes
+passwordauthentication no
+kbdinteractiveauthentication no
+
+$ for f in /etc/ssh/ssh_host_*_key.pub; do ssh-keygen -lf "$f"; done
+1024 SHA256:4oz1V8zWeuaCTYyCFls3heGlL1ALtiYTJVuNQ5WiTqA root@13f4003bf4d3 (DSA)
+256 SHA256:TWdCVi13GAfcyRQXgkq38YoH8RXFRAz0I0zdz/hXt/4 root@13f4003bf4d3 (ECDSA)
+256 SHA256:P+RzOvbRWjv+loetZEl8yj0aovhU7g9S9LfLDAk2Erk root@13f4003bf4d3 (ED25519)
+3072 SHA256:THv88i2U7hvU8U/6yYlQI2jI1ybxrrpDEHJDF3LZJPQ root@13f4003bf4d3 (RSA)
+
+$ for h in /root /home/*; do f="$h/.ssh/authorized_keys"; [ -f "$f" ] && { echo "--- $f"; ssh-keygen -lf "$f"; }; done
+--- /home/bitnami/.ssh/authorized_keys
+256 SHA256:koRWx0+7+RiqdaQpVLDhVC5Y4p2e2M6tGCAgabZeKfo keelson-test (ED25519)
+
+$ ss -tlnp
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess                        
+LISTEN 0      511          0.0.0.0:80        0.0.0.0:*    users:(("nginx",pid=274,fd=6))
+LISTEN 0      128          0.0.0.0:22        0.0.0.0:*    users:(("sshd",pid=1,fd=3))   
+LISTEN 0      80         127.0.0.1:3306      0.0.0.0:*                                  
+LISTEN 0      128             [::]:22           [::]:*    users:(("sshd",pid=1,fd=4))   
+
+$ ufw status verbose 2>/dev/null || echo 'ufw not installed'
+ufw not installed
+
+$ systemctl is-active fail2ban 2>/dev/null; dpkg -l unattended-upgrades 2>/dev/null | tail -1
+
+$ apt-get -s upgrade 2>/dev/null | grep -c '^Inst' | sed 's/^/pending package upgrades: /'
+pending package upgrades: 0
+
+
+==================== 13. OTHER APPS ON THIS SERVER (for fleet reuse) ====================
+
+$ find /opt/bitnami /var/www /home /srv -maxdepth 6 \( -name artisan -o -name wp-config.php \) -type f 2>/dev/null | grep -v '/releases/' | head -20
+
+
+==================== 14. QUICK SUMMARY ====================
+OS:              Debian GNU/Linux 11 (bullseye)
+CPU / RAM:       10 cores / 7.8Gi
+Disk free (/):   28G free of 34G
+PHP:             8.1.34
+Laravel:         Laravel Framework 10.50.4
+Nginx:           1.18.0
+DB connection:   mysql @ 127.0.0.1
+Queue / Session: sync / file
+Base dir:        /opt/bitnami/nginx/html  (current -> /opt/bitnami/nginx/html/releases/1113)
+Releases kept:   6
+Uploads size:    8.0K
+App owner / web: bitnami / daemon
+
+
+==================== 0. RUN INFO ====================
+report:          
+date (local):    Thu Nov 12 10:05:00 UTC 2026
+date (UTC):      Thu Nov 12 10:05:00 UTC 2026
+run as:          root (EUID=0)
+base_directory:  /opt/bitnami/nginx/html
+current:         /opt/bitnami/nginx/html/current -> /opt/bitnami/nginx/html/releases/1113
+.env file used:  /opt/bitnami/nginx/html/.env
+app owner:       bitnami
+web user:        daemon
+php binary:      /usr/bin/php
+nginx binary:    /usr/sbin/nginx
+mysql client:    /usr/bin/mysql
+
+
+==================== 3. PHP ====================
+
+$ "/usr/bin/php" -v
+PHP 8.1.34 (cli) (built: Oct 21 2026 08:22:23) (NTS)
+Copyright (c) The PHP Group
+Zend Engine v4.1.34, Copyright (c) Zend Technologies
+    with Zend OPcache v8.1.34, Copyright (c), by Zend Technologies
+
+$ "/usr/bin/php" --ini
+Configuration File (php.ini) Path: /etc/php/8.1/cli
+Loaded Configuration File:         /etc/php/8.1/cli/php.ini
+Scan for additional .ini files in: /etc/php/8.1/cli/conf.d
+Additional .ini files parsed:      /etc/php/8.1/cli/conf.d/10-mysqlnd.ini,
+/etc/php/8.1/cli/conf.d/10-opcache.ini,
+/etc/php/8.1/cli/conf.d/10-pdo.ini,
+/etc/php/8.1/cli/conf.d/15-xml.ini,
+/etc/php/8.1/cli/conf.d/20-bcmath.ini,
+/etc/php/8.1/cli/conf.d/20-calendar.ini,
+/etc/php/8.1/cli/conf.d/20-ctype.ini,
+/etc/php/8.1/cli/conf.d/20-curl.ini,
+/etc/php/8.1/cli/conf.d/20-dom.ini,
+/etc/php/8.1/cli/conf.d/20-exif.ini,
+/etc/php/8.1/cli/conf.d/20-ffi.ini,
+/etc/php/8.1/cli/conf.d/20-fileinfo.ini,
+/etc/php/8.1/cli/conf.d/20-ftp.ini,
+/etc/php/8.1/cli/conf.d/20-gd.ini,
+/etc/php/8.1/cli/conf.d/20-gettext.ini,
+/etc/php/8.1/cli/conf.d/20-gmp.ini,
+/etc/php/8.1/cli/conf.d/20-iconv.ini,
+/etc/php/8.1/cli/conf.d/20-intl.ini,
+/etc/php/8.1/cli/conf.d/20-mbstring.ini,
+/etc/php/8.1/cli/conf.d/20-mysqli.ini,
+/etc/php/8.1/cli/conf.d/20-pdo_mysql.ini,
+/etc/php/8.1/cli/conf.d/20-pdo_sqlite.ini,
+/etc/php/8.1/cli/conf.d/20-phar.ini,
+/etc/php/8.1/cli/conf.d/20-posix.ini,
+/etc/php/8.1/cli/conf.d/20-readline.ini,
+/etc/php/8.1/cli/conf.d/20-shmop.ini,
+/etc/php/8.1/cli/conf.d/20-simplexml.ini,
+/etc/php/8.1/cli/conf.d/20-soap.ini,
+/etc/php/8.1/cli/conf.d/20-sockets.ini,
+/etc/php/8.1/cli/conf.d/20-sqlite3.ini,
+/etc/php/8.1/cli/conf.d/20-sysvmsg.ini,
+/etc/php/8.1/cli/conf.d/20-sysvsem.ini,
+/etc/php/8.1/cli/conf.d/20-sysvshm.ini,
+/etc/php/8.1/cli/conf.d/20-tokenizer.ini,
+/etc/php/8.1/cli/conf.d/20-xmlreader.ini,
+/etc/php/8.1/cli/conf.d/20-xmlwriter.ini,
+/etc/php/8.1/cli/conf.d/20-xsl.ini,
+/etc/php/8.1/cli/conf.d/20-zip.ini
+
+
+$ "/usr/bin/php" -m
+[PHP Modules]
+bcmath
+calendar
+Core
+ctype
+curl
+date
+dom
+exif
+FFI
+fileinfo
+filter
+ftp
+gd
+gettext
+gmp
+hash
+iconv
+intl
+json
+libxml
+mbstring
+mysqli
+mysqlnd
+openssl
+pcntl
+pcre
+PDO
+pdo_mysql
+pdo_sqlite
+Phar
+posix
+readline
+Reflection
+session
+shmop
+SimpleXML
+soap
+sockets
+sodium
+SPL
+sqlite3
+standard
+sysvmsg
+sysvsem
+sysvshm
+tokenizer
+xml
+xmlreader
+xmlwriter
+xsl
+Zend OPcache
+zip
+zlib
+
+[Zend Modules]
+Zend OPcache
+
+
+$ "/usr/bin/php" -r 'foreach(["memory_limit","upload_max_filesize","post_max_size","max_execution_time","max_input_time","max_input_vars","date.timezone","display_errors","expose_php","opcache.enable","opcache.enable_cli","opcache.validate_timestamps","opcache.revalidate_freq","opcache.revalidate_path","opcache.memory_consumption","realpath_cache_size","disable_functions"] as $k) printf("%-30s %s\n", $k, var_export(ini_get($k), true));'
+memory_limit                   '-1'
+upload_max_filesize            '2M'
+post_max_size                  '8M'
+max_execution_time             '0'
+max_input_time                 '-1'
+max_input_vars                 '1000'
+date.timezone                  ''
+display_errors                 ''
+expose_php                     '1'
+opcache.enable                 '1'
+opcache.enable_cli             '0'
+opcache.validate_timestamps    '1'
+opcache.revalidate_freq        '2'
+opcache.revalidate_path        '0'
+opcache.memory_consumption     '128'
+realpath_cache_size            '4096K'
+disable_functions              ''
+
+$ ls -la /usr/bin/php* /opt/bitnami/php/bin 2>/dev/null; ls /etc/php 2>/dev/null
+lrwxrwxrwx 1 root root      21 Nov 12 10:04 /usr/bin/php -> /etc/alternatives/php
+-rwxr-xr-x 1 root root 5436416 Oct 21 08:22 /usr/bin/php8.1
+
+/opt/bitnami/php/bin:
+total 4
+drwxr-xr-x 1 root root  6 Nov 12 10:04 .
+drwxr-xr-x 1 root root  6 Nov 12 10:04 ..
+lrwxrwxrwx 1 root root 15 Nov 12 10:04 php -> /usr/bin/php8.1
+8.1
+
+
+==================== 3b. PHP-FPM ====================
+
+$ ps -eo user,group,pid,etime,cmd | grep -E '[p]hp-fpm'
+root     root         272       00:03 php-fpm: master process (/etc/php/8.1/fpm/php-fpm.conf)
+
+$ for f in /opt/bitnami/php/etc/php-fpm.conf /opt/bitnami/php/etc/php-fpm.d/*.conf /etc/php/*/fpm/php-fpm.conf /etc/php/*/fpm/pool.d/*.conf; do [ -f "$f" ] && { echo "--- $f"; grep -vE '^[[:space:]]*(;|$)' "$f"; }; done
+--- /etc/php/8.1/fpm/php-fpm.conf
+[global]
+error_log = /var/log/php8.1-fpm.log
+include=/etc/php/8.1/fpm/pool.d/*.conf
+--- /etc/php/8.1/fpm/pool.d/www.conf
+[www]
+user = daemon
+group = daemon
+listen = /opt/bitnami/php/var/run/www.sock
+listen.owner = daemon
+listen.group = daemon
+listen.mode = 0660
+pm = ondemand
+pm.max_children = 5
+request_terminate_timeout = 300
+php_admin_value[memory_limit] = 128M
+php_admin_value[upload_max_filesize] = 40M
+php_admin_value[post_max_size] = 40M
+
+$ ls -la /opt/bitnami/php/var/run/ /run/php/ 2>/dev/null
+/opt/bitnami/php/var/run/:
+total 0
+drwxr-xr-x 1 root   root   16 Nov 12 10:04 .
+drwxr-xr-x 1 root   root    6 Nov 12 10:04 ..
+srw-rw---- 1 daemon daemon  0 Nov 12 10:04 www.sock
+(exit 2)
+
+
+==================== 4. NGINX / APACHE ====================
+
+$ "/usr/sbin/nginx" -V
+nginx version: nginx/1.18.0
+built with OpenSSL 1.1.1w  11 Sep 2023
+TLS SNI support enabled
+configure arguments: --with-cc-opt='-g -O2 -ffile-prefix-map=/build/reproducible-path/nginx-1.18.0=. -fstack-protector-strong -Wformat -Werror=format-security -fPIC -Wdate-time -D_FORTIFY_SOURCE=2' --with-ld-opt='-Wl,-z,relro -Wl,-z,now -fPIC' --prefix=/usr/share/nginx --conf-path=/etc/nginx/nginx.conf --http-log-path=/var/log/nginx/access.log --error-log-path=/var/log/nginx/error.log --lock-path=/var/lock/nginx.lock --pid-path=/run/nginx.pid --modules-path=/usr/lib/nginx/modules --http-client-body-temp-path=/var/lib/nginx/body --http-fastcgi-temp-path=/var/lib/nginx/fastcgi --http-proxy-temp-path=/var/lib/nginx/proxy --http-scgi-temp-path=/var/lib/nginx/scgi --http-uwsgi-temp-path=/var/lib/nginx/uwsgi --with-compat --with-debug --with-pcre-jit --with-http_ssl_module --with-http_stub_status_module --with-http_realip_module --with-http_auth_request_module --with-http_v2_module --with-http_dav_module --with-http_slice_module --with-threads --with-http_gzip_static_module --without-http_browser_module --without-http_geo_module --without-http_limit_req_module --without-http_limit_conn_module --without-http_memcached_module --without-http_referer_module --without-http_split_clients_module --without-http_userid_module
+
+$ "/usr/sbin/nginx" -T 2>&1 | grep -vE '^[[:space:]]*#|^[[:space:]]*$' | grep -vE '^[[:space:]]+[a-z]+/[a-z0-9.+-]+[[:space:]]+[a-z0-9 ]+;$'
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+user daemon daemon;
+worker_processes 1;
+pid /run/nginx.pid;
+events { worker_connections 256; }
+http {
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+    client_max_body_size 40M;
+    server {
+        listen 80 default_server;
+        server_name testapi.sekela.app;
+        root /opt/bitnami/nginx/html/current/public;
+        index index.php;
+        location / { try_files $uri $uri/ /index.php?$query_string; }
+        location ~ \.php$ {
+            fastcgi_pass unix:/opt/bitnami/php/var/run/www.sock;
+            fastcgi_index index.php;
+            include /etc/nginx/fastcgi_params;
+            fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+            fastcgi_read_timeout 300;
+        }
+    }
+}
+types {
+}
+fastcgi_param  QUERY_STRING       $query_string;
+fastcgi_param  REQUEST_METHOD     $request_method;
+fastcgi_param  CONTENT_TYPE       $content_type;
+fastcgi_param  CONTENT_LENGTH     $content_length;
+fastcgi_param  SCRIPT_NAME        $fastcgi_script_name;
+fastcgi_param  REQUEST_URI        $request_uri;
+fastcgi_param  DOCUMENT_URI       $document_uri;
+fastcgi_param  DOCUMENT_ROOT      $document_root;
+fastcgi_param  SERVER_PROTOCOL    $server_protocol;
+fastcgi_param  REQUEST_SCHEME     $scheme;
+fastcgi_param  HTTPS              $https if_not_empty;
+fastcgi_param  GATEWAY_INTERFACE  CGI/1.1;
+fastcgi_param  SERVER_SOFTWARE    nginx/$nginx_version;
+fastcgi_param  REMOTE_ADDR        $remote_addr;
+fastcgi_param  REMOTE_PORT        $remote_port;
+fastcgi_param  REMOTE_USER        $remote_user;
+fastcgi_param  SERVER_ADDR        $server_addr;
+fastcgi_param  SERVER_PORT        $server_port;
+fastcgi_param  SERVER_NAME        $server_name;
+fastcgi_param  REDIRECT_STATUS    200;
+fastcgi_param  HTTP_HOST        $host;
+
+$ ps -eo user,cmd | grep -E '[a]pache2|[h]ttpd' | head -5
+
+
+==================== 4b. SSL CERTIFICATES (public parts only) ====================
+
+$ ls -la /etc/letsencrypt/live 2>/dev/null; ls -la /opt/bitnami/letsencrypt/certificates 2>/dev/null
+total 8
+drwxr-xr-x 1 root root   88 Nov 12 10:04 .
+drwxr-xr-x 1 root root   24 Nov 12 10:04 ..
+-rw-r--r-- 1 root root 1139 Nov 12 10:04 testapi.sekela.app.crt
+-rw------- 1 root root 1704 Nov 12 10:04 testapi.sekela.app.key
+
+
+==================== 9. DATABASE ====================
+DB_CONNECTION=mysql  DB_HOST=127.0.0.1  DB_PORT=3306  DB_DATABASE=sekela  DB_SOCKET=
+
+$ ps -eo user,cmd | grep -E '[m]ysqld|[m]ariadbd|[p]ostgres' | head -3
+root     /bin/sh /usr/bin/mysqld_safe --bind-address=127.0.0.1
+mysql    /usr/sbin/mariadbd --basedir=/usr --datadir=/var/lib/mysql --plugin-dir=/usr/lib/mysql/plugin --user=mysql --bind-address=127.0.0.1 --skip-log-error --pid-file=/run/mysqld/mysqld.pid --socket=/run/mysqld/mysqld.sock
+root     logger -t mysqld -p daemon error
+
+-- server
++---------------------------+-----------+---------+--------------------+-------------------------------------------------------------------------------------------+--------+--------+---------+------------+------+
+| version                   | comment   | charset | collation          | sql_mode                                                                                  | tz     | sys_tz | log_bin | max_packet | lctn |
++---------------------------+-----------+---------+--------------------+-------------------------------------------------------------------------------------------+--------+--------+---------+------------+------+
+| 10.5.29-MariaDB-0+deb11u1 | Debian 11 | utf8mb4 | utf8mb4_general_ci | STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION | SYSTEM | UTC    |       0 |   16777216 |    0 |
++---------------------------+-----------+---------+--------------------+-------------------------------------------------------------------------------------------+--------+--------+---------+------------+------+
+
+-- schemas and sizes (MB)
++--------------------+--------+------+
+| table_schema       | tables | mb   |
++--------------------+--------+------+
+| information_schema |     82 |  0.2 |
+| mysql              |     31 |  2.9 |
+| performance_schema |     80 |  0.0 |
+| sekela             |      5 |  0.1 |
++--------------------+--------+------+
+
+-- engines in sekela
++--------+---+
+| engine | n |
++--------+---+
+| InnoDB | 5 |
++--------+---+
+
+-- table collations in sekela
++--------------------+---+
+| table_collation    | n |
++--------------------+---+
+| utf8mb4_unicode_ci | 5 |
++--------------------+---+
+
+-- largest tables
++-------------+------------+------+
+| table_name  | table_rows | mb   |
++-------------+------------+------+
+| users       |          2 |  0.0 |
+| jobs        |          0 |  0.0 |
+| migrations  |          1 |  0.0 |
+| sessions    |          0 |  0.0 |
+| failed_jobs |          0 |  0.0 |
++-------------+------------+------+
+
+-- routines / triggers / events / views
++----------+----------+--------+-------+
+| routines | triggers | events | views |
++----------+----------+--------+-------+
+|        0 |        0 |      0 |     0 |
++----------+----------+--------+-------+
+
+-- definers used (must exist on target)
+
+-- app user grants
++---------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Grants for root@localhost                                                                                                                                                 |
++---------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| GRANT ALL PRIVILEGES ON *.* TO `root`@`localhost` IDENTIFIED VIA unix_socket OR mysql_native_password USING '[REDACTED]' WITH GRANT OPTION |
+| GRANT PROXY ON ''@'%' TO 'root'@'localhost' WITH GRANT OPTION                                                                                                             |
++---------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+
+-- queue backlog (if database queue)
++--------------+-------------+
+| pending_jobs | failed_jobs |
++--------------+-------------+
+|            0 |           0 |
++--------------+-------------+
+
+
+==================== 0. RUN INFO ====================
+report:          
+date (local):    Thu Nov 12 10:05:00 UTC 2026
+date (UTC):      Thu Nov 12 10:05:00 UTC 2026
+run as:          root (EUID=0)
+base_directory:  /opt/bitnami/nginx/html
+current:         /opt/bitnami/nginx/html/current -> /opt/bitnami/nginx/html/releases/1113
+.env file used:  /opt/bitnami/nginx/html/.env
+app owner:       bitnami
+web user:        daemon
+php binary:      /usr/bin/php
+nginx binary:    /usr/sbin/nginx
+mysql client:    /usr/bin/mysql
+
+
+==================== 5. DEPLOYMENT LAYOUT (releases / current / shared) ====================
+
+$ ls -la "/opt/bitnami/nginx/html"
+total 16
+drwxrwsr-x 1 bitnami daemon 104 Nov 12 10:04 .
+drwxr-xr-x 1 root    root     8 Nov 12 10:04 ..
+-rw-r----- 1 bitnami daemon 700 Nov 12 10:04 .env
+-rw-r--r-- 1 bitnami daemon 700 Nov 12 10:04 .env.save1
+-rw-r--r-- 1 bitnami daemon 700 Nov 12 10:04 .env\
+lrwxrwxrwx 1 bitnami daemon  37 Nov 12 10:04 current -> /opt/bitnami/nginx/html/releases/1113
+drwxrwsr-x 1 bitnami daemon  46 Nov 12 10:04 releases
+drwxrwsr-x 1 bitnami daemon  32 Nov 12 10:04 storage
+drwxrwsr-x 1 bitnami daemon   0 Nov 12 10:04 temp-folder
+
+$ ls -la "/opt/bitnami/nginx/html/releases" 2>/dev/null
+total 0
+drwxrwsr-x 1 bitnami daemon  46 Nov 12 10:04 .
+drwxrwsr-x 1 bitnami daemon 104 Nov 12 10:04 ..
+drwxrwsr-x 1 bitnami daemon 192 Nov 12 10:04 1109
+drwxrwsr-x 1 bitnami daemon 192 Nov 12 10:04 1110
+drwxrwsr-x 1 bitnami daemon 192 Nov 12 10:04 1111
+drwxrwsr-x 1 bitnami daemon 192 Nov 12 10:04 1112
+drwxrwsr-x 1 bitnami daemon 192 Nov 12 10:04 1113
+drwxrwsr-x 1 bitnami daemon 192 Nov 12 10:04 894
+
+$ readlink "/opt/bitnami/nginx/html/current"; readlink -f "/opt/bitnami/nginx/html/current"
+/opt/bitnami/nginx/html/releases/1113
+/opt/bitnami/nginx/html/releases/1113
+lock directory: not present (good)
+
+$ ls -la "/opt/bitnami/nginx/html/current/" | head -60
+total 28
+drwxrwsr-x 1 bitnami daemon  192 Nov 12 10:04 .
+drwxrwsr-x 1 bitnami daemon   46 Nov 12 10:04 ..
+lrwxrwxrwx 1 bitnami daemon   28 Nov 12 10:04 .env -> /opt/bitnami/nginx/html/.env
+drwxrwsr-x 1 bitnami daemon   20 Nov 12 10:04 .github
+-rw-r--r-- 1 bitnami daemon  832 Nov 12 09:37 README.md
+drwxrwsr-x 1 bitnami daemon   16 Nov 12 09:37 app
+-rwxr-xr-x 1 bitnami daemon 6941 Nov 12 09:37 artisan
+drwxrwsr-x 1 bitnami daemon   10 Nov 12 09:37 bootstrap
+-rw-r--r-- 1 bitnami daemon  719 Nov 12 09:37 composer.json
+-rw-r--r-- 1 bitnami daemon 1626 Nov 12 09:37 composer.lock
+drwxrwsr-x 1 bitnami daemon   44 Nov 12 09:37 config
+drwxrwsr-x 1 bitnami daemon   66 Nov 12 09:37 public
+drwxrwsr-x 1 bitnami daemon   14 Nov 12 09:37 routes
+lrwxrwxrwx 1 bitnami daemon   31 Nov 12 10:04 storage -> /opt/bitnami/nginx/html/storage
+drwxrwsr-x 1 bitnami daemon   16 Nov 12 09:37 vendor
+
+$ ls -la "/opt/bitnami/nginx/html/current/storage" "/opt/bitnami/nginx/html/current/.env" "/opt/bitnami/nginx/html/current/public/storage" 2>&1
+ls: cannot access '/opt/bitnami/nginx/html/current/public/storage': No such file or directory
+lrwxrwxrwx 1 bitnami daemon 28 Nov 12 10:04 /opt/bitnami/nginx/html/current/.env -> /opt/bitnami/nginx/html/.env
+lrwxrwxrwx 1 bitnami daemon 31 Nov 12 10:04 /opt/bitnami/nginx/html/current/storage -> /opt/bitnami/nginx/html/storage
+(exit 2)
+
+$ ls -la "/opt/bitnami/nginx/html/shared" 2>/dev/null
+(exit 2)
+
+
+==================== 5b. SIZES (disk planning) ====================
+
+$ du -sh "/opt/bitnami/nginx/html" 2>/dev/null
+604K	/opt/bitnami/nginx/html
+
+$ for r in "/opt/bitnami/nginx/html"/releases/*/; do printf '%-50s %8s  uploads=%s\n' "$r" "$(du -sh "$r" 2>/dev/null | cut -f1)" "$(du -sh "$r/public/uploads" 2>/dev/null | cut -f1)"; done
+/opt/bitnami/nginx/html/releases/1109/                  96K  uploads=8.0K
+/opt/bitnami/nginx/html/releases/1110/                  96K  uploads=8.0K
+/opt/bitnami/nginx/html/releases/1111/                  96K  uploads=8.0K
+/opt/bitnami/nginx/html/releases/1112/                  96K  uploads=8.0K
+/opt/bitnami/nginx/html/releases/1113/                  96K  uploads=8.0K
+/opt/bitnami/nginx/html/releases/894/                   96K  uploads=8.0K
+
+$ du -sh "/opt/bitnami/nginx/html/current/public/uploads" 2>/dev/null; find "/opt/bitnami/nginx/html/current/public/uploads" -type f 2>/dev/null | wc -l
+8.0K	/opt/bitnami/nginx/html/current/public/uploads
+2
+
+$ du -sh "/opt/bitnami/nginx/html/storage" "/opt/bitnami/nginx/html/storage"/* 2>/dev/null
+12K	/opt/bitnami/nginx/html/storage
+
+$ du -sh "/opt/bitnami/nginx/html/storage"/app/* 2>/dev/null
+4.0K	/opt/bitnami/nginx/html/storage/app/backups
+4.0K	/opt/bitnami/nginx/html/storage/app/public
+
+
+==================== 5c. PERMISSIONS / OWNERSHIP ====================
+
+$ stat -c '%U:%G %a %n' "/opt/bitnami/nginx/html" "/opt/bitnami/nginx/html/current" "/opt/bitnami/nginx/html/releases/1113" "/opt/bitnami/nginx/html/storage" "/opt/bitnami/nginx/html/.env" "/opt/bitnami/nginx/html/current/public/uploads" "/opt/bitnami/nginx/html/current/bootstrap/cache" 2>&1
+bitnami:daemon 2775 /opt/bitnami/nginx/html
+bitnami:daemon 777 /opt/bitnami/nginx/html/current
+bitnami:daemon 2775 /opt/bitnami/nginx/html/releases/1113
+bitnami:daemon 2775 /opt/bitnami/nginx/html/storage
+bitnami:daemon 640 /opt/bitnami/nginx/html/.env
+bitnami:daemon 2777 /opt/bitnami/nginx/html/current/public/uploads
+bitnami:daemon 2775 /opt/bitnami/nginx/html/current/bootstrap/cache
+
+$ find "/opt/bitnami/nginx/html/current/public/uploads" ! -user "bitnami" -printf '%u:%g %m %p\n' 2>/dev/null | head -20
+
+$ find "/opt/bitnami/nginx/html/current/public/uploads" ! -readable 2>/dev/null | head -20
+
+$ getfacl -p "/opt/bitnami/nginx/html/storage" 2>/dev/null | head -20
+# file: /opt/bitnami/nginx/html/storage
+# owner: bitnami
+# group: daemon
+# flags: -s-
+user::rwx
+group::rwx
+other::r-x
+
+
+
+==================== 6. .ENV (names; values only for non-secret keys) ====================
+APP_NAME=Sekela
+APP_ENV=staging
+APP_KEY=[REDACTED]
+APP_DEBUG=true
+APP_URL=https://testapi.sekela.app
+LOG_CHANNEL=stack
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE= sekela
+DB_USERNAME=<hidden>
+DB_PASSWORD=[REDACTED]
+SESSION_DRIVER=database
+SESSION_LIFETIME=120
+QUEUE_CONNECTION=sync
+CACHE_DRIVER=file
+FILESYSTEM_DISK=local
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=<hidden>
+MAIL_PASSWORD=[REDACTED]
+MAIL_ENCRYPTION=tls
+BACKUP_TEMP_PATH=/opt/bitnami/nginx/html/storage/app/backup-temp
+   ^ DRIFT: BACKUP_TEMP_PATH references /opt/bitnami
+JWT_SECRET=[REDACTED]
+SESSION_DRIVER=file
+SESSION_LIFETIME=60
+
+
+==================== 7. LARAVEL / COMPOSER ====================
+
+$ php artisan --version
+Laravel Framework 10.50.4
+
+$ php artisan about
+
+  Environment ........................................................
+  Application Name ..................................... Sekela
+  Laravel Version ...................................... 10.50.4
+  PHP Version .......................................... 8.1.34
+  Environment .......................................... staging
+  Debug Mode ........................................... ENABLED
+  URL .................................................. testapi.sekela.app
+  Maintenance Mode ..................................... OFF
+
+  Drivers ............................................................
+  Cache ................................................ file
+  Database ............................................. mysql
+  Queue ................................................ sync
+  Session .............................................. database
+
+$ php artisan tinker (selected config values)
+app.env                                  "staging"
+app.debug                                true
+app.url                                  "https:\/\/testapi.sekela.app"
+app.timezone                             "UTC"
+database.default                         "mysql"
+database.connections.mysql.driver        "mysql"
+queue.default                            "sync"
+cache.default                            "file"
+session.driver                           "database"
+filesystems.default                      "local"
+mail.default                             "smtp"
+logging.default                          "stack"
+broadcasting.default                     "log"
+filesystems local dir perm               775
+filesystems public dir perm              775
+
+
+$ php artisan migrate:status
+  Migration name .............................................. Batch / Status
+  2014_10_12_000000_create_users_table ........................ [1] Ran
+
+$ php artisan schedule:list
+  * * * * *  Closure at: app/Console/Kernel.php:21 ........ Next Due: 1 minute from now
+  0 */8 * * *  php artisan backup:create .................. Next Due: 3 hours from now
+  0 0 * * 0  php artisan backup:cleanup ................... Next Due: 4 days from now
+
+$ ls -la "/opt/bitnami/nginx/html/current/bootstrap/cache"
+total 0
+drwxrwsr-x 1 bitnami daemon 20 Nov 12 09:37 .
+drwxrwsr-x 1 bitnami daemon 10 Nov 12 09:37 ..
+-rw-r--r-- 1 bitnami daemon  0 Nov 12 09:37 .gitignore
+
+
+==================== 7b. composer.json ====================
+[require]
+  php: ^8.1
+  guzzlehttp/guzzle: ^7.2
+  laravel/framework: ^10.10
+  laravel/sanctum: ^3.3
+  laravel/tinker: ^2.8
+  lcobucci/jwt: ^5.3
+  spatie/laravel-backup: ^8.4
+[require-dev]
+  fakerphp/faker: ^1.9.1
+  phpunit/phpunit: ^10.1
+[config.platform] {"php":"8.1.0"}
+[scripts] post-autoload-dump
+
+
+==================== 7c. composer.lock (installed packages and platform requirements) ====================
+[packages]
+  guzzlehttp/guzzle 7.8.1
+  laravel/framework v10.50.4
+  laravel/sanctum v3.3.3
+  laravel/tinker v2.11.1
+  lcobucci/clock 3.2.0
+  lcobucci/jwt 5.3.0
+  nesbot/carbon 2.72.6
+  spatie/laravel-backup 8.8.2
+  symfony/http-kernel v6.4.18
+  symfony/mime v6.4.18
+[packages-dev count] 2
+[platform] {"php":"^8.1"}
+[platform-overrides] {"php":"8.1.0"}
+[php / ext requirements from installed packages]
+  ext-ctype <- laravel/framework (*)
+  ext-filter <- laravel/framework (*)
+  ext-hash <- laravel/framework (*)
+  ext-json <- guzzlehttp/guzzle (*), laravel/sanctum (*), nesbot/carbon (*)
+  ext-mbstring <- laravel/framework (*)
+  ext-openssl <- laravel/framework (*), lcobucci/jwt (*)
+  ext-session <- laravel/framework (*)
+  ext-sodium <- lcobucci/jwt (*)
+  ext-tokenizer <- laravel/framework (*)
+  ext-zip <- spatie/laravel-backup (^1.14.0)
+  php <- guzzlehttp/guzzle (^7.2.5 || ^8.0), laravel/framework (^8.1), laravel/sanctum (^8.0.2), laravel/tinker (^7.2.5|^8.0), lcobucci/clock (~8.1.0 || ~8.2.0 || ~8.3.0), lcobucci/jwt (~8.1.0 || ~8.2.0 || ~8.3.0), nesbot/carbon (^7.1.8 || ^8.0), spatie/laravel-backup (^8.1), symfony/http-kernel (>=8.1), symfony/mime (>=8.1)
+
+
+==================== 7d. vendor platform check ====================
+
+$ grep -oE 'PHP_VERSION_ID >= [0-9]+|extension_loaded\(.[a-z_]+.\)' "/opt/bitnami/nginx/html/current/vendor/composer/platform_check.php" 2>/dev/null | sort -u
+PHP_VERSION_ID >= 80100
+extension_loaded('mbstring')
+extension_loaded('openssl')
+extension_loaded('zip')
+
+
+==================== 0. RUN INFO ====================
+report:          
+date (local):    Thu Nov 12 10:05:00 UTC 2026
+date (UTC):      Thu Nov 12 10:05:00 UTC 2026
+run as:          root (EUID=0)
+base_directory:  /opt/bitnami/nginx/html
+current:         /opt/bitnami/nginx/html/current -> /opt/bitnami/nginx/html/releases/1113
+.env file used:  /opt/bitnami/nginx/html/.env
+app owner:       bitnami
+web user:        daemon
+php binary:      /usr/bin/php
+nginx binary:    /usr/sbin/nginx
+mysql client:    /usr/bin/mysql
+
+
+==================== 8. DEPLOY HOOKS SHIPPED WITH THE CURRENT RELEASE ====================
+
+----- /opt/bitnami/nginx/html/current/.github/deployment/deploy.sh  sha256=64c313d4f92bd03d
+artifacts_path=$1
+base_directory=$2
+php_executable=$3
+
+# If the "$base_directory" starts with a "~", replace it with the path to the home directory.
+if [[ "$base_directory" =~ ^~ ]]; then
+    base_directory="$HOME${base_directory:1}"
+fi
+
+releases_directory="$base_directory/releases"
+current_directory_path="$base_directory/current"
+lock_directory_path="$base_directory/deployment-currently-running"
+
+# If this project has an existing deployment done by Deployer, then we change our defaults to match
+# those of Deployer. This way we don't have to make any changes when migrating to this script.
+if [[ -d "$base_directory/shared/storage" ]] && [[ -f "$base_directory/shared/.env" ]]; then
+    real_storage_directory_path="$base_directory/shared/storage"
+    real_env_file_path="$base_directory/shared/.env"
+else
+    real_storage_directory_path="$base_directory/storage"
+    real_env_file_path="$base_directory/.env"
+fi
+
+is_first_deployment=$([[ -h "$current_directory_path" ]] && echo false || echo true)
+has_created_lock_directory=false
+release_directory_created=false
+release_activated=false
+use_datetime_release_directory_name=false
+
+# By default we use an incrementing id for release directory names. If the existing release directory
+# has a datetime name, then we also use a datetime name. This keeps release directory names consistent
+# when migrating from Laravel Envoyer.
+if [[ -h "$current_directory_path" ]] && [[ "$(realpath "$current_directory_path")" =~ /20[0-9]{12}$ ]]; then
+    use_datetime_release_directory_name=true
+fi
+
+run_hook () {
+    hook_file_name=$1
+    hook_parameters=("${@:2}")
+    hook_entry_directory=$(pwd)
+
+    # Run the hook, and pass down every argument except the first one (the first one is the name of the hook).
+    tar -xf "$artifacts_path" ".github/deployment/hooks/$hook_file_name" -O | bash -se -- "$php_executable" "${hook_parameters[@]}"
+
+    # Make sure the hook didn't change the directory.
+    cd "$hook_entry_directory" || exit 1
+}
+
+on_exit() {
+    script_status_code=$?
+
+    if [[ -f "$artifacts_path" ]]; then
+        echo "Deleting downloaded artifacts."
+
+        rm "$artifacts_path"
+    fi
+
+    if [[ "$release_directory_created" == true && "$release_activated" == false ]]; then
+        echo "Deleting new but unactivated release directory \"$new_release_directory\"."
+
+        rm -rf "$new_release_directory"
+    fi
+
+    if [[ "$release_activated" == true ]] && [[ "$script_status_code" -ne 0 ]]; then
+        echo "::warning::Warning: the new release has been activated!"
+    fi
+
+    if [[ "$has_created_lock_directory" == true ]]; then
+        rmdir "$lock_directory_path"
+    fi
+
+    # Exit this trap with the original status code.
+    exit "$script_status_code"
+}
+# This "trap" command will call the "on_exit" function when we exit this script.
+trap on_exit INT EXIT TERM
+
+mkdir -p "$releases_directory"
+
+# Here we check if the "$releases_directory" is set correctly. Later on in the script we delete old
+# release directories. We don't want to risk deleting something important.
+#
+# Most deployment scripts, including this one, use numeric names for release directories. If any
+# directory inside "$releases_directory" does not have a numeric name, we are probably in the wrong
+# place.
+for release_directory_path in "$releases_directory/"*/ ; do
+    if [[ -e "$release_directory_path" ]] && ! [[ $release_directory_path =~ /[0-9]+/$ ]] ; then
+       echo "::error::The name of existing release directory \"$release_directory_path\" is not fully numeric, this should never happen."
+
+       exit 1
+    fi
+done
+
+if [[ -d "$lock_directory_path" ]]; then
+    echo "::error::The directory \"$lock_directory_path\" exists, this means another deployment is currently running."
+
+    exit 1
+fi
+
+if [[ ! -x "$(command -v "$php_executable")" ]]; then
+    echo "::error::The PHP executable is set to \"$php_executable\", but that file either does not exist, or is not executable."
+
+    exit 1
+elif [[ "$php_executable" != "php" ]]; then
+    echo "Using \"$php_executable\" to run PHP."
+fi
+
+# Create a lock file to ensure we can't run multiple deployments at the same time. (https://mywiki.wooledge.org/BashFAQ/045)
+mkdir "$lock_directory_path"
+
+has_created_lock_directory=true
+
+if [[ "$use_datetime_release_directory_name" == true ]]; then
+    new_release_directory="$releases_directory/$(date +"%Y%m%d%H%M%S")"
+else
+    current_release_id=$(ls "$releases_directory" | sort --numeric-sort | tail -n1) || 0;
+
+    new_release_directory="$releases_directory/$((current_release_id + 1))"
+fi
+
+echo "Creating directory \"$new_release_directory\" for the new release."
+
+mkdir "$new_release_directory"
+
+release_directory_created=true
+
+echo "Creating a symlink to the storage directory."
+
+if [[ ! -d "$real_storage_directory_path" ]]; then
+    mkdir -p "$real_storage_directory_path/"{app/public,framework/{cache/data,sessions,testing,views},logs};
+fi
+
+# Ensure exports and imports directories exist with proper permissions
+if [[ ! -d "$real_storage_directory_path/app/exports" ]]; then
+    mkdir -p "$real_storage_directory_path/app/exports";
+    echo "Created exports directory: $real_storage_directory_path/app/exports"
+fi
+
+if [[ ! -d "$real_storage_directory_path/app/imports" ]]; then
+    mkdir -p "$real_storage_directory_path/app/imports";
+    echo "Created imports directory: $real_storage_directory_path/app/imports"
+fi
+
+ln -nsfr "$real_storage_directory_path" "$new_release_directory/storage"
+
+if [[ ! -s "$real_env_file_path" ]]; then
+    touch "$real_env_file_path"
+
+    echo "::error::Your \"$real_env_file_path\" file is empty. Run the deployment again after you've filled it in."
+
+    exit 1
+fi
+
+echo "Creating a symlink to the .env file."
+
+ln -nsfr "$real_env_file_path" "$new_release_directory/.env"
+
+echo "Extracting deployment artifacts."
+
+cd "$new_release_directory" || exit 1
+
+tar --extract --file="$artifacts_path"
+
+if ! [[ $("$php_executable" artisan tinker --help) =~ "--execute" ]]; then
+    echo "::error::Laravel Tinker is not installed, or you are using an outdated version. Laravel Tinker version ^2.0 is required."
+
+    exit 1
+fi
+
+run_hook "set-file-permissions.sh" "$new_release_directory"
+
+run_hook "before-activation.sh"
+
+if [[ -h "$current_directory_path" ]]; then
+    previous_release_directory_path=$(realpath "$current_directory_path")
+fi
+
+echo "Activating the new release."
+
+# We symlink our new release to the "current" directory. This activates the new release.
+ln -nsfr "$new_release_directory" "$current_directory_path"
+
+release_activated=true
+
+if [[ "$is_first_deployment" == false ]]; then
+    run_hook "flush-opcache.sh" "$current_directory_path" "$previous_release_directory_path"
+fi
+
+run_hook "after-activation.sh"
+
+echo "previous $previous_release_directory_path"
+echo "current $current_directory_path"
+
+# attempt to maintain the uploads directory before deleting the old release directory
+cp -r "$previous_release_directory_path/public/uploads" "$current_directory_path/public/"
+
+# update permission after copying the directory
+chmod -R 777 "$current_directory_path/public/uploads/"
+
+# Keep only the 5 newest release directories.
+for old_release_directory in $(ls "$releases_directory" | sort --numeric-sort --reverse | tail -n+6) ; do
+    old_release_path="${releases_directory:?}/$old_release_directory"
+    echo "Deleting old release directory \"$old_release_path\"."
+
+    # Fix permissions for .well-known directories (used for SSL certificate validation)
+    # This prevents "Permission denied" errors when deleting old releases
+    echo "Fixing permissions for restricted directories in old release."
+    
+    # Fix .well-known directories recursively
+    if [[ -d "$old_release_path/public/.well-known" ]]; then
+        chmod -R 755 "$old_release_path/public/.well-known" 2>/dev/null || true
+        # Also fix files inside
+        find "$old_release_path/public/.well-known" -type f -exec chmod 644 {} \; 2>/dev/null || true
+        find "$old_release_path/public/.well-known" -type d -exec chmod 755 {} \; 2>/dev/null || true
+    fi
+
+    # Find and fix all .well-known directories in the release
+    find "$old_release_path" -type d -name ".well-known" 2>/dev/null | while read -r well_known_dir; do
+        chmod -R 755 "$well_known_dir" 2>/dev/null || true
+        find "$well_known_dir" -type f -exec chmod 644 {} \; 2>/dev/null || true
+        find "$well_known_dir" -type d -exec chmod 755 {} \; 2>/dev/null || true
+    done
+
+    # Fix permissions for the entire release directory to ensure we can delete it
+    chmod -R u+w "$old_release_path" 2>/dev/null || true
+
+    # Delete the old release directory
+    if rm -rf "$old_release_path" 2>/dev/null; then
+        echo "Successfully deleted old release directory \"$old_release_path\"."
+    else
+        # If deletion fails, try with more aggressive permission fixes
+        echo "First deletion attempt failed. Trying more aggressive permission fixes..."
+        
+        # Try to fix ownership if possible (may require sudo, but we try without first)
+        chown -R "$(whoami)" "$old_release_path" 2>/dev/null || true
+        chmod -R 777 "$old_release_path" 2>/dev/null || true
+        
+        # Try deletion again
+        if rm -rf "$old_release_path" 2>/dev/null; then
+            echo "Successfully deleted old release directory after permission fix."
+        else
+            # Last resort: log warning but don't fail deployment
+            echo "::warning::Failed to delete $old_release_path after multiple attempts."
+            echo "::warning::You may need to manually remove it with: sudo rm -rf $old_release_path"
+            # Try one final time
+            rm -rf "$old_release_path" 2>/dev/null || true
+        fi
+    fi
+done
+
+----- /opt/bitnami/nginx/html/current/.github/deployment/prepare.sh  sha256=d8be8080df342f9f
+base_directory=$1
+ssh_user=$2
+ssh_host=$3
+ssh_port=$4
+private_ssh_key=[REDACTED]
+ssh_known_hosts=$6
+php_executable=$7
+
+if [[ -z "$ssh_user" ]]; then
+    echo "::error::The workflow variable \"\$ssh_user\" is not set."
+
+    exit 1
+fi
+
+if [[ -z "$ssh_host" ]]; then
+    echo "::error::The workflow variable \"\$ssh_host\" is not set."
+
+    exit 1
+fi
+
+if [[ -z "$ssh_port" ]]; then
+    echo "::error::The workflow variable \"\$ssh_port\" is not set."
+
+    exit 1
+fi
+
+if [[ -z "$private_ssh_key" ]]; then
+    echo "::error::The workflow variable \"\$private_ssh_key\" is not set. Add this value as a secret to your Github repository."
+
+    exit 1
+elif [[ "$private_ssh_key" =~ ^ssh-rsa[[:blank:]] ]] || [[ "$private_ssh_key" =~ [[:blank:]]PUBLIC[[:blank:]]KEY ]]; then
+    echo "::error::The workflow variable \"\$private_ssh_key\" looks like a public key. It should be a private key."
+
+    exit 1
+fi
+
+if [[ -z "$base_directory" ]]; then
+    echo "::error::The workflow variable \"\$base_directory\" is not set."
+
+    exit 1
+elif [[ "$base_directory" =~ /current/?$ ]]; then
+    echo "::error::The workflow variable \"\$base_directory\" points to the \"current\" directory. It should point one level higher, to the base directory."
+
+    exit 1
+fi
+
+if [[ -z "$php_executable" ]]; then
+    php_executable="php"
+fi
+
+# Remove any trailing slash.
+if [[ "$base_directory" =~ /$ ]]; then
+    base_directory="${base_directory::-1}"
+fi
+
+echo "Preparing to connect to the remote server."
+
+if [[ -n "$ssh_known_hosts" ]]; then
+    mkdir -p ~/.ssh
+
+    echo "$ssh_known_hosts" > ~/.ssh/known_hosts
+
+    chmod 644 ~/.ssh/known_hosts
+else
+    echo "::warning::The workflow variable \"\$ssh_known_hosts\" is not set. We will connect to the remote server without verifying the host."
+
+    # Disable host key verification.
+    echo "StrictHostKeyChecking no" | sudo tee -a /etc/ssh/ssh_config >/dev/null
+
+    # Prevent related warnings.
+    echo "LogLevel ERROR" | sudo tee -a /etc/ssh/ssh_config >/dev/null
+fi
+
+# Start the SSH agent.
+eval "$(ssh-agent)" >/dev/null
+
+# Add our key to the SSH agent.
+echo "$private_ssh_key" | tr -d "\r" | ssh-add -q - 2>/dev/null
+
+# Generate a unique file name for the deployment artifacts.
+remote_artifacts_path="/tmp/deployment-artifacts-$(head -c 512 /dev/urandom | tr -dc 0-9a-f | head -c 8)"
+
+echo "Uploading artifacts to the remote server."
+
+scp -P "$ssh_port" "artifacts.tar.gz" "$ssh_user@$ssh_host:$remote_artifacts_path"
+
+echo "Running the deployment script on the remote server."
+
+ssh "$ssh_user@$ssh_host" -p "$ssh_port" "tar -xf $remote_artifacts_path .github/deployment/deploy.sh -O | bash -seo pipefail -- \"$remote_artifacts_path\" \"$base_directory\" \"$php_executable\""
+
+----- /opt/bitnami/nginx/html/current/.github/deployment/hooks/after-activation.sh  sha256=808e3fc91c909660
+php_executable=$1
+
+# Use 'yes' command to automatically answer 'yes' to prompts
+yes | "$php_executable" artisan queue:restart
+
+if [[ $("$php_executable" artisan list) =~ "horizon:terminate" ]]; then
+  echo "Restarting Laravel Horizon."
+
+  yes | "$php_executable" artisan horizon:terminate
+fi
+
+----- /opt/bitnami/nginx/html/current/.github/deployment/hooks/before-activation.sh  sha256=65a77beb5833229c
+php_executable=$1
+
+yes| "$php_executable" artisan storage:link
+
+yes| "$php_executable" artisan config:cache
+
+yes| "$php_executable" artisan route:cache
+
+yes| "$php_executable" artisan view:cache
+
+"$php_executable" artisan migrate --force
+yes| "$php_executable" artisan db:seed --force
+
+----- /opt/bitnami/nginx/html/current/.github/deployment/hooks/flush-opcache.sh  sha256=ecea19d67973d5d7
+#!/bin/bash
+
+php_executable=$1
+current_release_directory_path=$2
+previous_release_directory_path=$3
+
+has_flushed_opcache=false
+
+# Generate a random PHP file name
+opcache_reset_script_file_name="$(head -c 512 /dev/urandom | tr -dc 0-9a-f | head -c 8).php"
+
+opcache_reset_script_file_path_1="$current_release_directory_path/public/$opcache_reset_script_file_name"
+opcache_reset_script_file_path_2="$previous_release_directory_path/public/$opcache_reset_script_file_name"
+
+on_exit() {
+    script_status_code=$?
+
+    # Clean up temporary files
+    [[ -f "$opcache_reset_script_file_path_1" ]] && rm "$opcache_reset_script_file_path_1"
+    [[ -n "$previous_release_directory_path" && -f "$opcache_reset_script_file_path_2" ]] && rm "$opcache_reset_script_file_path_2"
+
+    # Warn if flush failed
+    if [[ "$has_flushed_opcache" == false ]]; then
+        echo "::error::Failed to flush OPCache. Check your APP_URL or server configuration."
+    fi
+
+    exit "$script_status_code"
+}
+trap on_exit INT EXIT TERM
+
+# Create the PHP file to reset OPCache
+cat << PHP > "$opcache_reset_script_file_path_1"
+<?php
+echo function_exists('opcache_reset') && opcache_reset()
+    ? "✅ OPCache flushed successfully.\n"
+    : "::warning::OPCache is not enabled.\n";
+PHP
+
+# Copy to previous release if exists
+[[ -n "$previous_release_directory_path" ]] && cp "$opcache_reset_script_file_path_1" "$opcache_reset_script_file_path_2"
+
+# Get APP_URL from Laravel config
+app_url=$(yes | "$php_executable" artisan tinker --execute "echo rtrim(config('app.url'), '/')")
+
+echo "⏳ Pinging $app_url to flush OPCache..."
+sleep 1 # wait for Nginx to recognize new release
+
+# Try HTTP flush first
+if curl "$app_url/$opcache_reset_script_file_name" --silent --show-error --fail --retry 5 --max-time 5 --retry-max-time 60; then
+    has_flushed_opcache=true
+else
+    echo "⚠ HTTP flush failed. Using PHP CLI fallback..."
+    php -r 'if(function_exists("opcache_reset")) opcache_reset(); echo "✅ OPCache reset via CLI\n";'
+    has_flushed_opcache=true
+fi
+
+----- /opt/bitnami/nginx/html/current/.github/deployment/hooks/set-file-permissions.sh  sha256=99479b55e36616fd
+# This hook makes sure that your application won't get any file permission errors.
+#
+# For a full explanation on how we tackle file permissions, please visit: https://sjorso.com/laravel-file-permissions
+
+php_executable=$1
+new_release_directory=$2
+
+on_exit() {
+    script_status_code=$?
+
+    if [[ "$script_status_code" -ne 0 ]]; then
+        echo "::warning::For more information about file permissions, please visit: https://sjorso.com/laravel-file-permissions"
+    fi
+
+    # Exit this trap with the original status code.
+    exit "$script_status_code"
+}
+# This "trap" command will call the "on_exit" function when we exit this script.
+trap on_exit INT EXIT TERM
+
+deployment_user=$(whoami)
+
+# This line of code was taken from DeployerPHP (https://github.com/deployphp/deployer/blob/784e7b7b3160c6a61166f915532546fe811ac17d/recipe/deploy/writable.php)
+http_user=$(ps axo comm,user | grep -E "[a]pache|[h]ttpd|[_]www|[w]ww-data|[n]ginx" | grep -v root | sort | awk '{print $NF}' | uniq | head -n1)
+
+if [[ -z "$http_user" ]]; then
+    echo "::error::Could not detect which user serves web requests. You must manually set the \"\$http_user\" variable in the \"set-file-permissions\" hook."
+
+    exit 1
+fi
+
+# We only have to change file permissions if you are using two different users. We don't have to make
+# any changes if the user that runs this deployment is the same user that serves web requests.
+if [[ "$deployment_user" == "$http_user" ]]; then
+    echo "We don't have to change any file permissions."
+
+    exit 0
+fi
+
+if [[ -z "$(command -v "setfacl")" ]]; then
+    echo "::error::We need \"setfacl\" to properly set file permissions, but it is not installed. You can install it using \"sudo apt install acl\"."
+
+    exit 1
+fi
+
+http_user_group=$(id -Gn "$http_user")
+
+if [[ $(wc -w <<< "$http_user_group") != "1" ]]; then
+    echo "::error::Can not set file permissions. The \"$http_user\" user belongs to multiple groups, we can't decide which group we should use. You must manually set the \"\$http_user_group\" variable in the \"set-file-permissions\" hook. User \"$http_user\" belongs to these groups: $http_user_group"
+
+    exit 1
+fi
+
+if ! id -nG "$deployment_user" | grep -q "\b$http_user_group\b"; then
+    echo "::error::Can not set file permissions. The \"$deployment_user\" user should be in the \"$http_user_group\" group. You can do this using \"sudo usermod -aG $http_user_group $deployment_user\"."
+
+    exit 1
+fi
+
+filesystems_config_permission_1=$(yes | "$php_executable" artisan tinker --execute "echo decoct(config('filesystems.disks.local.permissions.dir.public'))")
+filesystems_config_permission_2=$(yes | "$php_executable" artisan tinker --execute "echo decoct(config('filesystems.disks.public.permissions.dir.public'))")
+
+if [[ "$filesystems_config_permission_1" != "775" ]] || [[ "$filesystems_config_permission_2" != "775" ]]; then
+    echo "::error::You must set the default directory permissions to 0775 in your \"filesystems.php\" config file. This must be done for both the \"local\" disk and the \"public\" disk. With the current setting you will get file permission errors. Make sure you set them to 0775, not 775."
+
+    exit 1
+fi
+
+echo "Making newly deployed code writeable for both \"$deployment_user\" and \"$http_user\"."
+
+# We only set file permissions for the "storage" directory if it doesn't contain any files yet. If
+# it already contains files, and the current file permissions are incorrect, then we can't change
+# them without "sudo".
+if [[ $(find -L "$new_release_directory/storage" -type f -print -quit | wc -l) -eq 0 ]]; then
+    echo "Also making the storage directory writeable for both \"$deployment_user\" and \"$http_user\"."
+
+    # The "-L" option makes "find" traverse into our symlinked storage directory.
+    set_storage_directory_permissions="-L"
+else
+    set_storage_directory_permissions=""
+fi
+
+chmod 2775 "$new_release_directory"
+
+# Loop over all files.
+find $set_storage_directory_permissions "$new_release_directory" -type f -not -path "$new_release_directory/vendor/*" -print0 | while read -rd $'\0' file_path
+do
+    chmod 664 "$file_path"
+
+    chown "$deployment_user":"$http_user_group" "$file_path"
+done
+
+# Loop over all directories.
+find $set_storage_directory_permissions "$new_release_directory" -type d -not -path "$new_release_directory/vendor/*" -print0 | while read -rd $'\0' directory_path
+do
+    chmod 2775 "$directory_path"
+
+    chown "$deployment_user":"$http_user_group" "$directory_path"
+
+    setfacl --default -m g::rwX "$directory_path"
+done
+
+# Ensure exports and imports directories exist and have proper permissions (even if they already have files)
+if [[ -L "$new_release_directory/storage" ]]; then
+    # If storage is symlinked, resolve the real path
+    real_storage=$(readlink -f "$new_release_directory/storage")
+    exports_dir="$real_storage/app/exports"
+    imports_dir="$real_storage/app/imports"
+else
+    exports_dir="$new_release_directory/storage/app/exports"
+    imports_dir="$new_release_directory/storage/app/imports"
+fi
+
+# Setup exports directory (non-critical - won't fail deployment if permissions can't be set)
+# Temporarily disable exit-on-error for these non-critical permission commands
+set +e
+if [[ ! -d "$exports_dir" ]]; then
+    echo "Creating exports directory: $exports_dir"
+    mkdir -p "$exports_dir"
+fi
+
+# Try to set permissions (suppress errors - these are non-critical)
+echo "Setting permissions on exports directory: $exports_dir"
+chmod 2775 "$exports_dir" 2>/dev/null || echo "  Note: Could not change permissions (directory may already have correct permissions)"
+chown "$deployment_user":"$http_user_group" "$exports_dir" 2>/dev/null || echo "  Note: Could not change ownership (may require sudo)"
+setfacl --default -m g::rwX "$exports_dir" 2>/dev/null || true
+setfacl -m g::rwX "$exports_dir" 2>/dev/null || true
+echo "Exports directory is ready: $exports_dir"
+
+# Setup imports directory (non-critical - won't fail deployment if permissions can't be set)
+if [[ ! -d "$imports_dir" ]]; then
+    echo "Creating imports directory: $imports_dir"
+    mkdir -p "$imports_dir"
+fi
+
+# Try to set permissions (suppress errors - these are non-critical)
+echo "Setting permissions on imports directory: $imports_dir"
+chmod 2775 "$imports_dir" 2>/dev/null || echo "  Note: Could not change permissions (directory may already have correct permissions)"
+chown "$deployment_user":"$http_user_group" "$imports_dir" 2>/dev/null || echo "  Note: Could not change ownership (may require sudo)"
+setfacl --default -m g::rwX "$imports_dir" 2>/dev/null || true
+setfacl -m g::rwX "$imports_dir" 2>/dev/null || true
+echo "Imports directory is ready: $imports_dir"
+set -e
+
+----- DRIFT SCAN (hooks, app config, cron, supervisor)
+/opt/bitnami/nginx/html/current/.github/deployment/deploy.sh:198:chmod -R 777 "$current_directory_path/public/uploads/"
+/opt/bitnami/nginx/html/current/.github/deployment/deploy.sh:236:        chmod -R 777 "$old_release_path" 2>/dev/null || true
+/opt/bitnami/nginx/html/current/.github/deployment/deploy.sh:244:            echo "::warning::You may need to manually remove it with: sudo rm -rf $old_release_path"
+/opt/bitnami/nginx/html/current/.github/deployment/hooks/set-file-permissions.sh:41:    echo "::error::We need \"setfacl\" to properly set file permissions, but it is not installed. You can install it using \"sudo apt install acl\"."
+/opt/bitnami/nginx/html/current/.github/deployment/hooks/set-file-permissions.sh:55:    echo "::error::Can not set file permissions. The \"$deployment_user\" user should be in the \"$http_user_group\" group. You can do this using \"sudo usermod -aG $http_user_group $deployment_user\"."
+/opt/bitnami/nginx/html/current/.github/deployment/prepare.sh:68:    echo "StrictHostKeyChecking no" | sudo tee -a /etc/ssh/ssh_config >/dev/null
+/opt/bitnami/nginx/html/current/.github/deployment/prepare.sh:71:    echo "LogLevel ERROR" | sudo tee -a /etc/ssh/ssh_config >/dev/null
+/etc/supervisor/conf.d/sekela-queue.conf:2:command=/opt/bitnami/php/bin/php /opt/bitnami/nginx/html/current/artisan queue:work
+
+
+==================== 10. BACKGROUND WORK: QUEUES, HORIZON, CRON, SUPERVISOR, TIMERS ====================
+
+$ ps -eo user,pid,etime,cmd | grep -E '[a]rtisan|[h]orizon|[s]upervisord'
+(exit 1)
+
+--- crontab for root
+no crontab for root
+--- crontab for bitnami
+* * * * * cd /opt/bitnami/nginx/html/current && /opt/bitnami/php/bin/php artisan schedule:run >> /dev/null 2>&1
+--- crontab for daemon
+no crontab for daemon
+--- crontab for www-data
+no crontab for www-data
+
+$ cat /etc/crontab; ls -la /etc/cron.d; for f in /etc/cron.d/*; do echo "--- $f"; grep -vE '^[[:space:]]*(#|$)' "$f"; done
+# /etc/crontab: system-wide crontab
+# Unlike any other crontab you don't have to run the `crontab'
+# command to install the new version when you edit this file
+# and files in /etc/cron.d. These files also have username fields,
+# that none of the other crontabs do.
+
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+
+# Example of job definition:
+# .---------------- minute (0 - 59)
+# |  .------------- hour (0 - 23)
+# |  |  .---------- day of month (1 - 31)
+# |  |  |  .------- month (1 - 12) OR jan,feb,mar,apr ...
+# |  |  |  |  .---- day of week (0 - 6) (Sunday=0 or 7) OR sun,mon,tue,wed,thu,fri,sat
+# |  |  |  |  |
+# *  *  *  *  * user-name command to be executed
+17 *	* * *	root    cd / && run-parts --report /etc/cron.hourly
+25 6	* * *	root	test -x /usr/sbin/anacron || ( cd / && run-parts --report /etc/cron.daily )
+47 6	* * 7	root	test -x /usr/sbin/anacron || ( cd / && run-parts --report /etc/cron.weekly )
+52 6	1 * *	root	test -x /usr/sbin/anacron || ( cd / && run-parts --report /etc/cron.monthly )
+#
+total 12
+drwxr-xr-x 1 root root  30 Nov 12 10:04 .
+drwxr-xr-x 1 root root   6 Nov 12 10:04 ..
+-rw-r--r-- 1 root root 102 Feb 22  2021 .placeholder
+-rw-r--r-- 1 root root 202 Jun  7  2021 e2scrub_all
+-rw-r--r-- 1 root root 712 Oct 21 08:05 php
+--- /etc/cron.d/e2scrub_all
+30 3 * * 0 root test -e /run/systemd/system || SERVICE_MODE=1 /usr/lib/aarch64-linux-gnu/e2fsprogs/e2scrub_all_cron
+10 3 * * * root test -e /run/systemd/system || SERVICE_MODE=1 /sbin/e2scrub_all -A -r
+--- /etc/cron.d/php
+09,39 *     * * *     root   [ -x /usr/lib/php/sessionclean ] && if [ ! -d /run/systemd/system ]; then /usr/lib/php/sessionclean; fi
+
+$ ls -la /etc/supervisor/conf.d /etc/supervisor/supervisord.conf 2>/dev/null; for f in /etc/supervisor/conf.d/*; do echo "--- $f"; cat "$f"; done 2>/dev/null
+/etc/supervisor/conf.d:
+total 4
+drwxr-xr-x 1 root root  34 Nov 12 10:04 .
+drwxr-xr-x 1 root root  12 Nov 12 10:04 ..
+-rw-r--r-- 1 root root 116 Nov 12 10:04 sekela-queue.conf
+--- /etc/supervisor/conf.d/sekela-queue.conf
+[program:queue]
+command=/opt/bitnami/php/bin/php /opt/bitnami/nginx/html/current/artisan queue:work
+autostart=false
+
+$ systemctl list-timers --all --no-pager 2>/dev/null | head -30
+
+$ systemctl list-units --type=service --state=running --no-pager 2>/dev/null
+(exit 1)
+
+
+==================== 10b. REDIS / MAIL / OTHER SERVICES ====================
+
+$ command -v redis-cli && redis-cli INFO server 2>&1 | grep -E 'redis_version|tcp_port' ; redis-cli PING 2>&1
+bash: line 1: redis-cli: command not found
+(exit 127)
+
+$ command -v sendmail postfix exim4 msmtp 2>/dev/null; ls -la /usr/sbin/sendmail 2>/dev/null
+(exit 2)
+
+$ ls /etc/logrotate.d 2>/dev/null
+alternatives
+apt
+dpkg
+mariadb
+nginx
+php8.1-fpm
+
+
+==================== 11. USERS, GROUPS, SUDO ====================
+uid=1(daemon) gid=1(daemon) groups=1(daemon)
+uid=1000(bitnami) gid=1000(bitnami) groups=1000(bitnami),1(daemon)
+uid=33(www-data) gid=33(www-data) groups=33(www-data)
+
+$ getent group daemon www-data bitnami
+daemon:x:1:bitnami
+www-data:x:33:
+bitnami:x:1000:
+
+$ sudo -l -U "bitnami" 2>&1
+Matching Defaults entries for bitnami on 1d8e0ec0e7c0:
+    env_reset, mail_badpass, secure_path=/usr/local/sbin\:/usr/local/bin\:/usr/sbin\:/usr/bin\:/sbin\:/bin
+
+User bitnami may run the following commands on 1d8e0ec0e7c0:
+    (ALL) NOPASSWD: [REDACTED]
+
+$ ls -la /etc/sudoers.d/
+total 8
+drwxr-xr-x 1 root root  20 Nov 12 10:04 .
+drwxr-xr-x 1 root root   6 Nov 12 10:04 ..
+-r--r----- 1 root root  31 Nov 12 10:04 90-bitnami
+-r--r----- 1 root root 958 Jun  4 10:31 README
+
+$ command -v setfacl getfacl
+/usr/bin/setfacl
+/usr/bin/getfacl
+
+
+==================== 8b. CI WORKFLOWS IN THE CURRENT RELEASE ====================

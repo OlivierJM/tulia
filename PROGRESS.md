@@ -18,8 +18,8 @@ Current phase: 2 · Last verified: 2026-11-12T13:10Z · `pnpm verify`: passing
 ## Phase 2 — SSH runner, discovery and drift  ⏳
 - [x] 2.1 Operation framework and ssh2 runner with pinning
 - [x] 2.2 SCAN_HOST_KEY, DISCOVER_*, SCAN_DRIFT; discovery parsers
-- [ ] 2.3 Report upload   ← next
-- [ ] 2.4 Bitnami source fixture container
+- [x] 2.3 Report upload
+- [ ] 2.4 Bitnami source fixture container   ← next
 - [ ] 2.5 UI: Add server, Discovery tabs, Findings, Operations catalog
 
 ## Phase 3 — Compatibility, PHP policy and plans
@@ -72,6 +72,7 @@ Current phase: 2 · Last verified: 2026-11-12T13:10Z · `pnpm verify`: passing
 - [0005](docs/decisions/0005-sessions-and-csrf.md) Server-side sessions, double-submit CSRF, Secure cookie only over https
 - [0006](docs/decisions/0006-demo-mode-and-fakes.md) Demo mode, fake integrations and member passwords
 - [0007](docs/decisions/0007-operation-engine.md) Operation engine: scripts on stdin, positional args, approvals at step start
+- [0008](docs/decisions/0008-fake-executor-and-runner.md) Fake executor in demo mode; pg-boss runner with inline runner for tests
 
 ## Known issues
 - Deleting a workspace is blocked by the append-only audit trigger (by design for v1; no delete-workspace feature).

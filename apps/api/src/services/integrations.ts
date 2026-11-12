@@ -3,7 +3,7 @@
  * in-memory fakes seeded from its registered servers plus the Sekela catalog (Part E.9); otherwise
  * clients are built from the workspace's encrypted connection credentials.
  */
-import { connections, type Db, servers, workspaces } from '@keelson/db';
+import { connections, type Db, notifications, servers, workspaces } from '@keelson/db';
 import type { Vault } from '@keelson/db/crypto';
 import {
   AwsLightsailClient,
@@ -15,6 +15,7 @@ import {
   type LightsailClient,
   type LightsailInstance,
   MultiNotifier,
+  type Notification,
   type Notifier,
   OctokitGitHubClient,
   SlackNotifier,
@@ -165,6 +166,39 @@ export class IntegrationProvider {
     if (this.fake) return (await this.fakesFor(workspaceId)).github;
     const c = await this.credentials<{ token: string }>(workspaceId, 'github');
     return c ? new OctokitGitHubClient(c.creds.token) : null;
+  }
+
+  /**
+   * Records an in-app notification (the bell) and sends it to Slack/email when the workspace has
+   * that event switched on. Delivery failures are recorded, never thrown.
+   */
+  async notify(workspaceId: string, n: Notification): Promise<void> {
+    const [ws] = await this.db.select().from(workspaces).where(eq(workspaces.id, workspaceId));
+    const events = ws?.settings.notifications?.events;
+    const wanted =
+      !events ||
+      events.length === 0 ||
+      events.includes(n.event) ||
+      (n.event.startsWith('cutover.') && events.includes('cutover.started'));
+    let delivery: Record<string, unknown> = { sent: false };
+    if (wanted) {
+      try {
+        await (await this.notifier(workspaceId)).send(n);
+        delivery = { sent: true };
+      } catch (err) {
+        delivery = { sent: false, error: (err as Error).message };
+      }
+    }
+    await this.db
+      .insert(notifications)
+      .values({
+        workspaceId,
+        event: n.event,
+        title: n.title,
+        body: n.body,
+        link: n.link ?? null,
+        delivery,
+      });
   }
 
   async notifier(workspaceId: string): Promise<Notifier> {

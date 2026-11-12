@@ -3,7 +3,10 @@ import type { AppContext } from '../context';
 import { auditRoutes } from './audit';
 import { authRoutes } from './auth';
 import { connectionRoutes } from './connections';
+import { discoveryRoutes } from './discovery';
 import { memberRoutes } from './members';
+import { operationRoutes } from './operations';
+import { runRoutes } from './runs';
 import { secretRoutes } from './secrets';
 import { serverRoutes } from './servers';
 import { setupRoutes } from './setup';
@@ -31,4 +34,7 @@ export async function registerApiRoutes(
   await api.register(connectionRoutes(ctx));
   await api.register(systemRoutes(ctx));
   await api.register(workspaceRoutes(ctx));
+  await api.register(runRoutes(ctx));
+  await api.register(discoveryRoutes(ctx));
+  await api.register(operationRoutes(ctx));
 }

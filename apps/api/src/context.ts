@@ -1,5 +1,6 @@
 import type { Db } from '@keelson/db';
 import type { Vault } from '@keelson/db/crypto';
+import type { AnyOperation, Engine, WorkflowRunner } from '@keelson/ops';
 import type pg from 'pg';
 import type { Config } from './config';
 import type { IntegrationProvider } from './services/integrations';
@@ -13,4 +14,7 @@ export interface AppContext {
   sessionSecret: string;
   version: string;
   integrations: IntegrationProvider;
+  engine: Engine;
+  registry: Map<string, AnyOperation>;
+  runner: WorkflowRunner;
 }

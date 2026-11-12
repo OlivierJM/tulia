@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "PORT=3000 HOST=127.0.0.1 tsx watch --clear-screen=false src/main.ts",
-    "build": "node ../../scripts/bundle.mjs main=src/main.ts supervisor=src/supervisor.ts worker=../worker/src/main.ts cli=../cli/src/index.ts && rm -rf dist/migrations && cp -R ../../packages/db/migrations dist/migrations && rm -rf dist/scripts && cp -R ../../packages/ops/scripts dist/scripts && rm -rf dist/policies && cp -R ../../policies dist/policies"
+    "build": "node ../../scripts/bundle.mjs main=src/main.ts supervisor=src/supervisor.ts worker=../worker/src/main.ts cli=../cli/src/index.ts && rm -rf dist/migrations && cp -R ../../packages/db/migrations dist/migrations && rm -rf dist/scripts && cp -R ../../packages/ops/scripts dist/scripts && rm -rf dist/policies && cp -R ../../policies dist/policies && rm -rf dist/demo && cp -R ../../packages/ops/demo dist/demo"
   },
   "dependencies": {
     "@aws-sdk/client-lightsail": "^3.1167.0",
@@ -20,7 +20,6 @@
     "@keelson/integrations": "workspace:*",
     "@keelson/ops": "workspace:*",
     "@keelson/shared": "workspace:*",
-    "@keelson/worker": "workspace:*",
     "@octokit/rest": "^22.0.1",
     "argon2": "^0.45.2",
     "commander": "^15.1.0",
@@ -30,6 +29,7 @@
     "libsodium-wrappers": "^0.8.4",
     "nodemailer": "^10.5.0",
     "pg": "^8.23.1",
+    "pg-boss": "^12.38.2",
     "pino": "^10.4.0",
     "ssh2": "^1.17.0",
     "yaml": "^2.9.1",
@@ -43,6 +43,7 @@
     "tsx": "^4.23.15"
   },
   "exports": {
-    "./cli-support": "./src/cli-support.ts"
+    "./cli-support": "./src/cli-support.ts",
+    "./worker": "./src/worker.ts"
   }
 }

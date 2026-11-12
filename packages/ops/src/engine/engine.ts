@@ -414,6 +414,15 @@ export class Engine {
       );
     }
     await this.assertRemoteAllowed(server, executor);
+    if (executor.kind === 'fake') {
+      return {
+        host: server.host,
+        port: server.port,
+        username: server.sshUser ?? 'root',
+        privateKey: '',
+        hostKeyFingerprint: server.hostKeyFingerprint,
+      };
+    }
     if (!server.sshKeyId) throw new Error(`${server.name} has no SSH key assigned.`);
     const [key] = await db.select().from(sshKeys).where(eq(sshKeys.id, server.sshKeyId));
     if (!key) throw new Error(`The SSH key for ${server.name} no longer exists.`);

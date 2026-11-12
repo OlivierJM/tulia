@@ -10,6 +10,7 @@ import { hashPassword } from './auth/passwords';
 import type { Config } from './config';
 import type { AppContext } from './context';
 import { needsSetup } from './routes/setup';
+import { createEngine, createRunner } from './services/engine';
 import { IntegrationProvider } from './services/integrations';
 import { issueSetupToken } from './services/setup-token';
 
@@ -23,7 +24,7 @@ export async function bootstrap(config: Config, log: (msg: string) => void): Pro
   await runMigrations(pool);
   const db = createDb(pool);
   const vault = await Vault.create(keys.masterKey);
-  const ctx: AppContext = {
+  const base = {
     config,
     pool,
     db,
@@ -35,6 +36,8 @@ export async function bootstrap(config: Config, log: (msg: string) => void): Pro
       from: config.KEELSON_SMTP_FROM,
     }),
   };
+  const { engine, registry } = createEngine(base);
+  const ctx: AppContext = { ...base, engine, registry, runner: createRunner(base, engine) };
   return ctx;
 }
 
