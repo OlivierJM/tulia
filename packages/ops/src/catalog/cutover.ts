@@ -369,6 +369,7 @@ export const CHECK_NEW_WRITES = defineOperation({
     return { fingerprint, tables: Number(r.tables ?? 0), newWrites, changedTables };
   },
   persist: async (out, input, ctx) => {
+    const sums = (ctx.runState.lastSums as Record<string, string> | undefined) ?? {};
     delete ctx.runState.lastSums;
     const m = await migrationRow(ctx);
     if (!m) return;
@@ -376,7 +377,7 @@ export const CHECK_NEW_WRITES = defineOperation({
       // Keep the per-table sums so a rollback can name the tables that changed.
       const rec: Fingerprint = {
         fingerprint: out.fingerprint,
-        sums: (ctx.runState.lastSums as Record<string, string> | undefined) ?? {},
+        sums,
         serverId: ctx.server?.id ?? '',
         at: new Date().toISOString(),
       };

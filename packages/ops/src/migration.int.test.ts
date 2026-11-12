@@ -569,3 +569,317 @@ describe('rehearsals with the real deploy scripts (Phase 7 acceptance)', () => {
     expect(before.output).toMatch(/cannot stat '\/public\/uploads'/);
   });
 });
+
+describe('cutover and rollback (Phase 8 acceptance)', () => {
+  const srcBase = '/opt/bitnami/nginx/html';
+  const srcEnv = `${srcBase}/.env`;
+  const base = '/var/www/sekela';
+  const domain = 'testapi.sekela.app';
+  const ip = '35.158.230.232';
+  const ci = {
+    repo: REPO,
+    variablePrefix: 'STAGING',
+    knownHostsSecret: 'TEST_SSH_KNOWN_HOSTS',
+    sshKeySecret: 'TEST_SSH_KEY',
+  };
+  const stepsOf = (
+    list: [string, string, 'source' | 'target' | 'none', Record<string, unknown>][],
+  ) =>
+    list.map(([stepKey, operationId, role, input]) => ({
+      stepKey,
+      operationId,
+      role,
+      serverId: null,
+      input,
+    }));
+  const describeRun = async (id: string, state: string) => {
+    const rows = await h.t.db
+      .select()
+      .from(runSteps)
+      .where(eq(runSteps.runId, id))
+      .orderBy(asc(runSteps.position));
+    return `${state}: ${rows.map((s) => `${s.stepKey}=${s.status}${s.error ? ` (${s.error})` : ''}`).join(', ')}`;
+  };
+  const schedulerActive = async (c: SshContainer, user: string) =>
+    Number(
+      (
+        await c.sh(
+          `crontab -u ${user} -l 2>/dev/null | grep schedule:run | grep -vc '^[[:space:]]*#' || true`,
+        )
+      ).output.trim(),
+    );
+  const down = async (c: SshContainer, dir: string) =>
+    (
+      await c.sh(
+        `test -f "$(readlink -f ${dir}/current/storage)/framework/down" && echo yes || echo no`,
+      )
+    ).output.trim() === 'yes';
+  const migrationDraft = async () => {
+    const { migrations } = await import('@keelson/db');
+    return (await h.t.db.select().from(migrations))[0]!.draft as {
+      rollbackWrites: { newWrites: boolean | null; changedTables: string[] };
+    };
+  };
+  let cutover = '';
+  let monitor = '';
+
+  beforeAll(async () => {
+    // Lightsail: both instances, with the static IP on the source (fake API, real servers).
+    const inst = (name: string, publicIp: string, staticIpName: string | null) => ({
+      name,
+      region: 'eu-central-1',
+      availabilityZone: 'eu-central-1a',
+      blueprintId: 'nginx',
+      bundleId: 'small_3_0',
+      publicIp,
+      privateIp: null,
+      state: 'running' as const,
+      staticIpName,
+      username: 'ubuntu',
+      ramGb: 2,
+      cpuCount: 2,
+      diskGb: 60,
+      tags: {},
+      openPorts: [22, 80, 443],
+    });
+    h.lightsail.seed(
+      [
+        inst('sekela-staging-bitnami', ip, 'sekela-staging-ip'),
+        inst('sekela-staging', '3.120.0.9', null),
+      ],
+      [{ name: 'sekela-staging-ip', ipAddress: ip, attachedTo: 'sekela-staging-bitnami' }],
+    );
+    await h.t.db
+      .update(servers)
+      .set({ instanceName: 'sekela-staging-bitnami', region: 'eu-central-1', publicIp: ip })
+      .where(eq(servers.name, 'source'));
+    await h.t.db
+      .update(servers)
+      .set({ instanceName: 'sekela-staging', region: 'eu-central-1', publicIp: '3.120.0.9' })
+      .where(eq(servers.name, 'target'));
+    // Writes on the old server after the first copy: a new upload and a new table.
+    await source.sh(
+      `install -m 664 -o bitnami -g daemon /dev/null ${srcBase}/current/public/uploads/after-restore.txt && echo late > ${srcBase}/current/public/uploads/after-restore.txt`,
+    );
+    await source.sh(
+      `mariadb -uroot -e "CREATE TABLE sekela.keelson_cutover_marker (id INT PRIMARY KEY); INSERT INTO sekela.keelson_cutover_marker VALUES (1)"`,
+    );
+    await h.approveIndividually(['cutover', 'cutover.restore_database', 'rollback']);
+
+    const r = await h.run(
+      'Cut over',
+      stepsOf([
+        ['cutover.freeze', 'FREEZE_DEPLOYS', 'none', { repo: REPO }],
+        ['cutover.maintenance_on_source', 'MAINTENANCE_ON', 'source', { baseDirectory: srcBase }],
+        ['cutover.disable_scheduler_source', 'DISABLE_SCHEDULER', 'source', { user: 'bitnami' }],
+        [
+          'cutover.backup_database',
+          'BACKUP_DATABASE',
+          'source',
+          { database: 'sekela', envFile: srcEnv },
+        ],
+        ['cutover.verify_backup', 'VERIFY_BACKUP', 'source', { envFile: srcEnv }],
+        ['cutover.transfer', 'TRANSFER_ARTIFACT', 'target', { kinds: ['database'] }],
+        ['cutover.restore_database', 'RESTORE_DATABASE', 'target', { database: 'sekela' }],
+        [
+          'cutover.final_sync',
+          'FINAL_SYNC',
+          'target',
+          { baseDirectory: base, sourceBaseDirectory: srcBase, owner: 'deploy', group: 'www-data' },
+        ],
+        ['cutover.install_tls', 'INSTALL_TLS', 'target', { domain, mode: 'transfer' }],
+        [
+          'cutover.record_writes',
+          'CHECK_NEW_WRITES',
+          'target',
+          { database: 'sekela', baseDirectory: base, mode: 'record' },
+        ],
+        ['cutover.enable_scheduler_target', 'ENABLE_SCHEDULER', 'target', { user: 'deploy' }],
+        [
+          'cutover.maintenance_off_target',
+          'MAINTENANCE_OFF',
+          'target',
+          { baseDirectory: base, phpExecutable: 'php8.3' },
+        ],
+        [
+          'cutover.move_static_ip',
+          'MOVE_STATIC_IP',
+          'none',
+          { staticIpName: 'sekela-staging-ip', staticIp: ip, to: 'target' },
+        ],
+        [
+          'cutover.set_ci_target',
+          'SET_CI_TARGET',
+          'target',
+          {
+            purpose: 'production',
+            ...ci,
+            deployUser: 'deploy',
+            baseDirectory: base,
+            phpExecutable: 'php8.3',
+          },
+        ],
+        ['cutover.unfreeze', 'UNFREEZE_DEPLOYS', 'none', { repo: REPO }],
+      ]),
+    );
+    cutover = await describeRun(r.id, r.state);
+    const mon = await h.run(
+      'Monitor',
+      stepsOf([
+        [
+          'monitor.health_check',
+          'HEALTH_CHECK',
+          'target',
+          {
+            domain,
+            phpExecutable: 'php8.3',
+            baseDirectory: base,
+            webUser: 'www-data',
+            deployUser: 'deploy',
+            scope: 'monitor',
+          },
+        ],
+      ]),
+    );
+    monitor = await describeRun(mon.id, mon.state);
+  }, 1_800_000);
+
+  it('runs every cutover step', () => {
+    expect(cutover, cutover).toMatch(/^succeeded/);
+  });
+
+  it('enables the scheduler only on the target and leaves the source in maintenance', async () => {
+    expect(await schedulerActive(box, 'deploy')).toBe(1);
+    expect(await schedulerActive(source, 'bitnami')).toBe(0);
+    expect(await down(source, srcBase)).toBe(true);
+    expect(await down(box, base)).toBe(false);
+  });
+
+  it('moves the static IP and points CI at the target', async () => {
+    expect((await h.lightsail.getStaticIp('eu-central-1', 'sekela-staging-ip'))!.attachedTo).toBe(
+      'sekela-staging',
+    );
+    const [t] = await h.t.db.select().from(servers).where(eq(servers.name, 'target'));
+    expect(t!.publicIp).toBe(ip);
+    expect(t!.host).toBe(box.host);
+    expect(h.github.repos.get(REPO)!.variables.get('STAGING_HOST')).toBe(ip);
+    expect(h.github.repos.get(REPO)!.variables.get('DEPLOY_FROZEN')).toBe('false');
+  });
+
+  it('carries the final database and the late upload over', async () => {
+    expect(
+      (
+        await box.sh("mariadb -uroot -N -e 'SELECT COUNT(*) FROM sekela.keelson_cutover_marker'")
+      ).output.trim(),
+    ).toBe('1');
+    const f = await box.sh(`stat -c '%U:%G %a' ${base}/current/public/uploads/after-restore.txt`);
+    expect(f.output.trim()).toBe('deploy:www-data 664');
+  });
+
+  it("serves the old server's certificate", async () => {
+    const served = await box.sh(
+      `echo | openssl s_client -connect 127.0.0.1:443 -servername ${domain} 2>/dev/null | openssl x509 -noout -fingerprint -sha256`,
+    );
+    const original = await source.sh(
+      `openssl x509 -in /opt/bitnami/letsencrypt/certificates/${domain}.crt -noout -fingerprint -sha256`,
+    );
+    const hex = (s: string) => s.trim().split('=')[1]?.toLowerCase();
+    expect(hex(served.output)).toBeTruthy();
+    expect(hex(served.output)).toBe(hex(original.output));
+    expect((await box.sh(`stat -c '%a' /etc/nginx/ssl/${domain}/privkey.pem`)).output.trim()).toBe(
+      '600',
+    );
+  });
+
+  it('passes the post-cutover monitoring checks', () => {
+    expect(monitor, monitor).toMatch(/^succeeded/);
+  });
+
+  it('refuses to enable the scheduler on the source while the target runs it', async () => {
+    await h.approveIndividually(['cutover']);
+    const r = await h.run(
+      'Wrong order',
+      stepsOf([
+        ['cutover.enable_scheduler_source', 'ENABLE_SCHEDULER', 'source', { user: 'bitnami' }],
+      ]),
+    );
+    expect(r.state).toBe('failed');
+    expect(await describeRun(r.id, r.state)).toMatch(/never run on both servers/);
+    expect(await schedulerActive(source, 'bitnami')).toBe(0);
+  });
+
+  it('rolls back: IP, scheduler and CI on the source again, new writes reported', async () => {
+    // The app writes on the new server after go-live.
+    await box.sh(`mariadb -uroot -e "INSERT INTO sekela.keelson_cutover_marker VALUES (2)"`);
+    const r = await h.run(
+      'Roll back',
+      stepsOf([
+        ['rollback.freeze', 'FREEZE_DEPLOYS', 'none', { repo: REPO }],
+        [
+          'rollback.maintenance_on_target',
+          'MAINTENANCE_ON',
+          'target',
+          { baseDirectory: base, phpExecutable: 'php8.3' },
+        ],
+        ['rollback.disable_scheduler_target', 'DISABLE_SCHEDULER', 'target', { user: 'deploy' }],
+        [
+          'rollback.check_new_writes',
+          'CHECK_NEW_WRITES',
+          'target',
+          { database: 'sekela', baseDirectory: base, mode: 'compare' },
+        ],
+        [
+          'rollback.move_static_ip',
+          'MOVE_STATIC_IP',
+          'none',
+          { staticIpName: 'sekela-staging-ip', staticIp: ip, to: 'source' },
+        ],
+        ['rollback.enable_scheduler_source', 'ENABLE_SCHEDULER', 'source', { user: 'bitnami' }],
+        [
+          'rollback.maintenance_off_source',
+          'MAINTENANCE_OFF',
+          'source',
+          { baseDirectory: srcBase },
+        ],
+        [
+          'rollback.set_ci_target',
+          'SET_CI_TARGET',
+          'source',
+          {
+            purpose: 'rollback',
+            ...ci,
+            deployUser: 'bitnami',
+            baseDirectory: srcBase,
+            phpExecutable: 'php',
+          },
+        ],
+        ['rollback.unfreeze', 'UNFREEZE_DEPLOYS', 'none', { repo: REPO }],
+        [
+          'rollback.verify',
+          'HEALTH_CHECK',
+          'source',
+          {
+            domain,
+            phpExecutable: '/opt/bitnami/php/bin/php',
+            baseDirectory: srcBase,
+            webUser: 'daemon',
+            deployUser: 'bitnami',
+            scope: 'site',
+          },
+        ],
+      ]),
+    );
+    const state = await describeRun(r.id, r.state);
+    expect(state, state).toMatch(/^succeeded/);
+    expect(await schedulerActive(source, 'bitnami')).toBe(1);
+    expect(await schedulerActive(box, 'deploy')).toBe(0);
+    expect(await down(source, srcBase)).toBe(false);
+    expect(await down(box, base)).toBe(true);
+    expect((await h.lightsail.getStaticIp('eu-central-1', 'sekela-staging-ip'))!.attachedTo).toBe(
+      'sekela-staging-bitnami',
+    );
+    const draft = await migrationDraft();
+    expect(draft.rollbackWrites.newWrites).toBe(true);
+    expect(draft.rollbackWrites.changedTables).toEqual(['keelson_cutover_marker']);
+  });
+});
