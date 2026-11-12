@@ -32,7 +32,7 @@ describe('fleet registry', () => {
       name: 'lightsail-default',
       privateKey: key.privateKey,
     });
-    expect(res.status).toBe(201);
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
     expect(res.body.fingerprint).toMatch(/^SHA256:/);
     expect(res.body).not.toHaveProperty('privateKey');
     keyId = res.body.id;

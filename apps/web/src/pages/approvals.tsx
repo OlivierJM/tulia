@@ -148,9 +148,11 @@ function ReviewPanel({ approval: a }: { approval: InboxApproval }) {
             <dd>
               {a.tier === 'destructive'
                 ? 'A verified backup is taken earlier in the same plan; the step does not run without it.'
-                : a.groupSteps
-                  ? 'A final backup is taken and verified during the cutover, and the old server stays intact until sign-off.'
-                  : 'The source is not changed by additive steps.'}
+                : a.stepKey === 'rollback'
+                  ? 'Rollback copies no data. It reports any writes made on the new server since cutover, so they can be reconciled.'
+                  : a.groupSteps
+                    ? 'A final backup is taken and verified during the cutover, and the old server stays intact until sign-off.'
+                    : 'The source is not changed by additive steps.'}
             </dd>
           </div>
           <div>

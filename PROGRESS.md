@@ -50,18 +50,19 @@ Current phase: 7 · Last verified: 2026-11-12T22:40Z · `pnpm verify`: passing
 - [x] 7.3 Cutover unlock rule
 - [x] 7.4 UI: Rehearsal stage (kit change sets, typed-repo PR, live rehearsals and checks)
 
-## Phase 8 — Cutover and rollback
-- [ ] 8.1 Cutover workflow (G.9)   ← in progress: operations, scripts, plan (rollback section, group approvals) done; still to do: engine group-approval check + consumed_run_id migration, API (preflight, rollback, sign-off), fake executor results, container + API tests, ADR 0011
-- [ ] 8.2 Rollback workflow and monitoring checks
-- [ ] 8.3 UI: Cutover stage
+## Phase 8 — Cutover and rollback  ✅ (tag phase-8)
+- [x] 8.1 Cutover workflow (G.9): MAINTENANCE_ON/OFF, FINAL_SYNC, INSTALL_TLS, MOVE_STATIC_IP, CHECK_NEW_WRITES, group approvals, pre-flight
+- [x] 8.2 Rollback workflow and monitoring checks (HTTP, log errors, FPM, disk, certificate expiry), sign-off
+- [x] 8.3 UI: Cutover stage (pre-flight, typed confirmation, persistent Roll back, sign-off)
 
 ## Phase 9 — Fleet operations and polish
-- [ ] 9.1 Overview dashboard, notifications, CSV exports
+- [ ] 9.1 Overview dashboard, notifications, CSV exports   ← next
 - [ ] 9.2 Optional IPsec module
 - [ ] 9.3 Optional AI advisor (feature flag)
 - [ ] 9.4 README, runbooks, CHANGELOG v1.0.0
 
 ## Operator actions
+- [ ] GATE 8: staging cutover from the UI, verify, rehearse the rollback, cut over again (then production); certbot issuance and the final normal CI deploy are checked here (ADR 0011)
 - [ ] GATE 7: merge the kit's pipeline PR in Support-Education/sekela_backend, then run two real rehearsals on staging from the Rehearse stage
 - [ ] GATE 5: launch a throwaway Lightsail Nginx instance, run Prepare target against it, confirm OS, default user, Nginx version (≥ 1.25.1 avoids ADR 0010's translation) and that ppa:ondrej/php offers PHP 8.3 ≥ 8.3.36 (open item H.1), then delete it
 - [ ] GATE 2: register the real staging server, pin its host key, allowlist it, set KEELSON_ALLOW_REMOTE=1 and run discovery from the UI (see Part F, Phase 2)
@@ -77,6 +78,8 @@ Current phase: 7 · Last verified: 2026-11-12T22:40Z · `pnpm verify`: passing
 - [0008](docs/decisions/0008-fake-executor-and-runner.md) Fake executor in demo mode; pg-boss runner with inline runner for tests
 - [0009](docs/decisions/0009-approvals.md) Approvals: four eyes, typed confirmation, invalidation on edit
 - [0010](docs/decisions/0010-nginx-http2-directive.md) `http2 on;` on Nginx older than 1.25.1
+- [0011](docs/decisions/0011-cutover-and-rollback.md) Cutover and rollback approvals and workflows
 
 ## Known issues
 - Deleting a workspace is blocked by the append-only audit trigger (by design for v1; no delete-workspace feature).
+- `fleet.int.test.ts` failed once during a full `pnpm verify` (ssh-key create answered 400, three tests in that file) and passed alone and on the next full run. The assertion now prints the response body; watch for a recurrence.
