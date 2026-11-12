@@ -44,7 +44,7 @@ Current phase: 7 · Last verified: 2026-11-12T22:40Z · `pnpm verify`: passing
 - [x] 6.1 RESTORE_DATABASE, RESTORE_RELEASE, APPLY_PERMISSIONS, HEALTH_CHECK
 - [x] 6.2 `.env` builder
 
-## Phase 7 — Pipeline kit and rehearsal gate  ⏳
+## Phase 7 — Pipeline kit and rehearsal gate  ✅ (tag phase-7)
 - [x] 7.1 kits/laravel-release and generator
 - [x] 7.2 SET_CI_TARGET, DISPATCH_REHEARSAL, rehearsal checks
 - [x] 7.3 Cutover unlock rule
