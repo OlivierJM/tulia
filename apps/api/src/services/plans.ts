@@ -14,7 +14,7 @@ import {
   servers,
   workspaces,
 } from '@keelson/db';
-import { approvalsNeeded, generatePlan, latestDiscovery } from '@keelson/ops';
+import { approvalStep, approvalsNeeded, generatePlan, latestDiscovery } from '@keelson/ops';
 import {
   can,
   type DiscoveryData,
@@ -310,7 +310,7 @@ export async function decideApproval(
     }
     if (a.tier === 'destructive' || a.tier === 'cutover') {
       // The step may target a server created after the approval was requested (CREATE_INSTANCE).
-      const role = (plan.steps as PlanStep[]).find((x) => x.key === a.stepKey)?.server;
+      const role = approvalStep(plan.steps as PlanStep[], a.stepKey)?.server;
       const serverId = a.serverId ?? (role === 'source' ? m.sourceServerId : m.targetServerId);
       const [srv] = serverId
         ? await ctx.db.select().from(servers).where(eq(servers.id, serverId))

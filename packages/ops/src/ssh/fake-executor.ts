@@ -66,7 +66,27 @@ const SIMULATED_RESULTS: Record<string, (args: string[]) => Record<string, strin
   'write-sudoers.sh': () => ({ lines: 2 }),
   'write-nginx-site.sh': () => ({ nginx_ok: 1 }),
   'install-scheduler.sh': () => ({ enabled: 0 }),
-  'toggle-scheduler.sh': (a) => ({ active: a[1] === 'on' ? 1 : 0 }),
+  'maintenance.sh': (a) => ({ down: a[1] === 'on' ? 1 : 0 }),
+  'sync-files.sh': (a): Record<string, string | number> =>
+    a[0] === 'manifest'
+      ? { path: `${a[2]}/target-manifest.tsv`, files: 2_412 }
+      : a[0] === 'pack'
+        ? {
+            files: 37,
+            path: `${a[2]}/final-sync.tar.gz`,
+            sha256: sha(`final-sync-${a[2]}`),
+            bytes: 3_145_728,
+          }
+        : { files: 37 },
+  'tls.sh': (a) => ({
+    not_after: 'Jan 10 12:00:00 2027 GMT',
+    issuer: a[0] === 'certbot' ? "C=US, O=Let's Encrypt, CN=R11" : "C=US, O=Let's Encrypt, CN=R10",
+  }),
+  'db-fingerprint.sh': () => ({
+    tables: 153,
+    fingerprint: sha('sekela-db'),
+    sums: Buffer.from('users\t1029384756\nposts\t5647382910\n').toString('base64'),
+  }),
   'backup-database.sh': (a) => ({
     path: `${a[2]}/database.sql.gz`,
     sha256: sha(`db-${a[0]}`),
@@ -103,7 +123,7 @@ const SIMULATED_RESULTS: Record<string, (args: string[]) => Record<string, strin
     newest: 2,
     passed: 1,
   }),
-  'health-check.sh': () => ({
+  'health-check.sh': (a) => ({
     check_nginx: 1,
     check_fpm: 1,
     check_fpm_user: 1,
@@ -117,6 +137,16 @@ const SIMULATED_RESULTS: Record<string, (args: string[]) => Record<string, strin
     check_fs_perms: 1,
     check_no_lock: 1,
     check_storage_writable: 1,
+    ...(a[5] === 'monitor'
+      ? {
+          check_log_errors: 1,
+          check_disk: 1,
+          check_cert: 1,
+          error_lines: 2,
+          disk_pct: 41,
+          cert_days: 59,
+        }
+      : {}),
     healthy: 1,
   }),
   'verify-backup.sh': () => ({ verified: 1, restoredTables: 153, files: 2_412 }),
@@ -155,6 +185,21 @@ export class FakeExecutor implements RemoteExecutor {
       let extra: Record<string, string | number> = (SIMULATED_RESULTS[script] ?? (() => ({})))(
         req.args,
       );
+      if (script === 'toggle-scheduler.sh') {
+        const key = server?.id ?? target.host;
+        if (!this.schedulers.has(key))
+          this.schedulers.set(
+            key,
+            Boolean(
+              server && (/bitnami/i.test(server.blueprint ?? '') || server.sshUser === 'bitnami'),
+            ),
+          );
+        if (req.args[1] === 'on' || req.args[1] === 'off') {
+          this.schedulers.set(key, req.args[1] === 'on');
+          this.schedulerLog.push({ serverId: key, on: req.args[1] === 'on' });
+        }
+        extra = { active: this.schedulers.get(key) ? 1 : 0 };
+      }
       if (script === 'file-info.sh') {
         const f = this.files.get(req.args[0] ?? '');
         extra = f
@@ -180,6 +225,10 @@ export class FakeExecutor implements RemoteExecutor {
     }
     return { code: 0, stdout, stderr: '' };
   }
+
+  /** Simulated scheduler per server id: true while schedule:run is active (the Bitnami source starts on). */
+  readonly schedulers = new Map<string, boolean>();
+  readonly schedulerLog: { serverId: string; on: boolean }[] = [];
 
   /** Simulated files: path → { sha256, bytes } (backups, transferred copies). */
   readonly files = new Map<string, { sha256: string; bytes: number }>();

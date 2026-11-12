@@ -37,6 +37,8 @@ export interface EngineDeps {
   /** KEELSON_ALLOW_REMOTE=1 */
   allowRemote: boolean;
   notify?: (workspaceId: string, n: Notification) => Promise<void>;
+  /** Called once a run reaches a final state (migration status, cutover notifications). */
+  onFinish?: (run: typeof runs.$inferSelect) => Promise<void>;
   logger?: { info: (o: object, m: string) => void; error: (o: object, m: string) => void };
 }
 
@@ -127,7 +129,7 @@ export class Engine {
           return this.waitForApproval(run, step.id, step.title, approval.reason);
         }
         if (approval.approvalId && (step.tier === 'destructive' || step.tier === 'cutover')) {
-          await consumeApproval(db, approval.approvalId);
+          await consumeApproval(db, approval.approvalId, runId);
         }
 
         const ok = await this.runStep(run, step, runState, controller.signal);
@@ -194,8 +196,9 @@ export class Engine {
       finishedAt: new Date(),
       error: error ?? null,
     });
+    const [run] = await this.deps.db.select().from(runs).where(eq(runs.id, runId));
+    if (run) await this.deps.onFinish?.(run).catch(() => {});
     if (state === 'failed') {
-      const [run] = await this.deps.db.select().from(runs).where(eq(runs.id, runId));
       await this.deps.notify?.(workspaceId, {
         event: 'run.failed',
         title: `Run failed: ${run?.title ?? runId}`,

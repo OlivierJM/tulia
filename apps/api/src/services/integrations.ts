@@ -205,6 +205,15 @@ export class IntegrationProvider {
     });
   }
 
+  /** Where cutover notifications go (pre-flight shows them). */
+  async notificationChannels(workspaceId: string): Promise<string[]> {
+    if (this.fake) return ['demo notifier'];
+    const out: string[] = [];
+    if (await this.credentials(workspaceId, 'slack')) out.push('Slack');
+    if (this.smtp?.url) out.push('email');
+    return out;
+  }
+
   async notifier(workspaceId: string): Promise<Notifier> {
     if (this.fake) return (await this.fakesFor(workspaceId)).notifier;
     const out: Notifier[] = [];

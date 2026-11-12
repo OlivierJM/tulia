@@ -2,11 +2,11 @@
  * Runs a stage of an approved plan as one workflow run (Prepare target, Restore, Rehearse, Cut over,
  * Monitor). Stages run in order; each needs the previous one to have succeeded on the same plan version.
  */
-import { approvals, migrations, rehearsals, runs } from '@keelson/db';
+import { approvals, backups, migrations, rehearsals, runSteps, runs, servers } from '@keelson/db';
 import { createRun, type StepSpec } from '@keelson/ops';
 import type { PlanStep, Stage } from '@keelson/shared';
 import { stageLabels } from '@keelson/shared';
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, gt, isNotNull, isNull } from 'drizzle-orm';
 import type { AppContext } from '../context';
 import { ApiError, conflict } from '../errors';
 import { type Actor, audit } from './audit';
@@ -40,18 +40,147 @@ export async function passedRehearsals(ctx: AppContext, migrationId: string, pla
   return rows.length;
 }
 
+export interface PreflightItem {
+  key: string;
+  label: string;
+  ok: boolean;
+  detail: string;
+}
+
+async function liveApproval(ctx: AppContext, planId: string, stepKey: string) {
+  const [a] = await ctx.db
+    .select()
+    .from(approvals)
+    .where(
+      and(
+        eq(approvals.planId, planId),
+        eq(approvals.stepKey, stepKey),
+        eq(approvals.decision, 'approved'),
+        isNull(approvals.invalidatedAt),
+        isNull(approvals.consumedAt),
+        gt(approvals.expiresAt, new Date()),
+      ),
+    )
+    .limit(1);
+  return a ?? null;
+}
+
+/** The cutover pre-flight checklist (Part G.9): every item must be green before cutover starts. */
+export async function cutoverPreflight(
+  ctx: AppContext,
+  m: typeof migrations.$inferSelect,
+  plan: { id: string; version: number },
+): Promise<PreflightItem[]> {
+  const n = await passedRehearsals(ctx, m.id, plan.version);
+  const [target] = m.targetServerId
+    ? await ctx.db.select().from(servers).where(eq(servers.id, m.targetServerId))
+    : [];
+  const [backup] = await ctx.db
+    .select()
+    .from(backups)
+    .where(and(eq(backups.migrationId, m.id), eq(backups.kind, 'database')))
+    .orderBy(desc(backups.createdAt))
+    .limit(1);
+  const [health] = target
+    ? await ctx.db
+        .select()
+        .from(runSteps)
+        .where(
+          and(
+            eq(runSteps.operationId, 'HEALTH_CHECK'),
+            eq(runSteps.serverId, target.id),
+            isNotNull(runSteps.finishedAt),
+          ),
+        )
+        .orderBy(desc(runSteps.finishedAt))
+        .limit(1)
+    : [];
+  const cutover = await liveApproval(ctx, plan.id, 'cutover');
+  const finalRestore = await liveApproval(ctx, plan.id, 'cutover.restore_database');
+  const rollback = await liveApproval(ctx, plan.id, 'rollback');
+  const channels = await ctx.integrations.notificationChannels(m.workspaceId);
+  return [
+    {
+      key: 'rehearsals',
+      label: 'Two rehearsals passed',
+      ok: n >= REQUIRED_REHEARSALS,
+      detail: `${n} of ${REQUIRED_REHEARSALS} on plan version ${plan.version}.`,
+    },
+    {
+      key: 'php_policy',
+      label: 'PHP policy passes on the new server',
+      ok: target?.policyStatus === 'compliant',
+      detail: target
+        ? `${target.name}: PHP ${target.phpVersion ?? 'unknown'}, ${target.policyStatus.replace('_', ' ')}.`
+        : 'There is no target server yet.',
+    },
+    {
+      key: 'backup',
+      label: 'Backup verified',
+      ok: Boolean(backup?.verifiedAt),
+      detail: backup
+        ? backup.verifiedAt
+          ? 'The latest database backup was verified.'
+          : 'The latest database backup is not verified.'
+        : 'There is no database backup yet.',
+    },
+    {
+      key: 'health',
+      label: 'New server health check green',
+      ok: health?.status === 'succeeded',
+      detail: health
+        ? health.status === 'succeeded'
+          ? 'The last health check on the new server passed.'
+          : 'The last health check on the new server did not pass.'
+        : 'No health check has run on the new server.',
+    },
+    {
+      key: 'cutover_approved',
+      label: 'Cutover approved',
+      ok: Boolean(cutover && finalRestore),
+      detail:
+        cutover && finalRestore
+          ? 'The cutover and the final database restore are approved.'
+          : 'Approve the cutover and the final database restore in Approvals.',
+    },
+    {
+      key: 'rollback_approved',
+      label: 'Rollback approved',
+      ok: Boolean(rollback),
+      detail: rollback
+        ? 'Roll back can start at once if needed.'
+        : 'Approve the rollback before cutting over, so it can start at once.',
+    },
+    {
+      key: 'notify',
+      label: 'The team is notified',
+      ok: channels.length > 0,
+      detail: channels.length
+        ? `Cutover start and finish go to ${channels.join(' and ')}.`
+        : 'Connect Slack or configure email in Settings.',
+    },
+  ];
+}
+
 /** Extra gates a stage needs. */
 export const stageGates: Partial<
   Record<
     RunnableStage,
-    (ctx: AppContext, migrationId: string, planVersion: number) => Promise<string | null>
+    (
+      ctx: AppContext,
+      m: typeof migrations.$inferSelect,
+      plan: { id: string; version: number },
+    ) => Promise<string | null>
   >
 > = {
-  cutover: async (ctx, migrationId, planVersion) => {
-    const n = await passedRehearsals(ctx, migrationId, planVersion);
-    return n >= REQUIRED_REHEARSALS
-      ? null
-      : `Cutover unlocks after ${REQUIRED_REHEARSALS} successful rehearsals on plan version ${planVersion}; ${n} so far.`;
+  cutover: async (ctx, m, plan) => {
+    const n = await passedRehearsals(ctx, m.id, plan.version);
+    if (n < REQUIRED_REHEARSALS)
+      return `Cutover unlocks after ${REQUIRED_REHEARSALS} successful rehearsals on plan version ${plan.version}; ${n} so far.`;
+    const red = (await cutoverPreflight(ctx, m, plan)).filter((i) => !i.ok);
+    return red.length
+      ? `Pre-flight is not green: ${red.map((i) => `${i.label} (${i.detail})`).join('; ')}`
+      : null;
   },
 };
 
@@ -78,8 +207,10 @@ export async function startStage(
   migrationId: string,
   stage: RunnableStage,
   actor: Actor,
+  opts: { confirm?: string | undefined } = {},
 ) {
   const m = await loadMigration(ctx, workspaceId, migrationId);
+  if (m.signedOffAt) throw conflict('This migration is signed off.');
   const plan = await currentPlan(ctx, m.id);
   if (!plan) throw conflict('Generate and approve a plan first.');
   const steps = (plan.steps as PlanStep[]).filter((s) => s.stage === stage);
@@ -101,7 +232,7 @@ export async function startStage(
   }
   const gate = stageGates[stage];
   if (gate) {
-    const why = await gate(ctx, m.id, plan.version);
+    const why = await gate(ctx, m, plan);
     if (why) throw conflict(why);
   }
   const prev = previous[stage];
@@ -124,6 +255,20 @@ export async function startStage(
   const running = await latestStageRun(ctx, m.id, stage, plan.version);
   if (running && ['queued', 'running', 'waiting_approval'].includes(running.state))
     throw conflict(`${stageLabels[stage as Stage]} is already running.`);
+  if (stage === 'cutover') {
+    const [target] = m.targetServerId
+      ? await ctx.db.select().from(servers).where(eq(servers.id, m.targetServerId))
+      : [];
+    if (!target || (opts.confirm ?? '').trim() !== target.name)
+      throw new ApiError(
+        400,
+        'confirmation_mismatch',
+        `Type the new server's name "${target?.name ?? ''}" to start the cutover.`,
+      );
+    const rolledBack = await latestStageRun(ctx, m.id, 'rollback', plan.version);
+    if (rolledBack && ['queued', 'running', 'waiting_approval'].includes(rolledBack.state))
+      throw conflict('A rollback is running.');
+  }
 
   const specs: StepSpec[] = steps.map((s) => ({
     stepKey: s.key,
@@ -155,5 +300,140 @@ export async function startStage(
     { stage, runId, planVersion: plan.version },
   );
   await ctx.runner.enqueue(runId);
+  if (stage === 'cutover')
+    await ctx.integrations.notify(workspaceId, {
+      event: 'cutover.started',
+      title: `Cutover started: ${m.name}`,
+      body: `${actor.label} started the cutover. Roll back is available on the migration page.`,
+      link: `/migrations/${m.id}`,
+      severity: 'warning',
+    });
   return runId;
+}
+
+const ACTIVE = ['queued', 'running', 'waiting_approval'];
+
+/**
+ * Starts the approved rollback workflow (G.9). A cutover still in progress is cancelled first; if a
+ * step is mid-flight, the caller tries again once it stops.
+ */
+export async function startRollback(
+  ctx: AppContext,
+  workspaceId: string,
+  migrationId: string,
+  actor: Actor,
+  confirm: string,
+) {
+  const m = await loadMigration(ctx, workspaceId, migrationId);
+  if (m.signedOffAt) throw conflict('This migration is signed off; the old server may be gone.');
+  const plan = await currentPlan(ctx, m.id);
+  if (!plan) throw conflict('There is no plan.');
+  const [source] = m.sourceServerId
+    ? await ctx.db.select().from(servers).where(eq(servers.id, m.sourceServerId))
+    : [];
+  if (!source || confirm.trim() !== source.name)
+    throw new ApiError(
+      400,
+      'confirmation_mismatch',
+      `Type the old server's name "${source?.name ?? ''}" to roll back.`,
+    );
+  const steps = (plan.steps as PlanStep[]).filter((s) => s.stage === 'rollback');
+  if (steps.length === 0) throw conflict('This plan has no rollback steps.');
+  const cut = await latestStageRun(ctx, m.id, 'cutover', plan.version);
+  if (!cut)
+    throw conflict(
+      `Nothing to roll back: cutover has not started on plan version ${plan.version}.`,
+    );
+  const prev = await latestStageRun(ctx, m.id, 'rollback', plan.version);
+  if (prev && ACTIVE.includes(prev.state)) throw conflict('A rollback is already running.');
+  if (prev && prev.createdAt > cut.createdAt && prev.state === 'succeeded')
+    throw conflict('Already rolled back. Cut over again from the Cut over stage.');
+  if (ACTIVE.includes(cut.state)) {
+    await ctx.engine.cancel(cut.id);
+    if (cut.state !== 'running') {
+      await ctx.db
+        .update(runs)
+        .set({ state: 'cancelled', finishedAt: new Date(), error: 'Cancelled by a rollback.' })
+        .where(eq(runs.id, cut.id));
+      await ctx.engine.event(workspaceId, cut.id, 'run.state', { state: 'cancelled' });
+    } else {
+      for (let i = 0; i < 30; i++) {
+        const [r] = await ctx.db.select().from(runs).where(eq(runs.id, cut.id));
+        if (r && !ACTIVE.includes(r.state)) break;
+        if (i === 29)
+          throw conflict(
+            'Cutover is stopping after its current step. Press Roll back again in a moment.',
+          );
+        await new Promise((res) => setTimeout(res, 1000));
+      }
+    }
+  }
+  const runId = await createRun(ctx.db, ctx.registry, {
+    workspaceId,
+    kind: 'workflow',
+    workflow: 'rollback',
+    title: `Roll back: ${m.name}`,
+    steps: steps.map((s) => ({
+      stepKey: s.key,
+      title: s.title,
+      operationId: s.operationId,
+      role: s.server,
+      serverId:
+        s.server === 'source' ? m.sourceServerId : s.server === 'target' ? m.targetServerId : null,
+      input: s.input,
+    })),
+    createdBy: actor.id,
+    migrationId: m.id,
+    planId: plan.id,
+    planVersion: plan.version,
+  });
+  await ctx.db
+    .update(migrations)
+    .set({ stage: 'cutover', status: 'running' })
+    .where(eq(migrations.id, m.id));
+  await audit(
+    ctx.db,
+    workspaceId,
+    actor,
+    'rollback.started',
+    { type: 'migration', id: m.id },
+    { runId, planVersion: plan.version, cutoverRunId: cut.id },
+  );
+  await ctx.integrations.notify(workspaceId, {
+    event: 'cutover.rolled_back',
+    title: `Rollback started: ${m.name}`,
+    body: `${actor.label} started a rollback to ${source.name}.`,
+    link: `/migrations/${m.id}`,
+    severity: 'critical',
+  });
+  await ctx.runner.enqueue(runId);
+  return runId;
+}
+
+/** The owner's sign-off after monitoring (G.9 step 11). Hides Roll back; the source can be retired. */
+export async function signOff(
+  ctx: AppContext,
+  workspaceId: string,
+  migrationId: string,
+  actor: Actor,
+  confirm: string,
+) {
+  const m = await loadMigration(ctx, workspaceId, migrationId);
+  if (m.signedOffAt) throw conflict('Already signed off.');
+  if (confirm.trim() !== m.name)
+    throw new ApiError(400, 'confirmation_mismatch', `Type "${m.name}" to sign off.`);
+  const plan = await currentPlan(ctx, m.id);
+  if (!plan) throw conflict('There is no plan.');
+  const cut = await latestStageRun(ctx, m.id, 'cutover', plan.version);
+  const mon = await latestStageRun(ctx, m.id, 'monitor', plan.version);
+  const rb = await latestStageRun(ctx, m.id, 'rollback', plan.version);
+  if (cut?.state !== 'succeeded') throw conflict('Cutover has not succeeded.');
+  if (rb && rb.createdAt > cut.createdAt) throw conflict('The last action was a rollback.');
+  if (mon?.state !== 'succeeded' || mon.createdAt < cut.createdAt)
+    throw conflict('Run the Monitor stage after cutover first.');
+  await ctx.db
+    .update(migrations)
+    .set({ signedOffAt: new Date(), stage: 'done', status: 'healthy' })
+    .where(eq(migrations.id, m.id));
+  await audit(ctx.db, workspaceId, actor, 'migration.signed_off', { type: 'migration', id: m.id });
 }

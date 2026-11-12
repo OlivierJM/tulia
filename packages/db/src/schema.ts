@@ -368,6 +368,8 @@ export const approvals = pgTable(
     invalidatedReason: text('invalidated_reason'),
     /** Set when a destructive approval has been used by a run; it cannot be used twice. */
     consumedAt: timestamp('consumed_at', { withTimezone: true }),
+    /** The run that used it. A group approval (cutover, rollback) covers every step of that run. */
+    consumedRunId: uuid('consumed_run_id'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

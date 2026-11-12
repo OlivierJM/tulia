@@ -11,8 +11,8 @@ import {
   servers,
   users,
 } from '@keelson/db';
-import { approvalsNeeded, diffPlans } from '@keelson/ops';
-import { idParam, operationMeta, type PlanStep, stages } from '@keelson/shared';
+import { approvalStep, approvalsNeeded, diffPlans, groupMembers } from '@keelson/ops';
+import { idParam, isApprovalGroup, operationMeta, type PlanStep, stages } from '@keelson/shared';
 import { and, asc, desc, eq, inArray, isNull, or } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -29,12 +29,19 @@ import {
   requestApprovals,
 } from '../services/plans';
 import { serializeFinding } from '../services/serialize';
-import { latestStageRun, runnableStages, startStage } from '../services/stages';
+import {
+  cutoverPreflight,
+  latestStageRun,
+  runnableStages,
+  signOff,
+  startRollback,
+  startStage,
+} from '../services/stages';
 import { serializeRun } from './runs';
 
 const planStepSchema = z.object({
   key: z.string().regex(/^[a-z0-9_.-]+$/),
-  stage: z.enum(stages),
+  stage: z.enum([...stages, 'rollback']),
   operationId: z.string(),
   title: z.string(),
   tier: z.enum(['read', 'additive', 'destructive', 'cutover']),
@@ -286,7 +293,7 @@ export const migrationRoutes = (ctx: AppContext) =>
           }
         > = {};
         if (plan) {
-          for (const st of runnableStages) {
+          for (const st of [...runnableStages, 'rollback'] as const) {
             const r = await latestStageRun(ctx, m.id, st, plan.version);
             if (!r) continue;
             const rs = await ctx.db
@@ -355,6 +362,8 @@ export const migrationRoutes = (ctx: AppContext) =>
                 approvalsNeeded: { planWide: need.planWide, individual: need.individual.length },
               }
             : null,
+          preflight: plan ? await cutoverPreflight(ctx, m, plan) : [],
+          rollbackWrites: (m.draft.rollbackWrites as Record<string, unknown> | undefined) ?? null,
           approvals: planApprovals.map((a) =>
             serializeApproval(a, {
               decidedByName: names.find((n) => n.id === a.decidedBy)?.name ?? null,
@@ -395,6 +404,7 @@ export const migrationRoutes = (ctx: AppContext) =>
         schema: {
           tags: ['migrations'],
           params: z.object({ id: z.uuid(), stage: z.enum(runnableStages) }),
+          body: z.object({ confirm: z.string().max(200).optional() }).nullish(),
         },
       },
       async (req) => {
@@ -405,8 +415,47 @@ export const migrationRoutes = (ctx: AppContext) =>
           req.params.id,
           req.params.stage,
           actorOf(req),
+          { confirm: req.body?.confirm },
         );
         return { runId };
+      },
+    );
+
+    app.post(
+      '/migrations/:id/rollback',
+      {
+        schema: {
+          tags: ['migrations'],
+          params: idParam,
+          body: z.object({ confirm: z.string().max(200) }),
+        },
+      },
+      async (req) => {
+        const auth = requirePermission(req, 'operations.run');
+        const runId = await startRollback(
+          ctx,
+          auth.workspaceId,
+          req.params.id,
+          actorOf(req),
+          req.body.confirm,
+        );
+        return { runId };
+      },
+    );
+
+    app.post(
+      '/migrations/:id/sign-off',
+      {
+        schema: {
+          tags: ['migrations'],
+          params: idParam,
+          body: z.object({ confirm: z.string().max(200) }),
+        },
+      },
+      async (req) => {
+        const auth = requirePermission(req, 'migrations.write');
+        await signOff(ctx, auth.workspaceId, req.params.id, actorOf(req), req.body.confirm);
+        return { ok: true };
       },
     );
 
@@ -533,7 +582,7 @@ export const migrationRoutes = (ctx: AppContext) =>
         // Approvals requested before the target existed resolve their server through the step's role.
         const serverOf = (r: (typeof filtered)[number]) => {
           if (r.a.serverId) return r.a.serverId;
-          const role = (r.plan.steps as PlanStep[]).find((x) => x.key === r.a.stepKey)?.server;
+          const role = approvalStep(r.plan.steps as PlanStep[], r.a.stepKey)?.server;
           return role === 'source' ? r.migration.sourceServerId : r.migration.targetServerId;
         };
         const serverIds = [
@@ -549,7 +598,8 @@ export const migrationRoutes = (ctx: AppContext) =>
           items: await Promise.all(
             filtered.map(async ({ a, plan, migration }) => {
               const steps = plan.steps as PlanStep[];
-              const step = a.stepKey ? steps.find((s) => s.key === a.stepKey) : null;
+              const step = approvalStep(steps, a.stepKey);
+              const group = isApprovalGroup(a.stepKey) ? a.stepKey : null;
               const blockers = a.tier === 'additive' ? await blockingFindings(ctx, migration) : [];
               return serializeApproval(a, {
                 migrationId: migration.id,
@@ -557,6 +607,14 @@ export const migrationRoutes = (ctx: AppContext) =>
                 serverName:
                   names.find((n) => n.id === serverOf({ a, plan, migration }))?.name ?? null,
                 step: step ?? null,
+                groupSteps: group
+                  ? groupMembers(steps, group).map((s) => ({
+                      key: s.key,
+                      title: s.title,
+                      server: s.server,
+                      why: s.why,
+                    }))
+                  : null,
                 planSummary: step
                   ? null
                   : {
@@ -572,6 +630,11 @@ export const migrationRoutes = (ctx: AppContext) =>
                       totalSteps: steps.length,
                     },
                 undo:
+                  (group === 'cutover'
+                    ? 'Roll back moves traffic to the old server again; it has its own approval.'
+                    : group === 'rollback'
+                      ? 'Cut over again from the Cut over stage once the cause is fixed.'
+                      : null) ??
                   operationMeta[a.operationId ?? '']?.undo ??
                   'Each additive step can be undone on the target; the source is not changed.',
                 blockingFindings: blockers.map((f) => ({ id: f.id, title: f.title })),

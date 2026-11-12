@@ -1,6 +1,6 @@
 import type { Db } from '@keelson/db';
 import type { Vault } from '@keelson/db/crypto';
-import type { AnyOperation, Engine, WorkflowRunner } from '@keelson/ops';
+import type { AnyOperation, Engine, FakeExecutor, WorkflowRunner } from '@keelson/ops';
 import type pg from 'pg';
 import type { Config } from './config';
 import type { IntegrationProvider } from './services/integrations';
@@ -17,4 +17,6 @@ export interface AppContext {
   engine: Engine;
   registry: Map<string, AnyOperation>;
   runner: WorkflowRunner;
+  /** The simulated executor (fake mode); tests read its state. */
+  fakeExecutor?: FakeExecutor;
 }

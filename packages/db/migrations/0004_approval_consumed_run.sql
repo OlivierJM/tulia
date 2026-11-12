@@ -1,0 +1,1 @@
+ALTER TABLE "approvals" ADD COLUMN "consumed_run_id" uuid;

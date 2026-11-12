@@ -2,6 +2,8 @@
  * Builds the operation engine for this process and the runner that executes runs: pg-boss (the
  * worker consumes `run.execute`) or inline (tests, KEELSON_RUNNER=inline).
  */
+
+import { migrations, type runs } from '@keelson/db';
 import {
   buildRegistry,
   Engine,
@@ -11,6 +13,7 @@ import {
   SshExecutor,
   type WorkflowRunner,
 } from '@keelson/ops';
+import { eq } from 'drizzle-orm';
 import { PgBoss } from 'pg-boss';
 import type { AppContext } from '../context';
 
@@ -39,6 +42,7 @@ export function createEngine(ctx: Omit<AppContext, 'engine' | 'runner' | 'regist
       notify: async (ws, n) => {
         await ctx.integrations.notify(ws, n);
       },
+      onFinish: (run) => migrationRunFinished(ctx, run),
     },
     registry,
   );
@@ -71,4 +75,36 @@ export function createRunner(
     return new InlineRunner((id) => engine.executeRun(id));
   }
   return new PgBossRunner(new PgBoss(ctx.config.DATABASE_URL));
+}
+
+/** Keeps the migration's status in step with its cutover and rollback runs, and tells the team. */
+async function migrationRunFinished(
+  ctx: Omit<AppContext, 'engine' | 'runner' | 'registry'>,
+  run: typeof runs.$inferSelect,
+) {
+  if (!run.migrationId || !run.workflow || !['cutover', 'rollback'].includes(run.workflow)) return;
+  const [m] = await ctx.db.select().from(migrations).where(eq(migrations.id, run.migrationId));
+  if (!m) return;
+  const ok = run.state === 'succeeded';
+  const status =
+    run.workflow === 'cutover' ? (ok ? 'healthy' : 'blocked') : ok ? 'attention' : 'blocked';
+  await ctx.db
+    .update(migrations)
+    .set({ status, ...(ok && run.workflow === 'cutover' ? { stage: 'monitor' } : {}) })
+    .where(eq(migrations.id, m.id));
+  if (run.state === 'cancelled') return;
+  await ctx.integrations.notify(run.workspaceId, {
+    event: run.workflow === 'cutover' ? 'cutover.finished' : 'cutover.rolled_back',
+    title:
+      run.workflow === 'cutover'
+        ? `Cutover ${ok ? 'finished' : 'failed'}: ${m.name}`
+        : `Rollback ${ok ? 'finished' : 'failed'}: ${m.name}`,
+    body: ok
+      ? run.workflow === 'cutover'
+        ? 'Traffic is on the new server. Run Monitor, then sign off when the owner agrees.'
+        : 'Traffic is back on the old server. Check the rollback run for new writes to reconcile.'
+      : `${run.error ?? 'A step failed.'} Open the run for details.`,
+    link: `/runs/${run.id}`,
+    severity: ok ? 'info' : 'critical',
+  });
 }

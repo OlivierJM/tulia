@@ -38,8 +38,14 @@ export async function bootstrap(config: Config, log: (msg: string) => void): Pro
       from: config.KEELSON_SMTP_FROM,
     }),
   };
-  const { engine, registry } = createEngine(base);
-  const ctx: AppContext = { ...base, engine, registry, runner: createRunner(base, engine) };
+  const { engine, registry, fakeExecutor } = createEngine(base);
+  const ctx: AppContext = {
+    ...base,
+    engine,
+    registry,
+    runner: createRunner(base, engine),
+    fakeExecutor,
+  };
   return ctx;
 }
 

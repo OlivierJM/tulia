@@ -1,4 +1,4 @@
-import { findings } from '@keelson/db';
+import { findings, servers } from '@keelson/db';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { setupOwner, startTestApp, type TestApp, TestClient } from './testing';
@@ -8,6 +8,7 @@ let owner: TestClient;
 let approver: TestClient;
 let migrationId: string;
 let sourceId: string;
+let stageId: string;
 
 beforeAll(async () => {
   t = await startTestApp();
@@ -122,8 +123,8 @@ describe('migration plans and approvals (Phase 3 acceptance)', () => {
   it('requires the server name typed for destructive and cutover approvals', async () => {
     const inbox = await approver.get('/api/v1/approvals');
     const a = inbox.body.items.find(
-      (x: { operationId: string; migrationId: string }) =>
-        x.operationId === 'MOVE_STATIC_IP' && x.migrationId === migrationId,
+      (x: { stepKey: string; migrationId: string }) =>
+        x.stepKey === 'cutover' && x.migrationId === migrationId,
     );
     const wrong = await approver.post(`/api/v1/approvals/${a.id}/decide`, {
       decision: 'approved',
@@ -198,6 +199,7 @@ describe('stage runs (fake executor)', () => {
       profileId: profiles.find((p) => p.name === 'sekela-staging')!.id,
     });
     const id = created.body.id;
+    stageId = id;
     await owner.post(`/api/v1/migrations/${id}/plans`);
     const early = await owner.post(`/api/v1/migrations/${id}/stages/prepare/run`);
     expect(early.status).toBe(409);
@@ -300,5 +302,170 @@ describe('stage runs (fake executor)', () => {
       m3.body.rehearsals.filter((x: { status: string }) => x.status === 'passed'),
     ).toHaveLength(2);
     expect(JSON.stringify(rr.body)).not.toContain('PRIVATE KEY');
+  });
+
+  it('cuts over, rolls back, cuts over again and signs off; the scheduler never runs on both', async () => {
+    const id = stageId;
+    const idle = () => (t.ctx.runner as unknown as { idle: () => Promise<void> }).idle();
+    const wsId = (await owner.get('/api/v1/auth/session')).body.workspace.id;
+    const ls = (await t.ctx.integrations.fakesFor(wsId)).lightsail;
+    const fake = t.ctx.fakeExecutor!;
+    const region = 'eu-central-1';
+    const detail = async () => (await owner.get(`/api/v1/migrations/${id}`)).body;
+    let m = await detail();
+    const sourceInst = (
+      await t.ctx.db.select().from(servers).where(eq(servers.id, m.source.id))
+    )[0]!.instanceName!;
+    const targetInst = (
+      await t.ctx.db.select().from(servers).where(eq(servers.id, m.target.id))
+    )[0]!.instanceName!;
+    // The staging profile's static IP stands in for production's here: put it on this source.
+    await ls.detachStaticIp(region, 'sekela-staging-ip');
+    await ls.attachStaticIp(region, 'sekela-staging-ip', sourceInst);
+    const runOk = async (runId: string) => {
+      await idle();
+      const r = (await owner.get(`/api/v1/runs/${runId}`)).body;
+      expect(
+        r.state,
+        JSON.stringify(
+          r.steps.map((s: { stepKey: string; error: string }) => [s.stepKey, s.error]),
+        ),
+      ).toBe('succeeded');
+      return r;
+    };
+    const approveAll = async () => {
+      const items = (await approver.get('/api/v1/approvals')).body.items.filter(
+        (a: { migrationId: string }) => a.migrationId === id,
+      );
+      const names: Record<string, string> = {
+        cutover: 'sekela-prod-new',
+        'cutover.restore_database': 'sekela-prod-new',
+        rollback: 'sekela-production-bitnami',
+      };
+      for (const [key, name] of Object.entries(names)) {
+        const a = items.find((x: { stepKey: string }) => x.stepKey === key);
+        expect(a, key).toBeTruthy();
+        if (key === 'cutover') expect(a.groupSteps.length).toBeGreaterThan(5);
+        const res = await approver.post(`/api/v1/approvals/${a.id}/decide`, {
+          decision: 'approved',
+          confirmName: name,
+        });
+        expect(res.status, JSON.stringify(res.body)).toBe(200);
+      }
+    };
+
+    // Pre-flight must be green: the cutover and rollback approvals are still missing.
+    expect(
+      m.preflight.filter((i: { ok: boolean }) => !i.ok).map((i: { key: string }) => i.key),
+    ).toEqual(['cutover_approved', 'rollback_approved']);
+    const locked = await owner.post(`/api/v1/migrations/${id}/stages/cutover/run`, {
+      confirm: 'sekela-prod-new',
+    });
+    expect(locked.status).toBe(409);
+    expect(locked.body.error.message).toMatch(/Rollback approved/);
+    await approveAll();
+    m = await detail();
+    expect(
+      m.preflight.every((i: { ok: boolean }) => i.ok),
+      JSON.stringify(m.preflight),
+    ).toBe(true);
+    expect(
+      (await owner.post(`/api/v1/migrations/${id}/stages/cutover/run`, { confirm: 'nope' })).status,
+    ).toBe(400);
+    const noRollbackYet = await owner.post(`/api/v1/migrations/${id}/rollback`, {
+      confirm: 'sekela-production-bitnami',
+    });
+    expect(noRollbackYet.status).toBe(409);
+
+    // Cutover: the static IP moves and the scheduler runs on the target only.
+    const cut = await owner.post(`/api/v1/migrations/${id}/stages/cutover/run`, {
+      confirm: 'sekela-prod-new',
+    });
+    expect(cut.status, JSON.stringify(cut.body)).toBe(200);
+    await runOk(cut.body.runId);
+    expect((await ls.getStaticIp(region, 'sekela-staging-ip'))!.attachedTo).toBe(targetInst);
+    expect(fake.schedulers.get(m.target.id)).toBe(true);
+    expect(fake.schedulers.get(m.source.id)).toBe(false);
+    m = await detail();
+    expect(m.status).toBe('healthy');
+    expect(m.stage).toBe('monitor');
+    expect(m.draft.cutoverFingerprint.fingerprint).toBeTruthy();
+    const target = (await owner.get(`/api/v1/servers/${m.target.id}`)).body;
+    expect(target.publicIp).toBe('35.158.230.232');
+
+    // Rollback: typed old-server name, IP and scheduler back on the source.
+    expect(
+      (await owner.post(`/api/v1/migrations/${id}/rollback`, { confirm: 'sekela-prod-new' }))
+        .status,
+    ).toBe(400);
+    const rb = await owner.post(`/api/v1/migrations/${id}/rollback`, {
+      confirm: 'sekela-production-bitnami',
+    });
+    expect(rb.status, JSON.stringify(rb.body)).toBe(200);
+    await runOk(rb.body.runId);
+    expect((await ls.getStaticIp(region, 'sekela-staging-ip'))!.attachedTo).toBe(sourceInst);
+    expect(fake.schedulers.get(m.source.id)).toBe(true);
+    expect(fake.schedulers.get(m.target.id)).toBe(false);
+    m = await detail();
+    expect(m.status).toBe('attention');
+    expect(m.rollbackWrites.newWrites).toBe(false);
+    expect(
+      (
+        await owner.post(`/api/v1/migrations/${id}/rollback`, {
+          confirm: 'sekela-production-bitnami',
+        })
+      ).status,
+    ).toBe(409);
+
+    // Cutting over again needs fresh approvals: the first ones were used.
+    const again = await owner.post(`/api/v1/migrations/${id}/stages/cutover/run`, {
+      confirm: 'sekela-prod-new',
+    });
+    expect(again.status).toBe(409);
+    expect(again.body.error.message).toMatch(/Cutover approved/);
+    await owner.post(`/api/v1/plans/${m.plan.id}/request-approvals`);
+    await approveAll();
+    const cut2 = await owner.post(`/api/v1/migrations/${id}/stages/cutover/run`, {
+      confirm: 'sekela-prod-new',
+    });
+    expect(cut2.status, JSON.stringify(cut2.body)).toBe(200);
+    await runOk(cut2.body.runId);
+    expect((await ls.getStaticIp(region, 'sekela-staging-ip'))!.attachedTo).toBe(targetInst);
+
+    // Replaying every scheduler toggle: never on both servers at once.
+    const on = new Map<string, boolean>([
+      [m.source.id, true],
+      [m.target.id, false],
+    ]);
+    for (const e of fake.schedulerLog) {
+      on.set(e.serverId, e.on);
+      expect(on.get(m.source.id) && on.get(m.target.id)).toBe(false);
+    }
+    expect(fake.schedulerLog.length).toBeGreaterThanOrEqual(6);
+
+    // Monitor, then sign-off hides rollback.
+    const signEarly = await owner.post(`/api/v1/migrations/${id}/sign-off`, {
+      confirm: 'Prepare test',
+    });
+    expect(signEarly.status).toBe(409);
+    const mon = await owner.post(`/api/v1/migrations/${id}/stages/monitor/run`);
+    const monRun = await runOk(mon.body.runId);
+    expect(JSON.stringify(monRun.steps[0].output)).toContain('cert_days');
+    expect(
+      (await owner.post(`/api/v1/migrations/${id}/sign-off`, { confirm: 'nope' })).status,
+    ).toBe(400);
+    expect(
+      (await owner.post(`/api/v1/migrations/${id}/sign-off`, { confirm: 'Prepare test' })).status,
+    ).toBe(200);
+    m = await detail();
+    expect(m.stage).toBe('done');
+    expect(m.signedOffAt).toBeTruthy();
+    expect(
+      (
+        await owner.post(`/api/v1/migrations/${id}/rollback`, {
+          confirm: 'sekela-production-bitnami',
+        })
+      ).status,
+    ).toBe(409);
   });
 });

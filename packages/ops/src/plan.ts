@@ -404,6 +404,16 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
   );
   add(
     'cutover',
+    'TRANSFER_ARTIFACT',
+    'target',
+    { kinds: ['database'] },
+    'Streams the final dump to the new server, with a checksum.',
+    [],
+    'cutover.transfer',
+    'Transfer the final backup',
+  );
+  add(
+    'cutover',
     'RESTORE_DATABASE',
     'target',
     { database: prof.database.name },
