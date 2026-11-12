@@ -7,3 +7,4 @@ export {
   loadDriftRules,
   scanDrift,
 } from './drift';
+export * from './composer';
