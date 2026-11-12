@@ -20,6 +20,7 @@ import {
   OctokitGitHubClient,
   SlackNotifier,
 } from '@keelson/integrations';
+import { demoRepoFiles } from '@keelson/ops';
 import { and, eq } from 'drizzle-orm';
 
 export interface WorkspaceFakes {
@@ -126,12 +127,17 @@ export class IntegrationProvider {
       );
     }
     const github = new FakeGitHub();
-    github.addRepo(SEKELA_REPO, ['staging.yml', 'production.yml', 'deploy-rehearsal.yml'], {
-      STAGING_HOST: '35.158.230.232',
-      STAGING_SSH_USER: 'bitnami',
-      STAGING_BASE_DIR: '/opt/bitnami/nginx/html/',
-      STAGING_PHP: 'php',
-    });
+    const sekela = github.addRepo(
+      SEKELA_REPO,
+      ['staging.yml', 'production.yml', 'deploy-rehearsal.yml'],
+      {
+        STAGING_HOST: '35.158.230.232',
+        STAGING_SSH_USER: 'bitnami',
+        STAGING_BASE_DIR: '/opt/bitnami/nginx/html/',
+        STAGING_PHP: 'php',
+      },
+    );
+    for (const [path, content] of Object.entries(demoRepoFiles())) sekela.files.set(path, content);
     github.addRepo('Support-Education/sekela_admin', ['deploy.yml']);
     f = { lightsail, github, notifier: new FakeNotifier() };
     this.fakes.set(workspaceId, f);

@@ -61,6 +61,6 @@ export {
   shellQuote,
   type Target,
 } from './ssh/executor';
-export { FakeExecutor } from './ssh/fake-executor';
+export { demoRepoFiles, FakeExecutor } from './ssh/fake-executor';
 export * from './ssh/keys';
 export { render, templatesDir } from './templates';

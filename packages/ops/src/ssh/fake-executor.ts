@@ -4,14 +4,14 @@
  * and other scripts answer with a plausible success.
  */
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 import { PassThrough, type Readable } from 'node:stream';
 import { fakeHostKey } from '@keelson/integrations';
 import type { ServerRow } from '../catalog/types';
 import type { ExecRequest, ExecResult, RemoteExecutor, ScannedHostKey, Target } from './executor';
 
-function demoDir(): string {
+export function demoDir(): string {
   const candidates = [
     process.env.KEELSON_DEMO_DIR,
     resolve(import.meta.dirname, 'demo'),
@@ -89,6 +89,20 @@ const SIMULATED_RESULTS: Record<string, (args: string[]) => Record<string, strin
   'restore-database.sh': () => ({ tables: 153 }),
   'restore-release.sh': () => ({ current: 'releases/1', uploads: 2_412 }),
   'apply-permissions.sh': () => ({ env_mode: '640' }),
+  'fpm-reloads.sh': () => ({ reloads: 0 }),
+  'newest-release.sh': () => ({ newest: 1 }),
+  'rehearsal-checks.sh': () => ({
+    check_current_newest: 1,
+    check_new_release: 1,
+    check_fpm_reloaded: 1,
+    check_release_count: 1,
+    check_storage_perms: 1,
+    check_env_mode: 1,
+    check_env_database: 1,
+    check_deploy_group: 1,
+    newest: 2,
+    passed: 1,
+  }),
   'health-check.sh': () => ({
     check_nginx: 1,
     check_fpm: 1,
@@ -183,4 +197,19 @@ export class FakeExecutor implements RemoteExecutor {
     const m = /^keelson-sim:([0-9a-f]{64}):(\d+)$/.exec(text);
     if (m) this.files.set(path, { sha256: m[1]!, bytes: Number(m[2]) });
   }
+}
+
+/** The Sekela app repository files used by the fake GitHub (demo workspace). */
+export function demoRepoFiles(): Record<string, string> {
+  const root = join(demoDir(), 'sekela_backend');
+  const out: Record<string, string> = {};
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      const p = join(dir, name);
+      if (statSync(p).isDirectory()) walk(p);
+      else out[relative(root, p)] = readFileSync(p, 'utf8');
+    }
+  };
+  if (existsSync(root)) walk(root);
+  return out;
 }

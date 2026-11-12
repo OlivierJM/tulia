@@ -2,7 +2,7 @@
  * Runs a stage of an approved plan as one workflow run (Prepare target, Restore, Rehearse, Cut over,
  * Monitor). Stages run in order; each needs the previous one to have succeeded on the same plan version.
  */
-import { approvals, migrations, runs } from '@keelson/db';
+import { approvals, migrations, rehearsals, runs } from '@keelson/db';
 import { createRun, type StepSpec } from '@keelson/ops';
 import type { PlanStep, Stage } from '@keelson/shared';
 import { stageLabels } from '@keelson/shared';
@@ -23,13 +23,37 @@ const previous: Record<RunnableStage, RunnableStage | null> = {
   monitor: 'cutover',
 };
 
-/** Extra gates a stage needs (rehearsals before cutover, Phase 7). */
+/** Cutover unlocks after two successful rehearsals on the current plan version (Part F 7.3). */
+export const REQUIRED_REHEARSALS = 2;
+
+export async function passedRehearsals(ctx: AppContext, migrationId: string, planVersion: number) {
+  const rows = await ctx.db
+    .select()
+    .from(rehearsals)
+    .where(
+      and(
+        eq(rehearsals.migrationId, migrationId),
+        eq(rehearsals.planVersion, planVersion),
+        eq(rehearsals.status, 'passed'),
+      ),
+    );
+  return rows.length;
+}
+
+/** Extra gates a stage needs. */
 export const stageGates: Partial<
   Record<
     RunnableStage,
     (ctx: AppContext, migrationId: string, planVersion: number) => Promise<string | null>
   >
-> = {};
+> = {
+  cutover: async (ctx, migrationId, planVersion) => {
+    const n = await passedRehearsals(ctx, migrationId, planVersion);
+    return n >= REQUIRED_REHEARSALS
+      ? null
+      : `Cutover unlocks after ${REQUIRED_REHEARSALS} successful rehearsals on plan version ${planVersion}; ${n} so far.`;
+  },
+};
 
 export async function latestStageRun(
   ctx: AppContext,
@@ -60,15 +84,6 @@ export async function startStage(
   if (!plan) throw conflict('Generate and approve a plan first.');
   const steps = (plan.steps as PlanStep[]).filter((s) => s.stage === stage);
   if (steps.length === 0) throw conflict(`The plan has no ${stageLabels[stage as Stage]} steps.`);
-  const missing = [
-    ...new Set(steps.map((s) => s.operationId).filter((op) => !ctx.registry.has(op))),
-  ];
-  if (missing.length)
-    throw new ApiError(
-      409,
-      'not_available',
-      `This version of Keelson cannot run ${missing.join(', ')} yet.`,
-    );
 
   if (steps.some((s) => s.tier === 'additive')) {
     const [a] = await ctx.db
@@ -84,6 +99,11 @@ export async function startStage(
       );
     if (!a) throw conflict(`Plan version ${plan.version} is not approved yet.`);
   }
+  const gate = stageGates[stage];
+  if (gate) {
+    const why = await gate(ctx, m.id, plan.version);
+    if (why) throw conflict(why);
+  }
   const prev = previous[stage];
   if (prev) {
     const prevRun = await latestStageRun(ctx, m.id, prev, plan.version);
@@ -92,11 +112,15 @@ export async function startStage(
         `${stageLabels[prev as Stage]} must succeed on plan version ${plan.version} before ${stageLabels[stage as Stage]}.`,
       );
   }
-  const gate = stageGates[stage];
-  if (gate) {
-    const why = await gate(ctx, m.id, plan.version);
-    if (why) throw conflict(why);
-  }
+  const missing = [
+    ...new Set(steps.map((s) => s.operationId).filter((op) => !ctx.registry.has(op))),
+  ];
+  if (missing.length)
+    throw new ApiError(
+      409,
+      'not_available',
+      `This version of Keelson cannot run ${missing.join(', ')} yet.`,
+    );
   const running = await latestStageRun(ctx, m.id, stage, plan.version);
   if (running && ['queued', 'running', 'waiting_approval'].includes(running.state))
     throw conflict(`${stageLabels[stage as Stage]} is already running.`);

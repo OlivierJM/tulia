@@ -2,3 +2,4 @@
 tests/fixtures/sekela-deployment/** -text
 tools/discover/** -text
 *.png binary
+packages/ops/demo/** -text

@@ -1,0 +1,113 @@
+name: STAGING
+on:
+  push:
+    branches:
+      - main
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.1"
+          coverage: none
+
+      - name: Use Composer dependencies cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: ${{ runner.os }}-composer-
+
+      - name: Use npm dependencies cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: ${{ runner.os }}-npm-
+
+      - name: Install dependencies
+        run: |
+          composer install --no-interaction --no-progress --optimize-autoloader --no-dev
+          npm ci
+          npm run build
+
+      - name: Compress deployment artifacts
+        run: |
+          tar --create --gzip \
+            --exclude="bootstrap/cache/*" \
+            --exclude="node_modules" \
+            --exclude="public/storage" \
+            --exclude="storage" \
+            --exclude="tests" \
+            --file ~/artifacts.tar.gz * .github/deployment
+
+      - name: Upload deployment artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: deployment-artifacts
+          path: ~/artifacts.tar.gz
+          retention-days: 1
+
+      - name: 'Send update to slack'
+        uses: act10ns/slack@v1
+        with:
+          status: "Staging build passed"
+          channel: '#devops'
+
+  deploy-staging:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+    steps:
+      - name: Download deployment artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: deployment-artifacts
+
+      - name: Deploy
+        env:
+          # we will change this directory later to a customized path of our
+          # e.g: /var/www/sekela or something else
+          base_directory: "/opt/bitnami/nginx/html/"
+          ssh_user: "bitnami"
+          ssh_host: "35.158.230.232"
+          ssh_port: 22
+          private_ssh_key: "${{ secrets.TEST_SSH_KEY }}"
+          ssh_known_hosts: "${{ secrets.TEST_SSH_KNOWN_HOSTS }}"
+          php_executable: "php"
+        run: tar -xf artifacts.tar.gz .github/deployment/prepare.sh -O | bash -se -- "$base_directory" "$ssh_user" "$ssh_host" "$ssh_port" "$private_ssh_key" "$ssh_known_hosts" "$php_executable"
+
+      - name: 'Update in slack'
+        uses: act10ns/slack@v1
+        with:
+          status: "Deployed successfully to staging"
+          channel: '#devops'
+
+  post-deploy:
+    runs-on: ubuntu-latest
+    needs: deploy-staging
+    if: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+          node-version: 16
+
+      - name: Notify deploy to Rollbar
+        uses: rollbar/github-deploy-action@2.1.2
+        with:
+          environment: "staging"
+          version: ${{ github.sha }}
+          local_username: ${{ github.actor }}
+        env:
+          ROLLBAR_ACCESS_TOKEN: ${{ secrets.ROLLBAR_ACCESS_TOKEN }}

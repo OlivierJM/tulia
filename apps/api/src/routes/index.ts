@@ -4,6 +4,7 @@ import { auditRoutes } from './audit';
 import { authRoutes } from './auth';
 import { connectionRoutes } from './connections';
 import { discoveryRoutes } from './discovery';
+import { kitRoutes } from './kit';
 import { memberRoutes } from './members';
 import { migrationRoutes } from './migrations';
 import { operationRoutes } from './operations';
@@ -43,4 +44,5 @@ export async function registerApiRoutes(
   await api.register(profileRoutes(ctx));
   await api.register(migrationRoutes(ctx));
   await api.register(policyRoutes(ctx));
+  await api.register(kitRoutes(ctx));
 }

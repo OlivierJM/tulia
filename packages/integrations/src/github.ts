@@ -22,6 +22,8 @@ export interface PullRequestFile {
 export interface GitHubClient {
   readonly kind: 'github' | 'fake';
   listRepos(): Promise<{ fullName: string; private: boolean; defaultBranch: string }[]>;
+  /** File content at the default branch (or ref), or null when it does not exist. */
+  getFile(repo: string, path: string, ref?: string): Promise<string | null>;
   getVariable(repo: string, name: string): Promise<string | null>;
   setVariable(repo: string, name: string, value: string): Promise<void>;
   hasSecret(repo: string, name: string): Promise<boolean>;
@@ -80,6 +82,7 @@ export interface FakeRepo {
   workflows: Map<string, { enabled: boolean }>;
   runs: Map<string, WorkflowRun & { workflow: string; inputs: Record<string, string> }>;
   pullRequests: { number: number; title: string; branch: string; files: PullRequestFile[] }[];
+  files: Map<string, string>;
 }
 
 export type FakeRunHandler = (ctx: {
@@ -110,6 +113,7 @@ export class FakeGitHub implements GitHubClient {
       workflows: new Map(workflows.map((w) => [w, { enabled: true }])),
       runs: new Map(),
       pullRequests: [],
+      files: new Map(),
     };
     this.repos.set(fullName, repo);
     return repo;
@@ -127,6 +131,9 @@ export class FakeGitHub implements GitHubClient {
       private: true,
       defaultBranch: r.defaultBranch,
     }));
+  }
+  async getFile(repo: string, path: string) {
+    return this.repo(repo).files.get(path) ?? null;
   }
   async getVariable(repo: string, name: string) {
     return this.repo(repo).variables.get(name) ?? null;
@@ -223,6 +230,21 @@ export class OctokitGitHubClient implements GitHubClient {
       private: r.private,
       defaultBranch: r.default_branch,
     }));
+  }
+  async getFile(repo: string, path: string, ref?: string) {
+    try {
+      const res = await this.octokit.repos.getContent({
+        ...this.split(repo),
+        path,
+        ...(ref ? { ref } : {}),
+      });
+      const data = res.data as { content?: string; encoding?: string };
+      return data.content
+        ? Buffer.from(data.content, (data.encoding as BufferEncoding) ?? 'base64').toString('utf8')
+        : null;
+    } catch {
+      return null;
+    }
   }
   async getVariable(repo: string, name: string) {
     try {

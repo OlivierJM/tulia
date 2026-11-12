@@ -265,5 +265,40 @@ describe('stage runs (fake executor)', () => {
       'files',
       'release',
     ]);
+
+    // Rehearsals: the second fails, so cutover stays locked after one pass.
+    const idle = () => (t.ctx.runner as unknown as { idle: () => Promise<void> }).idle();
+    const wsId = (await owner.get('/api/v1/auth/session')).body.workspace.id;
+    const gh = (await t.ctx.integrations.fakesFor(wsId)).github;
+    let calls = 0;
+    gh.onDispatch = async () => (++calls === 2 ? 'failure' : 'success');
+    const rehearse = await owner.post(`/api/v1/migrations/${id}/stages/rehearse/run`);
+    expect(rehearse.status, JSON.stringify(rehearse.body)).toBe(200);
+    await idle();
+    let rr = await owner.get(`/api/v1/runs/${rehearse.body.runId}`);
+    expect(rr.body.state).toBe('failed');
+    expect(
+      gh.repos.get('Support-Education/sekela_backend')!.variables.get('REHEARSAL_HOST'),
+    ).toBeTruthy();
+    expect(
+      gh.repos.get('Support-Education/sekela_backend')!.secrets.get('DEPLOY_SSH_KEY'),
+    ).toContain('PRIVATE KEY');
+    expect(
+      rr.body.steps.find((s: { stepKey: string }) => s.stepKey === 'rehearse.rehearsal_2').error,
+    ).toMatch(/ended failure/);
+    const locked = await owner.post(`/api/v1/migrations/${id}/stages/cutover/run`);
+    expect(locked.status).toBe(409);
+    expect(locked.body.error.message).toMatch(/2 successful rehearsals .* 1 so far/);
+
+    // Retry from the failed step: the second rehearsal passes and cutover unlocks.
+    expect((await owner.post(`/api/v1/runs/${rehearse.body.runId}/retry`)).status).toBe(200);
+    await idle();
+    rr = await owner.get(`/api/v1/runs/${rehearse.body.runId}`);
+    expect(rr.body.state).toBe('succeeded');
+    const m3 = await owner.get(`/api/v1/migrations/${id}`);
+    expect(
+      m3.body.rehearsals.filter((x: { status: string }) => x.status === 'passed'),
+    ).toHaveLength(2);
+    expect(JSON.stringify(rr.body)).not.toContain('PRIVATE KEY');
   });
 });

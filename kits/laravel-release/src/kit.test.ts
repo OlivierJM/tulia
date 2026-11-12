@@ -1,0 +1,109 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+import { generateKit, type KitOptions } from './index';
+
+const root = join(import.meta.dirname, '../../../tests/fixtures');
+const read = (p: string) => readFileSync(join(root, p), 'utf8');
+const files = {
+  '.github/deployment/hooks/flush-opcache.sh': read(
+    'sekela-deployment/.github/deployment/hooks/flush-opcache.sh',
+  ),
+  '.github/deployment/deploy.sh': read('sekela-deployment/.github/deployment/deploy.sh'),
+  '.github/workflows/staging.yml': read('sekela-deployment/.github/workflows/staging.yml'),
+  'composer.json': read('laravel-app/composer.json'),
+};
+const options: KitOptions = {
+  deployWorkflow: '.github/workflows/staging.yml',
+  deployJob: 'deploy-staging',
+  variablePrefix: 'STAGING',
+  current: {
+    host: '35.158.230.232',
+    sshUser: 'bitnami',
+    baseDirectory: '/opt/bitnami/nginx/html/',
+    phpExecutable: 'php',
+  },
+  rehearsal: { baseDirectory: '/var/www/sekela', sshUser: 'deploy', phpExecutable: 'php8.3' },
+  targetPhp: '8.3',
+};
+const [pipeline, php] = generateKit(files, options);
+
+describe('laravel-release kit', () => {
+  it('applies every pipeline change without warnings', () => {
+    expect(pipeline!.warnings).toEqual([]);
+    expect(pipeline!.files.map((f) => f.path).sort()).toEqual([
+      '.github/deployment/deploy.sh',
+      '.github/deployment/hooks/flush-opcache.sh',
+      '.github/workflows/deploy-rehearsal.yml',
+      '.github/workflows/staging.yml',
+    ]);
+  });
+
+  it('reloads FPM via sudo before the HTTP flush and uses $php_executable', () => {
+    const f = pipeline!.files.find((x) => x.path.endsWith('flush-opcache.sh'))!.after;
+    expect(f).toContain('sudo -n systemctl reload "$fpm_service"');
+    expect(f).toContain('"$php_executable" -r');
+    expect(f).not.toMatch(/^\s*php -r/m);
+  });
+
+  it('guards the uploads copy', () => {
+    const f = pipeline!.files.find((x) => x.path.endsWith('deploy.sh'))!.after;
+    expect(f).toContain(
+      'if [[ -n "${previous_release_directory_path:-}" && -d "$previous_release_directory_path/public/uploads" ]]; then',
+    );
+  });
+
+  it('moves server values to variables, freezes and serialises deploys', () => {
+    const wf = parse(pipeline!.files.find((x) => x.path.endsWith('staging.yml'))!.after);
+    const job = wf.jobs['deploy-staging'];
+    expect(job.concurrency).toEqual({ group: 'deploy-staging', 'cancel-in-progress': false });
+    expect(job.if).toContain("vars.DEPLOY_FROZEN != 'true'");
+    const env = job.steps.find((s: { name: string }) => s.name === 'Deploy').env;
+    expect(env.ssh_host).toBe('${{ vars.STAGING_HOST }}');
+    expect(env.base_directory).toBe('${{ vars.STAGING_BASE_DIR }}');
+    expect(env.private_ssh_key).toBe('${{ secrets.TEST_SSH_KEY }}');
+    expect(pipeline!.variables).toEqual({
+      STAGING_HOST: '35.158.230.232',
+      STAGING_SSH_USER: 'bitnami',
+      STAGING_BASE_DIR: '/opt/bitnami/nginx/html/',
+      STAGING_PHP: 'php',
+      DEPLOY_FROZEN: 'false',
+    });
+  });
+
+  it('adds a rehearsal workflow that deploys to the new server', () => {
+    const wf = parse(pipeline!.files.find((x) => x.path.endsWith('deploy-rehearsal.yml'))!.after);
+    expect(Object.keys(wf.on)).toEqual(['workflow_dispatch']);
+    expect(Object.keys(wf.jobs)).toEqual(['build', 'deploy-rehearsal']);
+    const env = wf.jobs['deploy-rehearsal'].steps.find(
+      (s: { name: string }) => s.name === 'Deploy',
+    ).env;
+    expect(env).toMatchObject({
+      base_directory: '/var/www/sekela',
+      ssh_user: 'deploy',
+      ssh_host: '${{ vars.REHEARSAL_HOST }}',
+      php_executable: 'php8.3',
+      private_ssh_key: '${{ secrets.DEPLOY_SSH_KEY }}',
+      ssh_known_hosts: '${{ secrets.REHEARSAL_KNOWN_HOSTS }}',
+    });
+  });
+
+  it('keeps the PHP move in its own change set', () => {
+    expect(php!.files.map((f) => f.path).sort()).toEqual([
+      '.github/workflows/staging.yml',
+      'composer.json',
+    ]);
+    expect(php!.files.find((f) => f.path === 'composer.json')!.after).toContain('"php": "8.3"');
+    expect(pipeline!.patch).toContain('+++ b/.github/deployment/deploy.sh');
+  });
+
+  it('is idempotent on already patched files', () => {
+    const patched = Object.fromEntries(pipeline!.files.map((f) => [f.path, f.after]));
+    const again = generateKit({ ...files, ...patched }, options)[0]!;
+    expect(again.warnings).toEqual([]);
+    expect(
+      again.files.filter((f) => !f.path.endsWith('.yml')).every((f) => f.before === f.after),
+    ).toBe(true);
+  });
+});

@@ -45,9 +45,9 @@ Current phase: 7 · Last verified: 2026-11-12T22:40Z · `pnpm verify`: passing
 - [x] 6.2 `.env` builder
 
 ## Phase 7 — Pipeline kit and rehearsal gate  ⏳
-- [ ] 7.1 kits/laravel-release and generator   ← next
-- [ ] 7.2 SET_CI_TARGET, DISPATCH_REHEARSAL, rehearsal checks
-- [ ] 7.3 Cutover unlock rule
+- [x] 7.1 kits/laravel-release and generator
+- [ ] 7.2 SET_CI_TARGET, DISPATCH_REHEARSAL, rehearsal checks   ← next (container acceptance pending)
+- [x] 7.3 Cutover unlock rule
 - [ ] 7.4 UI: Rehearsal stage
 
 ## Phase 8 — Cutover and rollback
