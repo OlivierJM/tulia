@@ -19,8 +19,8 @@ Current phase: 2 · Last verified: 2026-11-12T13:10Z · `pnpm verify`: passing
 - [x] 2.1 Operation framework and ssh2 runner with pinning
 - [x] 2.2 SCAN_HOST_KEY, DISCOVER_*, SCAN_DRIFT; discovery parsers
 - [x] 2.3 Report upload
-- [ ] 2.4 Bitnami source fixture container   ← next
-- [ ] 2.5 UI: Add server, Discovery tabs, Findings, Operations catalog
+- [x] 2.4 Bitnami source fixture container
+- [ ] 2.5 UI: Add server, Discovery tabs, Findings, Operations catalog   ← next
 
 ## Phase 3 — Compatibility, PHP policy and plans
 - [ ] 3.1 Composer constraint parser
