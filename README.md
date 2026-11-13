@@ -81,7 +81,8 @@ list with comments is in [`.env.example`](.env.example).
 | `TULIA_ALLOW_REMOTE` | `0` | `1` lets operations reach real servers and AWS. Hosts must also be on the workspace allowlist |
 | `TULIA_SMTP_URL` / `TULIA_SMTP_FROM` | unset | Email notifications |
 | `TULIA_DEMO` / `TULIA_FAKE_INTEGRATIONS` | `0` | Demo workspace and simulated AWS/GitHub/servers |
-| `TULIA_AI_ADVISOR` + `ANTHROPIC_API_KEY` | `0` | Optional advisor that explains findings ([ADR 0013](docs/decisions/0013-ai-advisor.md)) |
+| `TULIA_AI_ADVISOR` + `OPENROUTER_API_KEY` | `0` | Optional advisor that explains findings, using any model on OpenRouter ([ADR 0014](docs/decisions/0014-openrouter-advisor.md)) |
+| `TULIA_AI_MODEL` | `openrouter/auto` | Default advisor model; each workspace can pick another in Settings |
 
 ### Connecting AWS, GitHub and Slack
 

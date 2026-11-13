@@ -16,11 +16,12 @@ const DISCLAIMER =
 
 export const advisorRoutes = (ctx: AppContext) =>
   (async (app) => {
-    const enabledFor = async (workspaceId: string) => {
-      if (!ctx.advisor) return false;
+    const settingsOf = async (workspaceId: string) => {
       const [ws] = await ctx.db.select().from(workspaces).where(eq(workspaces.id, workspaceId));
-      return ws?.settings.aiAdvisor === true;
+      return ws?.settings ?? {};
     };
+    const enabledFor = async (workspaceId: string) =>
+      Boolean(ctx.advisor) && (await settingsOf(workspaceId)).aiAdvisor === true;
 
     app.get('/advisor', { schema: { tags: ['advisor'] } }, async (req) => {
       const auth = requirePermission(req, 'read');
@@ -28,6 +29,10 @@ export const advisorRoutes = (ctx: AppContext) =>
         available: Boolean(ctx.advisor),
         enabled: await enabledFor(auth.workspaceId),
         provider: ctx.advisor?.kind ?? null,
+        defaultModel: ctx.advisor?.defaultModel ?? null,
+        model: ctx.advisor
+          ? (await settingsOf(auth.workspaceId)).aiModel || ctx.advisor.defaultModel
+          : null,
         disclaimer: DISCLAIMER,
       };
     });
@@ -88,16 +93,23 @@ export const advisorRoutes = (ctx: AppContext) =>
         );
         let advice: Awaited<ReturnType<NonNullable<typeof ctx.advisor>['explain']>>;
         try {
-          advice = await ctx.advisor.explain(input);
+          advice = await ctx.advisor.explain(input, {
+            model: (await settingsOf(auth.workspaceId)).aiModel,
+          });
         } catch (err) {
           if (err instanceof AdvisorError) throw new ApiError(502, 'advisor_failed', err.message);
           throw err;
         }
-        await audit(ctx.db, auth.workspaceId, actorOf(req), 'advisor.explained', {
-          type: 'finding',
-          id: f.id,
-        });
-        return { advice, disclaimer: DISCLAIMER, provider: ctx.advisor.kind };
+        await audit(
+          ctx.db,
+          auth.workspaceId,
+          actorOf(req),
+          'advisor.explained',
+          { type: 'finding', id: f.id },
+          { model: (await settingsOf(auth.workspaceId)).aiModel || ctx.advisor.defaultModel },
+        );
+        const model = (await settingsOf(auth.workspaceId)).aiModel || ctx.advisor.defaultModel;
+        return { advice, disclaimer: DISCLAIMER, provider: ctx.advisor.kind, model };
       },
     );
   }) satisfies FastifyPluginAsyncZod;

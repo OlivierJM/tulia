@@ -1,6 +1,6 @@
 # 0013 Optional AI advisor
 
-- Status: accepted · 2026-11-12
+- Status: accepted · 2026-11-12 · provider and model choice superseded by [0014](0014-openrouter-advisor.md)
 
 ## Context
 Part F 9.3 allows an optional AI advisor behind a feature flag: sanitized input, Zod-validated output,

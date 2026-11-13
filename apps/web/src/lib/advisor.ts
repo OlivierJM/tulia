@@ -4,7 +4,10 @@ import { api } from './api';
 export interface AdvisorStatus {
   available: boolean;
   enabled: boolean;
-  provider: 'claude' | 'fake' | null;
+  provider: 'openrouter' | 'fake' | null;
+  defaultModel: string | null;
+  /** The model this workspace uses. */
+  model: string | null;
   disclaimer: string;
 }
 

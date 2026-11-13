@@ -21,7 +21,8 @@ services:
       TULIA_SMTP_URL: ${TULIA_SMTP_URL:-}
       TULIA_SMTP_FROM: ${TULIA_SMTP_FROM:-tulia@localhost}
       TULIA_AI_ADVISOR: ${TULIA_AI_ADVISOR:-0}
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      TULIA_AI_MODEL: ${TULIA_AI_MODEL:-openrouter/auto}
     volumes:
       - tulia-data:/data
     healthcheck:

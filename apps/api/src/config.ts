@@ -16,6 +16,9 @@ const schema = z.object({
   TULIA_SMTP_URL: z.string().optional(),
   TULIA_SMTP_FROM: z.string().default('tulia@localhost'),
   TULIA_AI_ADVISOR: z.enum(['0', '1']).default('0'),
+  OPENROUTER_API_KEY: z.string().optional(),
+  /** Default advisor model on OpenRouter; workspaces can choose another. */
+  TULIA_AI_MODEL: z.string().default('openrouter/auto'),
 });
 
 export type Config = z.infer<typeof schema>;

@@ -7,7 +7,6 @@ import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { knownHostsLine } from './host-key';
 import { runScript } from './remote';
-import { results } from './results';
 import { type AnyOperation, defineOperation, type OpContext, type ServerRow } from './types';
 
 const repoSchema = z.string().regex(/^[\w.-]+\/[\w.-]+$/);

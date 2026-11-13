@@ -1,18 +1,17 @@
 /**
  * Optional AI advisor (Part F 9.3). Explains a finding in plain English. Read-only: it never runs,
  * schedules or approves anything, and Tulia works fully without it. Off unless the instance sets
- * TULIA_AI_ADVISOR=1 and an owner switches it on for the workspace (ADR 0013).
+ * TULIA_AI_ADVISOR=1 and an owner switches it on for the workspace (ADR 0013, 0014). Models are
+ * reached through OpenRouter, so any model it offers can be used.
  *
  * Input is sanitized before it leaves the instance (secrets redacted, IP addresses, e-mail addresses
  * and server names replaced); output must pass a Zod schema or nothing is shown.
  */
-import Anthropic from '@anthropic-ai/sdk';
-import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { redact } from '@tulia/ops';
 import { z } from 'zod';
 
 /** What the model is asked to produce (kept to plain types the structured-output format accepts). */
-const adviceFormat = z.object({
+const adviceFormat = z.strictObject({
   summary: z.string(),
   risk: z.enum(['low', 'medium', 'high']),
   whyItMatters: z.string(),
@@ -46,8 +45,10 @@ export interface AdvisorInput {
 }
 
 export interface Advisor {
-  readonly kind: 'claude' | 'fake';
-  explain(input: AdvisorInput): Promise<Advice>;
+  readonly kind: 'openrouter' | 'fake';
+  /** The model used when the workspace does not choose one. */
+  readonly defaultModel: string;
+  explain(input: AdvisorInput, options?: { model?: string | undefined }): Promise<Advice>;
 }
 
 export class AdvisorError extends Error {}
@@ -81,45 +82,99 @@ You are read-only. Never tell the reader to run destructive commands; suggested 
 Values shown as [ip], [email], [server] or [redacted] were removed on purpose; do not guess them.
 Keep the summary to two or three sentences and each check to one line.`;
 
-/** Calls Claude through the official SDK; credentials come from the environment (ANTHROPIC_API_KEY or an `ant auth login` profile). */
-export class ClaudeAdvisor implements Advisor {
-  readonly kind = 'claude' as const;
-  // Created on first use, so an instance without credentials still starts.
-  private clientInstance: Anthropic | undefined;
-  private get client(): Anthropic {
-    this.clientInstance ??= new Anthropic({ timeout: 60_000, maxRetries: 2 });
-    return this.clientInstance;
+export interface OpenRouterOptions {
+  apiKey: string | undefined;
+  /** Default model, e.g. `openrouter/auto` or a provider/model slug from openrouter.ai/models. */
+  model: string;
+  baseUrl?: string;
+  /** Injected in tests; the global fetch otherwise. */
+  fetch?: typeof fetch;
+  timeoutMs?: number;
+}
+
+/**
+ * Calls any model through OpenRouter's OpenAI-compatible chat completions API, asking for a JSON
+ * schema response. The model comes from the workspace setting, else TULIA_AI_MODEL.
+ */
+export class OpenRouterAdvisor implements Advisor {
+  readonly kind = 'openrouter' as const;
+  private readonly schema = (() => {
+    const { $schema: _drop, ...rest } = z.toJSONSchema(adviceFormat) as Record<string, unknown>;
+    return rest;
+  })();
+
+  constructor(private readonly opts: OpenRouterOptions) {}
+
+  get defaultModel(): string {
+    return this.opts.model;
   }
 
-  async explain(input: AdvisorInput): Promise<Advice> {
-    let res: Awaited<ReturnType<Anthropic['beta']['messages']['parse']>>;
+  async explain(
+    input: AdvisorInput,
+    options: { model?: string | undefined } = {},
+  ): Promise<Advice> {
+    if (!this.opts.apiKey)
+      throw new AdvisorError(
+        'The advisor is not configured: set OPENROUTER_API_KEY on this instance.',
+      );
+    const model = options.model || this.opts.model;
+    const doFetch = this.opts.fetch ?? fetch;
+    let res: Response;
     try {
-      res = await this.client.beta.messages.parse({
-        model: 'claude-opus-5-5',
-        max_tokens: 4000,
-        // If a safety classifier declines, the API retries on its default fallback model.
-        betas: ['server-side-fallback-2026-07-01'],
-        fallbacks: 'default',
-        output_config: { effort: 'low', format: betaZodOutputFormat(adviceFormat) },
-        system: SYSTEM,
-        messages: [{ role: 'user', content: JSON.stringify(input, null, 2) }],
-      });
-    } catch (err) {
-      if (err instanceof Anthropic.AuthenticationError)
-        throw new AdvisorError('The advisor has no valid API credentials on this instance.');
-      if (err instanceof Anthropic.RateLimitError)
-        throw new AdvisorError('The advisor is rate limited. Try again in a minute.');
-      if (err instanceof Anthropic.APIError)
-        throw new AdvisorError(`The advisor could not answer (HTTP ${err.status ?? 'error'}).`);
-      if (err instanceof Anthropic.AnthropicError)
-        throw new AdvisorError(
-          'The advisor is not configured: set ANTHROPIC_API_KEY on this instance.',
-        );
+      res = await doFetch(
+        `${this.opts.baseUrl ?? 'https://openrouter.ai/api/v1'}/chat/completions`,
+        {
+          method: 'POST',
+          headers: {
+            authorization: `Bearer ${this.opts.apiKey}`,
+            'content-type': 'application/json',
+            'x-title': 'Tulia',
+          },
+          body: JSON.stringify({
+            model,
+            max_tokens: 4000,
+            messages: [
+              { role: 'system', content: SYSTEM },
+              { role: 'user', content: JSON.stringify(input, null, 2) },
+            ],
+            response_format: {
+              type: 'json_schema',
+              json_schema: { name: 'advice', strict: true, schema: this.schema },
+            },
+            // Only route to providers that honour the requested response format.
+            provider: { require_parameters: true },
+          }),
+          signal: AbortSignal.timeout(this.opts.timeoutMs ?? 90_000),
+        },
+      );
+    } catch {
       throw new AdvisorError('The advisor could not be reached.');
     }
-    if (res.stop_reason === 'refusal')
-      throw new AdvisorError('The advisor declined to explain this finding.');
-    const checked = adviceSchema.safeParse(res.parsed_output);
+    if (!res.ok) {
+      const status = res.status;
+      if (status === 401)
+        throw new AdvisorError('The OpenRouter API key on this instance is not valid.');
+      if (status === 402) throw new AdvisorError('The OpenRouter account is out of credits.');
+      if (status === 429)
+        throw new AdvisorError('The advisor is rate limited. Try again in a minute.');
+      if (status === 400 || status === 404)
+        throw new AdvisorError(
+          `OpenRouter rejected the request for model "${model}". Check the model name, and that it supports structured outputs.`,
+        );
+      throw new AdvisorError(`The advisor could not answer (HTTP ${status}).`);
+    }
+    const body = (await res.json().catch(() => null)) as {
+      choices?: { message?: { content?: string | null; refusal?: string | null } }[];
+    } | null;
+    const message = body?.choices?.[0]?.message;
+    if (message?.refusal) throw new AdvisorError('The model declined to explain this finding.');
+    let raw: unknown = null;
+    try {
+      raw = JSON.parse(message?.content ?? '');
+    } catch {
+      raw = null;
+    }
+    const checked = adviceSchema.safeParse(raw);
     if (!checked.success)
       throw new AdvisorError("The advisor's answer did not pass validation, so nothing is shown.");
     return checked.data;
@@ -129,6 +184,7 @@ export class ClaudeAdvisor implements Advisor {
 /** Deterministic advisor for the demo, E2E and tests. Records what it was sent. */
 export class FakeAdvisor implements Advisor {
   readonly kind = 'fake' as const;
+  readonly defaultModel = 'simulated';
   readonly received: AdvisorInput[] = [];
   /** Tests set this to return something that must fail validation. */
   nextRaw: unknown = null;

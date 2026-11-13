@@ -13,7 +13,7 @@ export function ExplainFinding({ findingId }: { findingId: string }) {
   const [open, setOpen] = useState(false);
   const explain = useMutation({
     mutationFn: () =>
-      api<{ advice: Advice; disclaimer: string; provider: string }>(
+      api<{ advice: Advice; disclaimer: string; provider: string; model: string }>(
         `/findings/${findingId}/explain`,
         { method: 'POST' },
       ),
@@ -73,7 +73,10 @@ export function ExplainFinding({ findingId }: { findingId: string }) {
               {c}
             </p>
           ))}
-          <p className="text-xs text-muted-foreground">{explain.data.disclaimer}</p>
+          <p className="text-xs text-muted-foreground">
+            {explain.data.disclaimer} Answered by{' '}
+            <span className="font-mono">{explain.data.model}</span>.
+          </p>
         </>
       ) : null}
       <div>

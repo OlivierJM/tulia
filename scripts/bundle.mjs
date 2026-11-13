@@ -56,7 +56,7 @@ const pkgName = (p) => (p.startsWith('@') ? p.split('/').slice(0, 2).join('/') :
 // Production images install `dependencies` only (pnpm deploy --prod), so a devDependency is missing there.
 const runtime = new Set(Object.keys(pkg.dependencies ?? {}));
 const devOnly = [...new Set([...externals].map(pkgName))].filter(
-  (name) => !runtime.has(name) && (pkg.devDependencies ?? {})[name],
+  (name) => !runtime.has(name) && pkg.devDependencies?.[name],
 );
 if (devOnly.length) {
   console.error(

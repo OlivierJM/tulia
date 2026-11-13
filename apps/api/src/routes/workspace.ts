@@ -18,6 +18,7 @@ const workspaceSchema = z.object({
     remoteAllowlist: z.array(z.string()).default([]),
     approvalTtlHours: z.number().default(72),
     aiAdvisor: z.boolean().default(false),
+    aiModel: z.string().optional(),
     notifications: z
       .object({
         emailRecipients: z.array(z.string()).default([]),
@@ -41,6 +42,13 @@ const updateSchema = z.object({
     .optional(),
   approvalTtlHours: z.number().int().min(1).max(720).optional(),
   aiAdvisor: z.boolean().optional(),
+  /** An OpenRouter model slug; empty clears it (use the instance default). */
+  aiModel: z
+    .string()
+    .trim()
+    .max(120)
+    .regex(/^$|^[A-Za-z0-9._:/-]+$/, 'Use an OpenRouter model name such as openai/gpt-5.')
+    .optional(),
   notifications: z
     .object({
       emailRecipients: z.array(z.email()).max(50),
@@ -80,6 +88,7 @@ export const workspaceRoutes = (ctx: AppContext) =>
           ...(settings.remoteAllowlist ? { remoteAllowlist: settings.remoteAllowlist } : {}),
           ...(settings.approvalTtlHours ? { approvalTtlHours: settings.approvalTtlHours } : {}),
           ...(settings.aiAdvisor !== undefined ? { aiAdvisor: settings.aiAdvisor } : {}),
+          ...(settings.aiModel !== undefined ? { aiModel: settings.aiModel || undefined } : {}),
           ...(settings.notifications
             ? { notifications: { ...ws!.settings.notifications, ...settings.notifications } }
             : {}),

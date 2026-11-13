@@ -29,6 +29,7 @@ export interface WorkspaceInfo {
     remoteAllowlist: string[];
     approvalTtlHours: number;
     aiAdvisor: boolean;
+    aiModel?: string;
     notifications: { emailRecipients: string[]; events: string[] };
   };
 }
@@ -135,7 +136,11 @@ export function WorkspaceSettings() {
         </CardContent>
       </Card>
       <div className="flex flex-col gap-4">
-        <AdvisorSetting enabled={ws.data?.settings.aiAdvisor ?? false} canManage={canManage} />
+        <AdvisorSetting
+          enabled={ws.data?.settings.aiAdvisor ?? false}
+          model={ws.data?.settings.aiModel ?? ''}
+          canManage={canManage}
+        />
         <h2 className="text-sm font-semibold">Your account</h2>
         {session.data?.user.totpEnabled ? (
           <p className="text-sm text-muted-foreground">
@@ -150,11 +155,33 @@ export function WorkspaceSettings() {
 }
 
 /** The optional AI advisor switch (ADR 0013): shown only when the instance enables the feature. */
-function AdvisorSetting({ enabled, canManage }: { enabled: boolean; canManage: boolean }) {
+function AdvisorSetting({
+  enabled,
+  model,
+  canManage,
+}: {
+  enabled: boolean;
+  model: string;
+  canManage: boolean;
+}) {
   const advisor = useAdvisor();
   const qc = useQueryClient();
   const [on, setOn] = useState(enabled);
   useEffect(() => setOn(enabled), [enabled]);
+  const [modelDraft, setModelDraft] = useState(model);
+  useEffect(() => setModelDraft(model), [model]);
+  const saveModel = useMutation({
+    mutationFn: () => api('/workspace', { method: 'PATCH', body: { aiModel: modelDraft.trim() } }),
+    onSuccess: () => {
+      toast.success(
+        modelDraft.trim()
+          ? `Advisor model set to ${modelDraft.trim()}`
+          : 'Using the instance default model',
+      );
+      qc.invalidateQueries({ queryKey: ['workspace'] });
+      qc.invalidateQueries({ queryKey: ['advisor'] });
+    },
+  });
   const toggle = useMutation({
     mutationFn: (aiAdvisor: boolean) => api('/workspace', { method: 'PATCH', body: { aiAdvisor } }),
     onSuccess: (_d, on) => {
@@ -192,6 +219,39 @@ function AdvisorSetting({ enabled, canManage }: { enabled: boolean; canManage: b
           />
           Explain findings with the AI advisor
         </label>
+        {advisor.data.provider === 'openrouter' ? (
+          <form
+            className="mt-4 flex flex-col gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              saveModel.mutate();
+            }}
+          >
+            <Field
+              label="Model (OpenRouter)"
+              hint={`Any model name from openrouter.ai/models that supports structured outputs. Empty uses the instance default, ${advisor.data.defaultModel}.`}
+            >
+              {(p) => (
+                <Input
+                  {...p}
+                  autoComplete="off"
+                  placeholder={advisor.data?.defaultModel ?? ''}
+                  disabled={!canManage}
+                  value={modelDraft}
+                  onChange={(e) => setModelDraft(e.target.value)}
+                />
+              )}
+            </Field>
+            <FormError message={saveModel.error ? errorMessage(saveModel.error) : null} />
+            {canManage ? (
+              <div>
+                <Button type="submit" size="sm" variant="secondary" disabled={saveModel.isPending}>
+                  Save model
+                </Button>
+              </div>
+            ) : null}
+          </form>
+        ) : null}
       </CardContent>
     </Card>
   );

@@ -82,6 +82,8 @@ export interface WorkspaceSettings {
   approvalTtlHours?: number;
   /** The optional AI advisor, switched on by an owner (also needs TULIA_AI_ADVISOR=1). */
   aiAdvisor?: boolean;
+  /** OpenRouter model for this workspace (e.g. `anthropic/claude-sonnet-4.5`); the instance default otherwise. */
+  aiModel?: string;
 }
 
 export const users = pgTable('users', {

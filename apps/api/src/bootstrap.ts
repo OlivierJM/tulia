@@ -12,7 +12,7 @@ import type { Config } from './config';
 import type { AppContext } from './context';
 import { registerDemoExtensions } from './demo/extensions';
 import { needsSetup } from './routes/setup';
-import { ClaudeAdvisor, FakeAdvisor } from './services/advisor';
+import { FakeAdvisor, OpenRouterAdvisor } from './services/advisor';
 import { createEngine, createRunner } from './services/engine';
 import { IntegrationProvider } from './services/integrations';
 import { issueSetupToken } from './services/setup-token';
@@ -48,7 +48,10 @@ export async function bootstrap(config: Config, log: (msg: string) => void): Pro
       config.TULIA_AI_ADVISOR === '1'
         ? config.TULIA_FAKE_INTEGRATIONS === '1'
           ? new FakeAdvisor()
-          : new ClaudeAdvisor()
+          : new OpenRouterAdvisor({
+              apiKey: config.OPENROUTER_API_KEY || undefined,
+              model: config.TULIA_AI_MODEL,
+            })
         : null,
   };
   return ctx;

@@ -3,6 +3,17 @@
 All notable changes to Tulia are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
+## [Unreleased]
+
+### Changed
+- Renamed the product from Keelson to Tulia (packages, CLI, `TULIA_*` settings, paths and markers).
+- The AI advisor uses OpenRouter, so any model it offers can be chosen: `OPENROUTER_API_KEY`,
+  `TULIA_AI_MODEL` for the default, and a per-workspace model in Settings
+  ([ADR 0014](docs/decisions/0014-openrouter-advisor.md)).
+
+### Fixed
+- The web build no longer fails on a fresh checkout (missing `public/` folder).
+
 ## [1.0.0] - 2026-11-12
 
 First release: everything needed to move the Sekela backend from Bitnami to clean Nginx + PHP-FPM servers

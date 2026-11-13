@@ -81,6 +81,7 @@ Current phase: 7 · Last verified: 2026-11-12T22:40Z · `pnpm verify`: passing
 - [0011](docs/decisions/0011-cutover-and-rollback.md) Cutover and rollback approvals and workflows
 - [0012](docs/decisions/0012-ipsec-module.md) Optional IPsec module
 - [0013](docs/decisions/0013-ai-advisor.md) Optional AI advisor
+- [0014](docs/decisions/0014-openrouter-advisor.md) AI advisor through OpenRouter
 
 ## Known issues
 - Deleting a workspace is blocked by the append-only audit trigger (by design for v1; no delete-workspace feature).
