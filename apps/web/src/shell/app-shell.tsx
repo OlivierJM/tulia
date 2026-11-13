@@ -124,7 +124,7 @@ export function AppShell() {
         label: s.name,
         group: 'Servers',
         keywords: [s.publicIp ?? '', s.region ?? ''],
-        onSelect: () => navigate({ to: '/fleet/$serverId', params: { serverId: s.id } }),
+        onSelect: () => navigate({ to: '/servers/$serverId', params: { serverId: s.id } }),
       })),
       {
         id: 'theme-dark',

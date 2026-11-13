@@ -108,7 +108,7 @@ export default function OverviewPage() {
           title="No servers yet"
           description="Add a server to see its health, findings and PHP policy status here."
           action={
-            <Link to="/fleet" search={{ add: true }} className="text-accent underline">
+            <Link to="/servers" search={{ add: true }} className="text-accent underline">
               Add a server
             </Link>
           }
@@ -122,7 +122,7 @@ export default function OverviewPage() {
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Servers by status">
         {statusOrder.map((status) => (
           <li key={status}>
-            <Link to="/fleet" search={{ status }} className="block">
+            <Link to="/servers" search={{ status }} className="block">
               <Card className="hover:border-border-strong">
                 <CardContent className="flex flex-col items-start gap-3 p-5">
                   <StatusBadge status={status} />
@@ -185,7 +185,7 @@ export default function OverviewPage() {
                   total={d.servers.total}
                   bar={p.bar}
                   link={
-                    <Link to="/fleet" search={{ policy: p.key }} className={rowLink}>
+                    <Link to="/servers" search={{ policy: p.key }} className={rowLink}>
                       {p.label}
                     </Link>
                   }

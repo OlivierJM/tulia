@@ -48,9 +48,9 @@ import { usePermission } from '../lib/shell-data';
 const tabs = ['summary', 'findings', 'discovery', 'runs', 'profile', 'activity'] as const;
 
 export default function ServerDetailPage() {
-  const { serverId } = useParams({ from: '/app/fleet/$serverId' });
-  const { tab } = useSearch({ from: '/app/fleet/$serverId' });
-  const navigate = useNavigate({ from: '/fleet/$serverId' });
+  const { serverId } = useParams({ from: '/app/servers/$serverId' });
+  const { tab } = useSearch({ from: '/app/servers/$serverId' });
+  const navigate = useNavigate({ from: '/servers/$serverId' });
   const server = useServer(serverId);
   const qc = useQueryClient();
   const canRun = usePermission('operations.run');
@@ -82,7 +82,7 @@ export default function ServerDetailPage() {
         happened={server.error?.message ?? 'It may have been removed.'}
         next={
           <Link
-            to="/fleet"
+            to="/servers"
             search={{ q: undefined, status: undefined, add: undefined }}
             className="underline"
           >
@@ -96,12 +96,12 @@ export default function ServerDetailPage() {
   return (
     <>
       <Link
-        to="/fleet"
+        to="/servers"
         search={{ q: undefined, status: undefined, add: undefined }}
         className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
       >
         <ChevronLeft className="size-4" aria-hidden="true" />
-        Fleet
+        Servers
       </Link>
       <PageHeader
         title={

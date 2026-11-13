@@ -12,7 +12,7 @@ PHP-FPM servers.
 
 ## What it does
 
-- **Fleet** — every server with its status, PHP version against the security policy, open findings and
+- **Servers** — every server with its status, PHP version against the security policy, open findings and
   last discovery. Adding a server pins its SSH host key before anything runs.
 - **Discovery and findings** — read-only scripts report the OS, PHP, Nginx, database, release layout,
   scheduler and deploy pipeline. Drift rules and the PHP policy (patch floors, end-of-life branches) turn
@@ -32,8 +32,8 @@ PHP-FPM servers.
 | Migration | Approvals |
 |---|---|
 | ![Migration](docs/screenshots/migration-light.png) | ![Approvals](docs/screenshots/approvals-light.png) |
-| **Fleet** | **Server** |
-| ![Fleet](docs/screenshots/fleet-light.png) | ![Server](docs/screenshots/server-light.png) |
+| **Servers** | **Server** |
+| ![Servers](docs/screenshots/servers-light.png) | ![Server](docs/screenshots/server-light.png) |
 
 Dark mode screenshots are in [`docs/screenshots/`](docs/screenshots/).
 

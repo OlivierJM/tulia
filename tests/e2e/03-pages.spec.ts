@@ -3,7 +3,7 @@ import { expectAccessible, login } from './helpers';
 
 const pages = [
   { path: '/', heading: 'Overview' },
-  { path: '/fleet', heading: 'Fleet' },
+  { path: '/servers', heading: 'Servers' },
   { path: '/findings', heading: 'Findings' },
   { path: '/audit', heading: 'Audit log' },
   { path: '/settings', heading: 'Settings' },
@@ -34,7 +34,7 @@ for (const scheme of ['light', 'dark'] as const) {
 }
 
 test('server detail shows findings and activity', async ({ page }) => {
-  await page.goto('/fleet');
+  await page.goto('/servers');
   await page.getByRole('link', { name: 'reports-worker' }).click();
   await page.getByRole('tab', { name: /Findings/ }).click();
   await expect(page.getByText('PHP 8.3.35 is below the security floor')).toBeVisible();
@@ -96,4 +96,11 @@ test('the optional AI advisor explains a finding once an owner switches it on', 
   await expectAccessible(page);
   await page.goto('/settings');
   await page.getByLabel('Explain findings with the AI advisor').uncheck();
+});
+
+test('old /fleet links redirect to Servers', async ({ page }) => {
+  await page.goto('/fleet');
+  await expect(page).toHaveURL(/\/servers/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Servers' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Servers' }).first()).toBeVisible();
 });

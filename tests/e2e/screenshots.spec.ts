@@ -9,8 +9,8 @@ import { login } from './helpers';
  */
 const pages: { name: string; path: string }[] = [
   { name: 'overview', path: '/' },
-  { name: 'fleet', path: '/fleet' },
-  { name: 'server', path: '/fleet' },
+  { name: 'servers', path: '/servers' },
+  { name: 'server', path: '/servers' },
   { name: 'settings', path: '/settings?tab=connections' },
   { name: 'audit', path: '/audit' },
   { name: 'operations', path: '/operations' },

@@ -66,9 +66,9 @@ const appRoute = createRoute({
 const child = <P extends string>(path: P, load: Parameters<typeof lazyRouteComponent>[0]) =>
   createRoute({ getParentRoute: () => appRoute, path, component: lazyRouteComponent(load) });
 
-const fleetRoute = createRoute({
+const serversRoute = createRoute({
   getParentRoute: () => appRoute,
-  path: '/fleet',
+  path: '/servers',
   validateSearch: (
     s: Record<string, unknown>,
   ): { q?: string; status?: string; policy?: string; add?: true } => ({
@@ -77,12 +77,28 @@ const fleetRoute = createRoute({
     policy: typeof s.policy === 'string' ? s.policy : undefined,
     add: s.add === true || s.add === 'true' ? true : undefined,
   }),
-  component: lazyRouteComponent(() => import('./pages/fleet')),
+  component: lazyRouteComponent(() => import('./pages/servers')),
+});
+
+// /fleet was the old name of Servers; keep links and bookmarks working.
+const legacyFleetRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/fleet',
+  beforeLoad: () => {
+    throw redirect({ to: '/servers', search: { q: undefined, status: undefined, add: undefined } });
+  },
+});
+const legacyFleetServerRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/fleet/$serverId',
+  beforeLoad: ({ params }) => {
+    throw redirect({ to: '/servers/$serverId', params, search: { tab: undefined } });
+  },
 });
 
 const serverRoute = createRoute({
   getParentRoute: () => appRoute,
-  path: '/fleet/$serverId',
+  path: '/servers/$serverId',
   validateSearch: (s: Record<string, unknown>): { tab?: string } => ({
     tab: typeof s.tab === 'string' ? s.tab : undefined,
   }),
@@ -112,7 +128,9 @@ const routeTree = rootRoute.addChildren([
   loginRoute,
   appRoute.addChildren([
     child('/', () => import('./pages/overview')),
-    fleetRoute,
+    serversRoute,
+    legacyFleetRoute,
+    legacyFleetServerRoute,
     serverRoute,
     findingsRoute,
     child('/migrations', () => import('./pages/migrations')),

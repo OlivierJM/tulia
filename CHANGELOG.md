@@ -10,6 +10,7 @@ All notable changes to Tulia are documented here. The format follows
 - The AI advisor uses OpenRouter, so any model it offers can be chosen: `OPENROUTER_API_KEY`,
   `TULIA_AI_MODEL` for the default, and a per-workspace model in Settings
   ([ADR 0014](docs/decisions/0014-openrouter-advisor.md)).
+- "Fleet" is now "Servers" in the navigation and at `/servers`; old `/fleet` links redirect.
 
 ### Fixed
 - The web build no longer fails on a fresh checkout (missing `public/` folder).

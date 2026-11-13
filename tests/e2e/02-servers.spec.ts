@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
 test('adds a server from the (fake) Lightsail catalog and records it in the audit log', async ({
   page,
 }) => {
-  await page.goto('/fleet');
+  await page.goto('/servers');
   await page.getByRole('button', { name: 'Add server' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Add server' });
   await dialog.getByRole('button', { name: 'Enter a host and port instead' }).click();
@@ -26,7 +26,7 @@ test('adds a server from the (fake) Lightsail catalog and records it in the audi
 });
 
 test('filters the fleet by status', async ({ page }) => {
-  await page.goto('/fleet');
+  await page.goto('/servers');
   await page.getByRole('button', { name: 'Blocked', exact: true }).click();
   await expect(page.getByRole('link', { name: 'sekela-staging-bitnami' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'marketing-site' })).toHaveCount(0);

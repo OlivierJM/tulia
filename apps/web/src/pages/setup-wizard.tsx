@@ -215,7 +215,7 @@ export default function SetupWizardPage() {
 
   const next = () => setStep((s) => s + 1);
   const finish = () =>
-    navigate({ to: '/fleet', search: { q: undefined, status: undefined, add: undefined } });
+    navigate({ to: '/servers', search: { q: undefined, status: undefined, add: undefined } });
   const skip = (
     <Button variant="ghost" onClick={next}>
       Skip for now

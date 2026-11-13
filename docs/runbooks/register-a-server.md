@@ -15,7 +15,7 @@ safe first contact with a real server.
    `docker compose -f deploy/docker-compose.yml up -d`.
 2. **Allowlist the host.** Settings → Workspace → Remote host allowlist: add the server's IP or name, one
    per line. Tulia refuses every other host even with remote operations allowed.
-3. **Add the server.** Fleet → Add server: choose the instance, then compare the host key fingerprint with
+3. **Add the server.** Servers → Add server: choose the instance, then compare the host key fingerprint with
    the one Lightsail (or the server's console, `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`) shows.
    Confirm only if they match; Tulia pins it and refuses any other key later.
 4. **Add the SSH key and discover.** Paste the private key (stored encrypted, never shown again). Discovery

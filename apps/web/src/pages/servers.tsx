@@ -28,7 +28,7 @@ import { osLabel } from '../components/os-label';
 import { useServers } from '../lib/queries';
 import { usePermission } from '../lib/shell-data';
 import { useDensity } from '../lib/theme';
-import { BulkDiscoverButton } from './fleet-bulk';
+import { BulkDiscoverButton } from './servers-bulk';
 
 const statusFilters: { value: Status | undefined; label: string }[] = [
   { value: undefined, label: 'All' },
@@ -38,9 +38,9 @@ const statusFilters: { value: Status | undefined; label: string }[] = [
   { value: 'unknown', label: 'Unknown' },
 ];
 
-export default function FleetPage() {
-  const search = useSearch({ from: '/app/fleet' });
-  const navigate = useNavigate({ from: '/fleet' });
+export default function ServersPage() {
+  const search = useSearch({ from: '/app/servers' });
+  const navigate = useNavigate({ from: '/servers' });
   const canWrite = usePermission('servers.write');
   const { density, setDensity } = useDensity();
   const [q, setQ] = useState(search.q ?? '');
@@ -63,7 +63,7 @@ export default function FleetPage() {
   return (
     <>
       <PageHeader
-        title="Fleet"
+        title="Servers"
         description="Every server in this workspace, its PHP policy status and open findings."
         actions={
           canWrite ? (
@@ -222,7 +222,7 @@ export default function FleetPage() {
               runId
                 ? navigate({ to: '/runs/$runId', params: { runId } })
                 : navigate({
-                    to: '/fleet/$serverId',
+                    to: '/servers/$serverId',
                     params: { serverId: server.id },
                     search: { tab: undefined },
                   })
@@ -260,7 +260,7 @@ function ServerRow({
       ) : null}
       <TD>
         <Link
-          to="/fleet/$serverId"
+          to="/servers/$serverId"
           params={{ serverId: s.id }}
           search={{ tab: undefined }}
           className="font-medium hover:text-accent hover:underline"
@@ -288,7 +288,7 @@ function ServerRow({
       <TD className="text-right tabular-nums">
         {s.openFindings > 0 ? (
           <Link
-            to="/fleet/$serverId"
+            to="/servers/$serverId"
             params={{ serverId: s.id }}
             search={{ tab: 'findings' }}
             className="hover:underline"

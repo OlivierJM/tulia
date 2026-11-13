@@ -26,6 +26,6 @@ test('first-run wizard creates the owner and lands on the fleet', async ({ page 
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Skip for now' }).click();
 
-  await expect(page).toHaveURL(/\/fleet/);
+  await expect(page).toHaveURL(/\/servers/);
   await expect(page.getByRole('link', { name: 'sekela-staging-bitnami' })).toBeVisible();
 });

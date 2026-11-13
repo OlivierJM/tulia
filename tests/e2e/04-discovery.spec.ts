@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('add server in three steps, pin the host key, discover and see drift', async ({ page }) => {
-  await page.goto('/fleet');
+  await page.goto('/servers');
   await page.getByRole('button', { name: 'Add server' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Add server' });
   await dialog.getByRole('button', { name: 'Enter a host and port instead' }).click();
@@ -31,7 +31,7 @@ test('add server in three steps, pin the host key, discover and see drift', asyn
   await expect(page.getByText('Succeeded').first()).toBeVisible({ timeout: 30_000 });
   await expectAccessible(page);
 
-  await page.goto('/fleet');
+  await page.goto('/servers');
   await page.getByRole('link', { name: 'crm-bitnami' }).click();
   await page.getByRole('tab', { name: 'Discovery' }).click();
   await page.getByRole('tab', { name: 'Release layout' }).click();

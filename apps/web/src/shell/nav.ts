@@ -20,7 +20,7 @@ export interface NavItem {
 
 export const primaryNav: NavItem[] = [
   { to: '/', label: 'Overview', icon: LayoutDashboard, description: 'Fleet health at a glance' },
-  { to: '/fleet', label: 'Fleet', icon: Server, description: 'Every registered server' },
+  { to: '/servers', label: 'Servers', icon: Server, description: 'Every registered server' },
   { to: '/migrations', label: 'Migrations', icon: Route, description: 'Move apps between servers' },
   {
     to: '/approvals',

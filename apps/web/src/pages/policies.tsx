@@ -129,7 +129,7 @@ export default function PoliciesPage() {
                       <TR key={c.serverId}>
                         <TD>
                           <Link
-                            to="/fleet/$serverId"
+                            to="/servers/$serverId"
                             params={{ serverId: c.serverId }}
                             search={{ tab: undefined }}
                             className="hover:underline"
