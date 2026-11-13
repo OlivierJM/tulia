@@ -13,6 +13,8 @@ test('policies page shows the PHP floors and compliance', async ({ page }) => {
 });
 
 test('new migration wizard → plan review → request approval → approve', async ({ page }) => {
+  // Runs the whole migration (prepare → restore → rehearse → cutover → rollback) in one test.
+  test.setTimeout(180_000);
   await page.goto('/migrations');
   await expectAccessible(page);
   await page.getByRole('link', { name: 'New migration' }).first().click();
