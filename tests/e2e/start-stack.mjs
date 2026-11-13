@@ -14,22 +14,31 @@ const sh = (cmd, args, opts = {}) => {
 sh('pnpm', ['--filter', '@tulia/web', 'build']);
 sh('pnpm', ['--filter', '@tulia/api', 'build']);
 sh('docker', ['compose', '-f', 'deploy/docker-compose.dev.yml', 'up', '-d', '--wait']);
-const psql = (sql) =>
-  sh('docker', [
-    'compose',
-    '-f',
-    'deploy/docker-compose.dev.yml',
-    'exec',
-    '-T',
-    'postgres',
-    'psql',
-    '-U',
-    'tulia',
-    '-d',
-    'postgres',
-    '-c',
-    sql,
-  ]);
+const psqlArgs = (sql) => [
+  'compose',
+  '-f',
+  'deploy/docker-compose.dev.yml',
+  'exec',
+  '-T',
+  'postgres',
+  'psql',
+  '-U',
+  'tulia',
+  '-d',
+  'postgres',
+  '-c',
+  sql,
+];
+// On a fresh volume the Postgres image reports healthy during its first-time init and then restarts,
+// so the first connection can fail. Retry for up to 30 s before giving up.
+const psql = (sql) => {
+  for (let i = 0; i < 30; i++) {
+    const r = spawnSync('docker', psqlArgs(sql), { stdio: i === 29 ? 'inherit' : 'pipe' });
+    if (r.status === 0) return;
+    spawnSync('sleep', ['1']);
+  }
+  process.exit(1);
+};
 psql('DROP DATABASE IF EXISTS tulia_e2e WITH (FORCE)');
 psql('CREATE DATABASE tulia_e2e');
 
