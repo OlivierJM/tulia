@@ -377,7 +377,7 @@ describe('stage runs (fake executor)', () => {
     });
     expect(noRollbackYet.status).toBe(409);
 
-    // Cutover: the static IP moves and the scheduler runs on the target only.
+    // Cutover: the static IP moves and the scheduler runs on the new server only.
     const cut = await owner.post(`/api/v1/migrations/${id}/stages/cutover/run`, {
       confirm: 'sekela-prod-new',
     });
@@ -393,7 +393,7 @@ describe('stage runs (fake executor)', () => {
     const target = (await owner.get(`/api/v1/servers/${m.target.id}`)).body;
     expect(target.publicIp).toBe('35.158.230.232');
 
-    // Rollback: typed old-server name, IP and scheduler back on the source.
+    // Rollback: typed old-server name, IP and scheduler back on the old server.
     expect(
       (await owner.post(`/api/v1/migrations/${id}/rollback`, { confirm: 'sekela-prod-new' }))
         .status,

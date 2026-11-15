@@ -259,7 +259,7 @@ export class SshExecutor implements RemoteExecutor {
                 ),
               );
           });
-          // If the source stream fails (cancel, network), stop the remote write instead of waiting forever.
+          // If the stream from the old server fails (cancel, network), stop the remote write instead of waiting forever.
           data.on('error', (err) => {
             failed = err;
             stream.end();

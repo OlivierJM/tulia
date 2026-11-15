@@ -164,7 +164,7 @@ export const migrationRoutes = (ctx: AppContext) =>
         if (found.length !== ids.length)
           throw badRequest('A selected server does not exist in this workspace.');
         if (b.targetServerId === b.sourceServerId)
-          throw badRequest('The source and the target must be different servers.');
+          throw badRequest('The old server and the new server must be different servers.');
         const [m] = await ctx.db
           .insert(migrations)
           .values({
@@ -581,7 +581,7 @@ export const migrationRoutes = (ctx: AppContext) =>
               ? a.decision === 'pending' && !a.invalidatedAt && a.expiresAt > new Date()
               : a.decision !== 'pending',
         );
-        // Approvals requested before the target existed resolve their server through the step's role.
+        // Approvals requested before the new server existed resolve their server through the step's role.
         const serverOf = (r: (typeof filtered)[number]) => {
           if (r.a.serverId) return r.a.serverId;
           const role = approvalStep(r.plan.steps as PlanStep[], r.a.stepKey)?.server;
@@ -638,7 +638,7 @@ export const migrationRoutes = (ctx: AppContext) =>
                       ? 'Go live again from the Go live stage once the cause is fixed.'
                       : null) ??
                   operationMeta[a.operationId ?? '']?.undo ??
-                  'Each additive step can be undone on the target; the source is not changed.',
+                  'Each additive step can be undone on the new server; the old server is not changed.',
                 blockingFindings: blockers.map((f) => ({ id: f.id, title: f.title })),
               });
             }),

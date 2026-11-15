@@ -23,9 +23,9 @@ export interface PlanInput {
   targetName: string;
   discovery: DiscoveryData;
   profile: ServerProfileSpec;
-  /** False when the target instance must be created first (CREATE_INSTANCE). */
+  /** False when the new server must be created first (CREATE_INSTANCE). */
   targetExists: boolean;
-  /** Open finding rules on the source, used to explain steps. */
+  /** Open finding rules on the old server, used to explain steps. */
   findingRules: string[];
   kit: 'laravel-release';
 }
@@ -131,7 +131,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
       fpmSocket: prof.runtime.fpmSocket,
       profileName: prof.name,
     },
-    `The source runs PHP ${d.php.version ?? 'unknown'}${has('php.end_of_life') ? ', which is end of life' : ''}. ${choice.reasons[0] ?? ''} Installed from ppa:ondrej/php and checked against the security floor.`,
+    `The old server runs PHP ${d.php.version ?? 'unknown'}${has('php.end_of_life') ? ', which is end of life' : ''}. ${choice.reasons[0] ?? ''} Installed from ppa:ondrej/php and checked against the security floor.`,
     ['php.end_of_life', 'php.below_floor', 'php.unknown'],
   );
   add(
@@ -261,7 +261,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     'TRANSFER_ARTIFACT',
     'target',
     {},
-    'Streams the verified backups to the target; resumable, no plaintext copy kept on the Tulia worker.',
+    'Streams the verified backups to the new server; resumable, no plaintext copy kept on the Tulia worker.',
     [],
     'restore.transfer_artifact',
   );
@@ -282,17 +282,17 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
         sourceBaseDirectory: srcBase,
       },
     },
-    `Builds the target .env in memory: APP_DEBUG=false, duplicate SESSION_* removed (first values kept), DB_* pointed at ${prof.database.appUser}. Values are never shown.`,
+    `Builds the .env for the new server in memory: APP_DEBUG=false, duplicate SESSION_* removed (first values kept), DB_* pointed at ${prof.database.appUser}. Values are never shown.`,
     ['drift.app_debug', 'drift.env_duplicate_keys', 'drift.env_bitnami_path'],
     'restore.transfer_env',
-    'Write the target .env',
+    'Write the .env on the new server',
   );
   add(
     'restore',
     'RESTORE_DATABASE',
     'target',
     { database: prof.database.name },
-    `Loads the verified dump into ${prof.database.name} on the target. Overwrites that database, so it needs its own approval.`,
+    `Loads the verified dump into ${prof.database.name} on the new server. Overwrites that database, so it needs its own approval.`,
     [],
     'restore.restore_database',
   );
@@ -327,7 +327,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
       webUser: prof.runtime.webUser,
       deployUser: prof.ssh.user,
     },
-    'Services up, artisan about as www-data, HTTPS through --resolve to the target IP, database reachable, and the four deploy-hook prerequisites.',
+    "Services up, artisan about as www-data, HTTPS through --resolve to the new server's IP, database reachable, and the four deploy-hook prerequisites.",
     [],
     'restore.health_check',
   );
@@ -368,7 +368,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
           database: prof.database.name,
           phpExecutable: prof.runtime.phpExecutable,
         },
-        `Real CI deploy number ${n} to the target, then checks current → newest release, FPM reload, permissions and that .env points at the target database. Two passes unlock go-live.`,
+        `Real CI deploy number ${n} to the new server, then checks current → newest release, FPM reload, permissions and that .env points at the new server's database. Two passes unlock go-live.`,
         [],
         `rehearse.rehearsal_${n}`,
         `Rehearsal ${n}`,
@@ -420,7 +420,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     'VERIFY_BACKUP',
     'source',
     {},
-    'Verifies the final dump before it replaces the target database.',
+    "Verifies the final dump before it replaces the new server's database.",
     [],
     'cutover.verify_backup',
     'Verify the final backup',

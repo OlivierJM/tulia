@@ -12,7 +12,7 @@ import { type SshContainer, startSshContainer } from './testing';
 import { type OpsHarness, startOpsHarness } from './testing-env';
 
 /**
- * The Sekela migration against containers, in order: provision the target (Phase 5), restore onto it
+ * The Sekela migration against containers, in order: provision the new server (Phase 5), restore onto it
  * (Phase 6). Later phases extend the same scenario.
  */
 let box: SshContainer;
@@ -189,7 +189,7 @@ describe('target provisioning on a container (Phase 5 acceptance)', () => {
   });
 });
 
-describe('restore onto the target (Phase 6 acceptance)', () => {
+describe('restore onto the new server (Phase 6 acceptance)', () => {
   let restoreState = '';
   beforeAll(async () => {
     await h.approveIndividually(['restore_database']);
@@ -351,7 +351,7 @@ describe('restore onto the target (Phase 6 acceptance)', () => {
     expect(out).toContain('avatars');
   });
 
-  it('writes the target .env per G.7 without leaking values', async () => {
+  it('writes the .env on the new server per G.7 without leaking values', async () => {
     const env = (await box.sh('cat /var/www/sekela/.env')).output;
     expect(env).toMatch(/^APP_DEBUG=false$/m);
     expect(env).toMatch(/^DB_USERNAME=sekela_app$/m);
@@ -423,8 +423,8 @@ function buildArtifacts(deployment: Record<string, string>): string {
 }
 
 /**
- * Runs the real prepare.sh on a "CI runner" (the source container, which has bash, ssh and scp),
- * which uploads the artifacts to the target and runs the real deploy.sh and hooks there.
+ * Runs the real prepare.sh on a "CI runner" (the old-server container, which has bash, ssh and scp),
+ * which uploads the artifacts to the new server and runs the real deploy.sh and hooks there.
  */
 async function ciDeploy(
   artifacts: string,
@@ -526,7 +526,7 @@ describe('rehearsals with the real deploy scripts (Phase 7 acceptance)', () => {
     expect((await box.sh('readlink /var/www/sekela/current')).output.trim()).toBe('releases/3');
     const passed = await h.t.db.select().from(rehearsals);
     expect(passed.filter((x) => x.status === 'passed')).toHaveLength(2);
-    // The rehearsal ran migrations against the target's own (restored) database.
+    // The rehearsal ran migrations against the new server's own (restored) database.
     expect(
       Number(
         (
@@ -624,7 +624,7 @@ describe('go-live and rollback (Phase 8 acceptance)', () => {
   let monitor = '';
 
   beforeAll(async () => {
-    // Lightsail: both instances, with the static IP on the source (fake API, real servers).
+    // Lightsail: both instances, with the static IP on the old server (fake API, real servers).
     const inst = (name: string, publicIp: string, staticIpName: string | null) => ({
       name,
       region: 'eu-central-1',
@@ -748,14 +748,14 @@ describe('go-live and rollback (Phase 8 acceptance)', () => {
     expect(cutover, cutover).toMatch(/^succeeded/);
   });
 
-  it('enables the scheduler only on the target and leaves the source in maintenance', async () => {
+  it('enables the scheduler only on the new server and leaves the old server in maintenance', async () => {
     expect(await schedulerActive(box, 'deploy')).toBe(1);
     expect(await schedulerActive(source, 'bitnami')).toBe(0);
     expect(await down(source, srcBase)).toBe(true);
     expect(await down(box, base)).toBe(false);
   });
 
-  it('moves the static IP and points CI at the target', async () => {
+  it('moves the static IP and points CI at the new server', async () => {
     expect((await h.lightsail.getStaticIp('eu-central-1', 'sekela-staging-ip'))!.attachedTo).toBe(
       'sekela-staging',
     );
@@ -795,7 +795,7 @@ describe('go-live and rollback (Phase 8 acceptance)', () => {
     expect(monitor, monitor).toMatch(/^succeeded/);
   });
 
-  it('refuses to enable the scheduler on the source while the target runs it', async () => {
+  it('refuses to enable the scheduler on the old server while the new server runs it', async () => {
     await h.approveIndividually(['cutover']);
     const r = await h.run(
       'Wrong order',
@@ -808,7 +808,7 @@ describe('go-live and rollback (Phase 8 acceptance)', () => {
     expect(await schedulerActive(source, 'bitnami')).toBe(0);
   });
 
-  it('rolls back: IP, scheduler and CI on the source again, new writes reported', async () => {
+  it('rolls back: IP, scheduler and CI on the old server again, new writes reported', async () => {
     // The app writes on the new server after go-live.
     await box.sh(`mariadb -uroot -e "INSERT INTO sekela.tulia_cutover_marker VALUES (2)"`);
     const r = await h.run(

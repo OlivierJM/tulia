@@ -410,7 +410,7 @@ export async function startRollback(
   return runId;
 }
 
-/** The owner's sign-off after monitoring (G.9 step 11). Hides Roll back; the source can be retired. */
+/** The owner's sign-off after monitoring (G.9 step 11). Hides Roll back; the old server can be retired. */
 export async function signOff(
   ctx: AppContext,
   workspaceId: string,

@@ -13,7 +13,7 @@ import { loadMigration } from '../services/plans';
 
 const changeSetParam = z.object({ id: z.uuid(), changeSet: z.enum(['pipeline', 'php']) });
 
-/** Builds the kit for a migration from the app repository (GitHub) and the source discovery. */
+/** Builds the kit for a migration from the app repository (GitHub) and the old server's discovery. */
 export async function kitFor(ctx: AppContext, workspaceId: string, migrationId: string) {
   const m = await loadMigration(ctx, workspaceId, migrationId);
   if (!m.profileId) throw badRequest('Choose a server profile first.');

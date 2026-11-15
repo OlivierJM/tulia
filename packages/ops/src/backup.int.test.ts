@@ -217,7 +217,7 @@ describe('backup and transfer (Phase 4 acceptance)', () => {
     expect(scan(tmpdir())).toEqual([]);
   });
 
-  it('left the source untouched', async () => {
+  it('left the old server untouched', async () => {
     expect(await sourceFingerprint()).toBe(before);
   });
 });

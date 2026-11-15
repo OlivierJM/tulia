@@ -186,7 +186,7 @@ export default function MigrationPage() {
                     <RelativeTime value={plan.createdAt} />. {plan.steps.length} steps.
                   </>
                 ) : (
-                  'No plan yet. Generate one from the source discovery and the target profile.'
+                  "No plan yet. Generate one from the old server's discovery and the new server's profile."
                 )}
               </CardDescription>
             </CardHeader>
@@ -194,7 +194,7 @@ export default function MigrationPage() {
               <CardContent className="flex flex-col gap-4">
                 {plan.reasons.targetPhp ? (
                   <div className="rounded-md bg-accent-soft p-3 text-sm text-accent-soft-foreground">
-                    <p className="font-medium">Target PHP {plan.reasons.targetPhp}</p>
+                    <p className="font-medium">New server PHP {plan.reasons.targetPhp}</p>
                     <ul className="mt-1 list-disc pl-5">
                       {(plan.reasons.phpReasons ?? []).map((x) => (
                         <li key={x}>{x}</li>
@@ -251,7 +251,9 @@ export default function MigrationPage() {
           <Card>
             <CardHeader>
               <CardTitle>Findings</CardTitle>
-              <CardDescription>Open on the source, the target and this migration.</CardDescription>
+              <CardDescription>
+                Open on the old server, the new server and this migration.
+              </CardDescription>
             </CardHeader>
             <CardContent>
               {d.findings.length === 0 ? (

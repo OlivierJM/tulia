@@ -32,7 +32,7 @@ test('new migration wizard → plan review → request approval → approve', as
   await expect(page.getByRole('heading', { name: /Laravel release pipeline/ })).toBeVisible();
   await page.getByRole('button', { name: 'Generate plan' }).click();
 
-  await expect(page.getByText('Target PHP 8.3')).toBeVisible();
+  await expect(page.getByText('New server PHP 8.3')).toBeVisible();
   await expect(page.getByText(/lcobucci\/jwt requires/).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Set up new server' })).toBeVisible();
   await expectAccessible(page);

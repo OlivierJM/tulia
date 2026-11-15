@@ -67,7 +67,7 @@ export const SET_CI_TARGET = defineOperation({
     const gh = await ctx.github();
     const target = ctx.roles.target ?? ctx.server;
     const source = ctx.roles.source;
-    if (!target) throw new Error('SET_CI_TARGET needs the target server.');
+    if (!target) throw new Error('SET_CI_TARGET needs the new server.');
     const p = input.variablePrefix;
     const setVars: string[] = [];
     const setSecrets: string[] = [];
@@ -120,7 +120,7 @@ export const SET_CI_TARGET = defineOperation({
       );
       await setSecret(input.knownHostsSecret, hostLine(target));
     } else {
-      if (!source) throw new Error('Rollback needs the source server.');
+      if (!source) throw new Error('Rollback needs the old server.');
       const [m] = ctx.roles.migrationId
         ? await ctx.db.select().from(migrations).where(eq(migrations.id, ctx.roles.migrationId))
         : [];
@@ -178,7 +178,7 @@ export const DISPATCH_REHEARSAL = defineOperation({
   id: 'DISPATCH_REHEARSAL',
   title: 'Rehearse a deploy',
   description:
-    "Dispatches the app's rehearsal workflow, follows the GitHub run, then checks the target: current points to the new release, PHP-FPM was reloaded, the release count, permissions, and that the .env database is the target's. Two passes on the current plan version unlock go-live.",
+    "Dispatches the app's rehearsal workflow, follows the GitHub run, then checks the new server: current points to the new release, PHP-FPM was reloaded, the release count, permissions, and that the .env database is the new server's. Two passes on the current plan version unlock go-live.",
   tier: 'additive',
   kind: 'api',
   input: z.object({
@@ -216,7 +216,7 @@ export const DISPATCH_REHEARSAL = defineOperation({
   idempotencyKey: (i) => `rehearsal:${i.repo}:${i.attempt}`,
   execute: async (input, ctx) => {
     const target = ctx.roles.target ?? ctx.server;
-    if (!target) throw new Error('DISPATCH_REHEARSAL needs the target server.');
+    if (!target) throw new Error('DISPATCH_REHEARSAL needs the new server.');
     const gh = await ctx.github();
     const before = await scriptResult(ctx, target, 'fpm-reloads.sh', [
       input.phpExecutable.replace(/^php/, '') || '8.3',
@@ -273,7 +273,7 @@ export const DISPATCH_REHEARSAL = defineOperation({
     }
     if (gr.conclusion !== 'success')
       await fail(`The rehearsal workflow ended ${gr.conclusion ?? 'without a result'}: ${gr.url}`);
-    ctx.log('Workflow succeeded; checking the target…');
+    ctx.log('Workflow succeeded; checking the new server…');
     const r = await scriptResult(ctx, target, 'rehearsal-checks.sh', [
       input.baseDirectory,
       String(input.keepReleases),
@@ -291,7 +291,7 @@ export const DISPATCH_REHEARSAL = defineOperation({
       release_count: 'release count within the limit',
       storage_perms: 'storage permissions',
       env_mode: '.env is 640',
-      env_database: ".env uses the target's database",
+      env_database: ".env uses the new server's database",
       deploy_group: 'deploy user in the web group',
     };
     const checks = Object.entries(r)

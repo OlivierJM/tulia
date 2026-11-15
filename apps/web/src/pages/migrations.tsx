@@ -13,7 +13,7 @@ export default function MigrationsPage() {
     <>
       <PageHeader
         title="Migrations"
-        description="Move an app from a source server to a target server, with a reviewed plan, rehearsals and a rehearsed rollback."
+        description="Move an app from an old server to a new one, with a reviewed plan, rehearsals and a rehearsed rollback."
         actions={
           canWrite ? (
             <Button asChild>

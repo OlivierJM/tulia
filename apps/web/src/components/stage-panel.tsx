@@ -23,10 +23,10 @@ const runnable = ['prepare', 'restore', 'rehearse', 'cutover', 'monitor'] as con
 
 const purpose: Record<(typeof runnable)[number], string> = {
   prepare:
-    'Builds the target from the profile: base system, PHP, database, deploy user, sudo allowlist, Nginx, scheduler (off) and log rotation. The source is not touched.',
+    'Builds the new server from the profile: base system, PHP, database, deploy user, sudo allowlist, Nginx, scheduler (off) and log rotation. The old server is not touched.',
   restore:
-    'Backs up the source, verifies the backup, copies it, then restores the database, release, .env and storage on the target and checks its health.',
-  rehearse: 'Two real CI deploys to the target. Both must pass before go-live unlocks.',
+    'Backs up the old server, verifies the backup, copies it, then restores the database, release, .env and storage on the new server and checks its health.',
+  rehearse: 'Two real CI deploys to the new server. Both must pass before go-live unlocks.',
   cutover:
     'Moves live traffic: maintenance, final sync, scheduler switch and the static IP. A rehearsed rollback stays one click away.',
   monitor: 'Watches the new server for the agreed window before the old one is stopped.',

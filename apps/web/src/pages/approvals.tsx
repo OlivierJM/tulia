@@ -130,13 +130,13 @@ function ReviewPanel({ approval: a }: { approval: InboxApproval }) {
             <dd>
               {a.step
                 ? a.step.why
-                : `${a.planSummary?.additiveSteps.length ?? 0} additive steps on the target, out of ${a.planSummary?.totalSteps ?? 0}. Read-only steps need no approval; destructive steps are approved one by one, go-live and rollback once each.`}
+                : `${a.planSummary?.additiveSteps.length ?? 0} additive steps on the new server, out of ${a.planSummary?.totalSteps ?? 0}. Read-only steps need no approval; destructive steps are approved one by one, go-live and rollback once each.`}
             </dd>
           </div>
           <div>
             <dt className="text-xs text-muted-foreground">On which server</dt>
             <dd>
-              {a.serverName ?? (a.step?.server === 'none' ? 'AWS or GitHub' : 'The target server')}
+              {a.serverName ?? (a.step?.server === 'none' ? 'AWS or GitHub' : 'The new server')}
             </dd>
           </div>
           <div>
@@ -152,7 +152,7 @@ function ReviewPanel({ approval: a }: { approval: InboxApproval }) {
                   ? 'Rollback copies no data. It reports any writes made on the new server since go-live, so they can be reconciled.'
                   : a.groupSteps
                     ? 'A final backup is taken and verified during the go-live, and the old server stays intact until sign-off.'
-                    : 'The source is not changed by additive steps.'}
+                    : 'The old server is not changed by additive steps.'}
             </dd>
           </div>
           <div>

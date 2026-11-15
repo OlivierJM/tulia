@@ -86,29 +86,29 @@ export const operationMeta: Record<string, OperationMeta> = {
     undo: 'Nothing to undo; reads only.',
   },
   CREATE_INSTANCE: {
-    title: 'Create the target instance',
+    title: 'Create the new server',
     tier: 'additive',
     undo: 'Delete the instance in Lightsail (nothing else uses it yet).',
   },
   PROVISION_BASE: {
     title: 'Provision the base system',
     tier: 'additive',
-    undo: 'Rebuild the target from scratch; the source is untouched.',
+    undo: 'Rebuild the new server from scratch; the old server is untouched.',
   },
   INSTALL_PHP: {
     title: 'Install PHP',
     tier: 'additive',
-    undo: 'Remove the PHP packages on the target.',
+    undo: 'Remove the PHP packages on the new server.',
   },
   INSTALL_DATABASE: {
     title: 'Install the database',
     tier: 'additive',
-    undo: 'Drop the app database and user on the target.',
+    undo: 'Drop the app database and user on the new server.',
   },
   CREATE_DEPLOY_USER: {
     title: 'Create the deploy user',
     tier: 'additive',
-    undo: 'Delete the deploy user on the target.',
+    undo: 'Delete the deploy user on the new server.',
   },
   WRITE_SUDOERS: {
     title: 'Write the sudo allowlist',
@@ -158,22 +158,22 @@ export const operationMeta: Record<string, OperationMeta> = {
   TRANSFER_ARTIFACT: {
     title: 'Transfer the backup',
     tier: 'additive',
-    undo: 'Delete the copy on the target.',
+    undo: 'Delete the copy on the new server.',
   },
   TRANSFER_SECRET: {
     title: 'Transfer a secret',
     tier: 'additive',
-    undo: 'Delete the file on the target.',
+    undo: 'Delete the file on the new server.',
   },
   RESTORE_DATABASE: {
     title: 'Restore the database',
     tier: 'destructive',
-    undo: 'Restore again from the previous backup of the target database.',
+    undo: "Restore again from the previous backup of the new server's database.",
   },
   RESTORE_RELEASE: {
     title: 'Restore the release',
     tier: 'additive',
-    undo: 'Remove releases/1 and the current link on the target.',
+    undo: 'Remove releases/1 and the current link on the new server.',
   },
   APPLY_PERMISSIONS: {
     title: 'Apply permissions',
@@ -196,14 +196,14 @@ export const operationMeta: Record<string, OperationMeta> = {
   DISPATCH_REHEARSAL: {
     title: 'Rehearse a deploy',
     tier: 'additive',
-    undo: 'Deploys to the target only; the previous release stays in releases/.',
+    undo: 'Deploys to the new server only; the previous release stays in releases/.',
   },
   MAINTENANCE_ON: { title: 'Maintenance mode on', tier: 'cutover', undo: 'MAINTENANCE_OFF.' },
   MAINTENANCE_OFF: { title: 'Maintenance mode off', tier: 'cutover', undo: 'MAINTENANCE_ON.' },
   FINAL_SYNC: {
     title: 'Final sync of uploads and storage',
     tier: 'cutover',
-    undo: 'Files on the target are overwritten from the source again on rollback.',
+    undo: 'Files on the new server are overwritten from the old server again on rollback.',
   },
   INSTALL_TLS: {
     title: 'Install the TLS certificate',
@@ -213,7 +213,7 @@ export const operationMeta: Record<string, OperationMeta> = {
   MOVE_STATIC_IP: {
     title: 'Move the static IP',
     tier: 'cutover',
-    undo: 'MOVE_STATIC_IP back to the source (rollback).',
+    undo: 'MOVE_STATIC_IP back to the old server (rollback).',
   },
   CONFIGURE_IPSEC: {
     title: 'Configure the IPsec tunnel',

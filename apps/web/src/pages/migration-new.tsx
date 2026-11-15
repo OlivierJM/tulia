@@ -22,7 +22,7 @@ import { api, errorMessage } from '../lib/api';
 import { type MigrationDetail, useMigration } from '../lib/migrations';
 import { useServers } from '../lib/queries';
 
-const steps = ['Source', 'Target', 'App kit', 'Review plan', 'Request approval'] as const;
+const steps = ['Old server', 'New server', 'App kit', 'Review plan', 'Request approval'] as const;
 
 interface Profile {
   id: string;
@@ -147,7 +147,7 @@ export default function NewMigrationPage() {
   const targetLabel =
     targetMode === 'existing' ? servers.find((s) => s.id === targetId)?.name : targetName;
 
-  // The draft is saved on the server from the target step on, so it survives a reload.
+  // The draft is saved on the server from the New server step on, so it survives a reload.
   const saveDraft = useMutation({
     mutationFn: async () => {
       const body = {
@@ -239,7 +239,7 @@ export default function NewMigrationPage() {
             <>
               <h2 className="text-base font-semibold">Where should it run?</h2>
               <fieldset className="flex flex-wrap gap-2">
-                <legend className="sr-only">Target</legend>
+                <legend className="sr-only">New server</legend>
                 <Button
                   variant={targetMode === 'create' ? 'secondary' : 'ghost'}
                   aria-pressed={targetMode === 'create'}
@@ -279,7 +279,7 @@ export default function NewMigrationPage() {
               )}
               <Field
                 label="Server profile"
-                hint="How the target is built: PHP, Nginx, database, users and limits."
+                hint="How the new server is built: PHP, Nginx, database, users and limits."
               >
                 {(p) => (
                   <Select {...p} value={profileId} onChange={(e) => setProfileId(e.target.value)}>
@@ -325,11 +325,12 @@ export default function NewMigrationPage() {
                 </li>
                 <li>deploy.sh only copies uploads when a previous release has them.</li>
                 <li>
-                  CI moves to PHP 8.3 and config.platform.php follows, merged only when the target
-                  is ready.
+                  CI moves to PHP 8.3 and config.platform.php follows, merged only when the new
+                  server is ready.
                 </li>
                 <li>
-                  A deploy-rehearsal.yml workflow deploys to the target without touching production.
+                  A deploy-rehearsal.yml workflow deploys to the new server without touching
+                  production.
                 </li>
                 <li>
                   Server values move to repository variables, so go-live is a variable change, not a
@@ -419,7 +420,7 @@ function ReviewStep({
     <>
       <h2 className="text-base font-semibold">Review plan version {migration.plan.version}</h2>
       <div className="rounded-md border border-accent/40 bg-accent-soft p-4 text-sm text-accent-soft-foreground">
-        <p className="font-medium">Target PHP {r.targetPhp ?? 'not possible'}</p>
+        <p className="font-medium">New server PHP {r.targetPhp ?? 'not possible'}</p>
         <ul className="mt-1 list-disc pl-5">
           {(r.phpReasons ?? []).map((x) => (
             <li key={x}>{x}</li>

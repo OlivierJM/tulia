@@ -6,11 +6,11 @@ for pair in "$rel:$rel_sha" "$files:$files_sha"; do
     f="${pair%%:*}"; s="${pair##*:}"
     [[ "$(sha256sum "$f" | cut -d' ' -f1)" == "$s" ]] || fail "Checksum mismatch for $f; nothing was restored."
 done
-[[ -f "$base/.env" ]] || fail "$base/.env is missing. Write the target .env first (G.5 order)."
+[[ -f "$base/.env" ]] || fail "$base/.env is missing. Write the .env on the new server first (G.5 order)."
 [[ -e "$base/deployment-currently-running" ]] && fail "A deploy lock exists in $base; refusing to restore."
 id "$owner" >/dev/null && getent group "$group" >/dev/null || fail "Owner $owner:$group does not exist."
 
-# Storage in the base directory, as on the source (no shared/).
+# Storage in the base directory, as on the old server (no shared/).
 tmp=$(mktemp -d)
 tar -xzf "$files" -C "$tmp"
 install -d -m 2775 -o "$owner" -g "$group" "$base/storage"
@@ -20,7 +20,7 @@ if [[ -d "$tmp/storage/app" ]]; then
 fi
 mkdir -p "$base/storage/"{app/public,framework/{cache/data,sessions,testing,views},logs}
 
-# releases/1: the source's current code, plus its uploads.
+# releases/1: the old server's current code, plus its uploads.
 release="$base/releases/1"
 if [[ -f "$release/.tulia-restored" && "$(cat "$release/.tulia-restored")" == "$rel_sha" ]]; then
     echo "releases/1 is already restored from this archive."

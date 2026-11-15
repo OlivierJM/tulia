@@ -293,7 +293,7 @@ export async function streamFile(
   if (existing.bytes === from.bytes) {
     const full = await remoteFileInfo(to.executor, to.target, to.path, true, ctx.signal);
     if (full.sha256 === from.sha256) {
-      ctx.log(`${to.path} is already complete on the target; nothing to send.`);
+      ctx.log(`${to.path} is already complete on the new server; nothing to send.`);
       return { resumedFrom: from.bytes, sent: 0 };
     }
     existing = { exists: false, bytes: 0, sha256: null };
@@ -341,7 +341,7 @@ export const TRANSFER_ARTIFACT = defineOperation({
   id: 'TRANSFER_ARTIFACT',
   title: 'Transfer the backup',
   description:
-    'Streams the verified backups from the source to the target through Tulia, checks SHA-256 on arrival and resumes a partial copy. No copy is written to the Tulia worker.',
+    'Streams the verified backups from the old server to the new server through Tulia, checks SHA-256 on arrival and resumes a partial copy. No copy is written to the Tulia worker.',
   tier: 'additive',
   kind: 'local',
   input: z.object({
@@ -360,7 +360,7 @@ export const TRANSFER_ARTIFACT = defineOperation({
   retries: 2,
   idempotencyKey: (_i, s) => `transfer:${s?.id}`,
   execute: async (input, ctx) => {
-    if (!ctx.server) throw new Error('TRANSFER_ARTIFACT needs the target server');
+    if (!ctx.server) throw new Error('TRANSFER_ARTIFACT needs the new server');
     const b = backupsState(ctx);
     const files: { kind: string; path: string; bytes: number; resumedFrom: number }[] = [];
     const to = await ctx.connect(ctx.server);
@@ -387,7 +387,7 @@ export const TRANSFER_ARTIFACT = defineOperation({
     if (files.length === 0) throw new Error('There is no backup in this run to transfer.');
     return {
       output: { files },
-      changes: files.map((f) => `Copied ${f.path.split('/').pop()} to the target`),
+      changes: files.map((f) => `Copied ${f.path.split('/').pop()} to the new server`),
     };
   },
 });
@@ -418,7 +418,7 @@ export async function readSmallFile(
   return Buffer.concat(chunks);
 }
 
-/** Registered by Phase 6: rewrites a source .env for the target (G.7). */
+/** Registered by Phase 6: rewrites a source .env for the new server (G.7). */
 export type EnvTransform = (
   env: string,
   ctx: OpContext,
@@ -429,7 +429,7 @@ export const TRANSFER_SECRET = defineOperation({
   id: 'TRANSFER_SECRET',
   title: 'Transfer a secret',
   description:
-    'Moves a secret file (.env, TLS key, PSK) from the source to the target in memory and installs it with the given mode and owner. The value is never logged, stored or written to the Tulia worker.',
+    'Moves a secret file (.env, TLS key, PSK) from the old server to the new server in memory and installs it with the given mode and owner. The value is never logged, stored or written to the Tulia worker.',
   tier: 'additive',
   kind: 'local',
   input: z.object({
@@ -449,13 +449,13 @@ export const TRANSFER_SECRET = defineOperation({
   retries: 1,
   idempotencyKey: (i, s) => `secret:${s?.id}:${i.path}`,
   execute: async (input, ctx) => {
-    if (!ctx.server) throw new Error('TRANSFER_SECRET needs the target server');
+    if (!ctx.server) throw new Error('TRANSFER_SECRET needs the new server');
     const source = ctx.roles.source;
     if (!source)
-      throw new Error('TRANSFER_SECRET runs inside a migration (it needs the source server).');
+      throw new Error('TRANSFER_SECRET runs inside a migration (it needs the old server).');
     const sourcePath =
       input.sourcePath ?? (input.kind === 'env' ? await envFileFor(ctx.db, source) : undefined);
-    if (!sourcePath) throw new Error('Say which file to read on the source (sourcePath).');
+    if (!sourcePath) throw new Error('Say which file to read on the old server (sourcePath).');
     const from = await ctx.connect(source);
     let content = (await readSmallFile(from.executor, from.target, sourcePath)).toString('utf8');
     // Every value in the file is a potential secret: make sure none can reach logs or output.

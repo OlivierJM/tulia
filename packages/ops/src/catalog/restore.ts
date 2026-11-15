@@ -22,7 +22,7 @@ interface Transferred {
 
 function transferred(ctx: OpContext): Record<string, Transferred> {
   const t = (ctx.runState.transferred as Record<string, Transferred> | undefined) ?? {};
-  // Backups taken on the target itself (rollback rehearsals) need no transfer.
+  // Backups taken on the new server itself (rollback rehearsals) need no transfer.
   const b = (ctx.runState.backups as Record<string, BackupArtifact> | undefined) ?? {};
   for (const [k, v] of Object.entries(b))
     if (!t[k] && v.serverId === ctx.server?.id)
@@ -39,7 +39,7 @@ export const RESTORE_DATABASE = defineOperation({
   id: 'RESTORE_DATABASE',
   title: 'Restore the database',
   description:
-    'Loads the verified, transferred dump into the named database on the target, after saving its current contents to /var/backups/tulia/pre-restore. Overwrites that database, so each run needs its own approval.',
+    'Loads the verified, transferred dump into the named database on the new server, after saving its current contents to /var/backups/tulia/pre-restore. Overwrites that database, so each run needs its own approval.',
   tier: 'destructive',
   kind: 'ssh',
   script: 'restore-database.sh',
@@ -68,7 +68,7 @@ export const RESTORE_RELEASE = defineOperation({
   id: 'RESTORE_RELEASE',
   title: 'Restore the release',
   description:
-    "Creates releases/1 from the source's current code with its public/uploads, restores storage/app into the base directory, links .env and storage like the deploy script does, then points current at releases/1. Never creates deployment-currently-running.",
+    "Creates releases/1 from the old server's current code with its public/uploads, restores storage/app into the base directory, links .env and storage like the deploy script does, then points current at releases/1. Never creates deployment-currently-running.",
   tier: 'additive',
   kind: 'ssh',
   script: 'restore-release.sh',
@@ -184,7 +184,7 @@ export interface EnvBuildOptions {
 }
 
 /**
- * Builds the target .env from the source's (G.7): APP_DEBUG=false; duplicate keys removed keeping the
+ * Builds the .env for the new server from the old server's (G.7): APP_DEBUG=false; duplicate keys removed keeping the
  * first value (phpdotenv uses the first); DB_DATABASE trimmed and set; DB_USERNAME/DB_PASSWORD set to
  * the new least-privilege user; Bitnami paths rewritten; APP_KEY kept. Changes are reported by key
  * name only.
@@ -254,7 +254,9 @@ envTransforms['env-target'] = async (env, ctx) => {
   const database = opts.database;
   const appUser = opts.appUser;
   if (!database || !appUser || !opts.baseDirectory)
-    throw new Error('The .env builder needs the target database, app user and base directory.');
+    throw new Error(
+      "The .env builder needs the new server's database, app user and base directory.",
+    );
   const password = await ctx.secret(dbPasswordSecretName(ctx.server.name, appUser));
   return buildTargetEnv(env, {
     database,
