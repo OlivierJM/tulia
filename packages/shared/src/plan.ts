@@ -190,8 +190,16 @@ export const operationMeta: Record<string, OperationMeta> = {
     tier: 'read',
     undo: 'Nothing to undo; reads only.',
   },
-  FREEZE_DEPLOYS: { title: 'Freeze deploys', tier: 'cutover', undo: 'UNFREEZE_DEPLOYS.' },
-  UNFREEZE_DEPLOYS: { title: 'Unfreeze deploys', tier: 'cutover', undo: 'FREEZE_DEPLOYS.' },
+  FREEZE_DEPLOYS: {
+    title: 'Pause deploys',
+    tier: 'cutover',
+    undo: 'Resume deploys (UNFREEZE_DEPLOYS).',
+  },
+  UNFREEZE_DEPLOYS: {
+    title: 'Resume deploys',
+    tier: 'cutover',
+    undo: 'Pause deploys (FREEZE_DEPLOYS).',
+  },
   SET_CI_TARGET: {
     title: 'Point CI at a server',
     tier: 'additive',

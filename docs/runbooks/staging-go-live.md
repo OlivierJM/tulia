@@ -17,7 +17,7 @@ In Approvals, request and get approved (each needs the server name typed):
 
 | Approval | Covers | Type |
 |---|---|---|
-| Go live on the new server | freeze deploys, maintenance on, scheduler off on the old server, final sync, scheduler on and maintenance off on the new one, static IP, CI switch, unfreeze | the new server's name |
+| Go live on the new server | pause deploys, maintenance on, scheduler off on the old server, final sync, scheduler on and maintenance off on the new one, static IP, CI switch, resume deploys | the new server's name |
 | Restore the final dump | replacing the test deploy database with the final dump | the new server's name |
 | Roll back to the old server | the whole rollback, so it can start at once | the old server's name |
 

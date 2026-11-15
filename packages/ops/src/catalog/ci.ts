@@ -141,7 +141,7 @@ export const SET_CI_TARGET = defineOperation({
 function freezeOp(id: 'FREEZE_DEPLOYS' | 'UNFREEZE_DEPLOYS', frozen: boolean) {
   return defineOperation({
     id,
-    title: frozen ? 'Freeze deploys' : 'Unfreeze deploys',
+    title: frozen ? 'Pause deploys' : 'Resume deploys',
     description: frozen
       ? 'Sets the repository variable DEPLOY_FROZEN to true; the kit makes the deploy job skip while it is set, so nothing ships during go-live.'
       : 'Sets DEPLOY_FROZEN back to false so deploys run again.',
@@ -161,7 +161,7 @@ function freezeOp(id: 'FREEZE_DEPLOYS' | 'UNFREEZE_DEPLOYS', frozen: boolean) {
       ctx.log(`DEPLOY_FROZEN = ${frozen}`);
       return {
         output: { frozen },
-        changes: [`Deploys ${frozen ? 'frozen' : 'unfrozen'} for ${input.repo}`],
+        changes: [`Deploys ${frozen ? 'paused' : 'resumed'} for ${input.repo}`],
       };
     },
   });

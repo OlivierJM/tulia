@@ -7,14 +7,14 @@ is red, or the go-live run fails part-way.
 
 The rollback approved with the plan runs these steps (Roll back panel → "Roll back now"):
 
-1. Freeze deploys.
+1. Pause deploys.
 2. Maintenance mode on, then the scheduler off, on the **new** server.
 3. Check for new writes: compares every table with the fingerprint taken just before the new server went
    live.
 4. Move the static IP back to the old server.
 5. Scheduler on, then maintenance off, on the **old** server. The scheduler is never on both servers;
    Tulia refuses to enable it while the other server still runs it.
-6. Restore the previous CI host variable, deploy key and known_hosts; unfreeze deploys.
+6. Restore the previous CI host variable, deploy key and known_hosts; resume deploys.
 7. Verify the old server: Nginx, PHP-FPM and the site answering.
 
 ## Steps
