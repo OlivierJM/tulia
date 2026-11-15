@@ -10,14 +10,14 @@ export type Tier = (typeof tiers)[number];
 
 export const tierLabels: Record<Tier, string> = {
   read: 'Read-only',
-  additive: 'Additive',
-  destructive: 'Destructive',
+  additive: 'Reversible',
+  destructive: 'Replaces data',
   cutover: 'Go live',
 };
 
 export const tierExplanations: Record<Tier, string> = {
   read: 'Only reads. No approval needed.',
-  additive: 'Adds or changes things that can be undone. One approval per plan version.',
+  additive: 'Changes that can be undone. One approval per plan version.',
   destructive: 'Overwrites data. Needs its own approval every time.',
   cutover: 'Changes live traffic or the live schedule. Needs its own approval every time.',
 };

@@ -51,5 +51,5 @@ docker run --rm -v tulia_tulia-data:/data -v "$PWD":/backup alpine tar czf /back
    migrations run on start under a lock; the worker waits for them.
 3. Run `tulia doctor` and read `CHANGELOG.md` for anything that needs action.
 
-Runs that were in progress resume or fail cleanly; nothing re-runs a destructive step without a new
+Runs that were in progress resume or fail cleanly; nothing re-runs a step that replaces data without a new
 approval.

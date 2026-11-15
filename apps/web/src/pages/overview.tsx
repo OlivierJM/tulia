@@ -207,8 +207,8 @@ export default function OverviewPage() {
               </span>
             </Link>
             <p className="text-xs text-muted-foreground">
-              Plans need one approval; each destructive step, the go-live and the rollback need
-              their own, with the server name typed.
+              Plans need one approval; each step that replaces data, the go-live and the rollback
+              need their own, with the server name typed.
             </p>
           </CardContent>
         </Card>

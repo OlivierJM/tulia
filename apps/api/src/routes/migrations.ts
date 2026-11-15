@@ -638,7 +638,7 @@ export const migrationRoutes = (ctx: AppContext) =>
                       ? 'Go live again from the Go live stage once the cause is fixed.'
                       : null) ??
                   operationMeta[a.operationId ?? '']?.undo ??
-                  'Each additive step can be undone on the new server; the old server is not changed.',
+                  'Each reversible step can be undone on the new server; the old server is not changed.',
                 blockingFindings: blockers.map((f) => ({ id: f.id, title: f.title })),
               });
             }),

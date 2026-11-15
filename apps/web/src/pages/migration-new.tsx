@@ -353,10 +353,10 @@ export default function NewMigrationPage() {
               <p className="text-sm">
                 Plan version {migration.data.plan.version} needs{' '}
                 {migration.data.plan.approvalsNeeded.planWide
-                  ? 'one approval for its additive steps'
+                  ? 'one approval for its reversible steps'
                   : 'no plan-wide approval'}
                 {migration.data.plan.approvalsNeeded.individual
-                  ? ` and ${migration.data.plan.approvalsNeeded.individual} individual approvals for destructive and go-live steps, each with the server name typed`
+                  ? ` and ${migration.data.plan.approvalsNeeded.individual} individual approvals for go-live and data-replacing steps, each with the server name typed`
                   : ''}
                 . Approvers are notified; approvals expire after the workspace's set time.
               </p>
