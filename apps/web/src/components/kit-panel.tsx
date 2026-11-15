@@ -53,10 +53,11 @@ export function KitPanel({ migrationId }: { migrationId: string }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>App repository changes</CardTitle>
+        <CardTitle>Deploy script updates</CardTitle>
         <CardDescription>
-          The {k.kit} kit v{k.version} for <span className="font-mono">{k.repo}</span>. Merge the
-          pipeline changes before rehearsing; they keep working against the current server.
+          Changes Tulia proposes to <span className="font-mono">{k.repo}</span> ({k.kit} v
+          {k.version}). Merge the pipeline changes before the test deploys; they keep working
+          against the current server.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -173,7 +174,7 @@ function OpenPrDialog({
   return (
     <DialogContent
       title="Open a pull request"
-      description={`Tulia pushes a branch to ${repo}, opens a pull request and adds the repository variables with today's values (merging changes nothing until cutover).`}
+      description={`Tulia pushes a branch to ${repo}, opens a pull request and adds the repository variables with today's values (merging changes nothing until go-live).`}
     >
       <div className="flex flex-col gap-4">
         <Field label={`Type the repository name to confirm (${repo})`}>

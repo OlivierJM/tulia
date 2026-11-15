@@ -22,7 +22,7 @@ import { FormError } from './common';
 
 const ACTIVE = ['queued', 'running', 'waiting_approval'];
 
-/** Cutover has started on this plan version and the owner has not signed off. */
+/** Go-live has started on this plan version and the owner has not signed off. */
 export function rollbackAvailable(m: MigrationDetail): boolean {
   return Boolean(m.stageRuns.cutover) && !m.signedOffAt;
 }
@@ -34,25 +34,28 @@ export function rolledBack(m: MigrationDetail): boolean {
   return Boolean(c && r && r.createdAt > c.createdAt && r.state === 'succeeded');
 }
 
-/** The pre-flight checklist (G.9): all green before Start cutover is enabled. */
+/** The readiness checklist (G.9): all green before Go live is enabled. */
 export function PreflightList({ items }: { items: MigrationDetail['preflight'] }) {
   return (
-    <ul className="flex flex-col gap-2" aria-label="Pre-flight checklist">
-      {items.map((i) => (
-        <li key={i.key} className="flex items-start gap-2 text-sm">
-          {i.ok ? (
-            <CircleCheck className="mt-0.5 size-4 shrink-0 text-healthy" aria-hidden="true" />
-          ) : (
-            <CircleX className="mt-0.5 size-4 shrink-0 text-blocked" aria-hidden="true" />
-          )}
-          <span>
-            <span className="font-medium">{i.label}</span>
-            <span className="sr-only">{i.ok ? ' (ready)' : ' (not ready)'}</span>
-            <span className="block text-xs text-muted-foreground">{i.detail}</span>
-          </span>
-        </li>
-      ))}
-    </ul>
+    <div className="flex flex-col gap-2">
+      <h3 className="text-sm font-medium">Readiness checklist</h3>
+      <ul className="flex flex-col gap-2" aria-label="Readiness checklist">
+        {items.map((i) => (
+          <li key={i.key} className="flex items-start gap-2 text-sm">
+            {i.ok ? (
+              <CircleCheck className="mt-0.5 size-4 shrink-0 text-healthy" aria-hidden="true" />
+            ) : (
+              <CircleX className="mt-0.5 size-4 shrink-0 text-blocked" aria-hidden="true" />
+            )}
+            <span>
+              <span className="font-medium">{i.label}</span>
+              <span className="sr-only">{i.ok ? ' (ready)' : ' (not ready)'}</span>
+              <span className="block text-xs text-muted-foreground">{i.detail}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -112,7 +115,7 @@ function TypedConfirm({
   );
 }
 
-/** "Start cutover": countdown-free, with the new server's name typed (D.4 #5). */
+/** "Go live": countdown-free, with the new server's name typed (D.4 #5). */
 export function StartCutover({
   migration: m,
   disabled,
@@ -136,15 +139,15 @@ export function StartCutover({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <Button onClick={() => setOpen(true)} disabled={disabled}>
-        {m.stageRuns.cutover ? 'Start cutover again' : 'Start cutover'}
+        {m.stageRuns.cutover ? 'Go live again' : 'Go live'}
       </Button>
       {open ? (
         <TypedConfirm
-          title="Start cutover"
-          description={`Puts ${m.source?.name ?? 'the old server'} in maintenance, copies the final data, moves the static IP to ${target} and points deploys at it. Roll back stays available until sign-off.`}
+          title="Go live"
+          description={`Puts ${m.source?.name ?? 'the old server'} in maintenance, copies the final data, moves the static IP to ${target} and points deploys at it. Roll back stays available until the migration is finished.`}
           expected={target}
           label="Type the new server's name"
-          action="Start cutover"
+          action="Go live now"
           onConfirm={() => start.mutate(target)}
           pending={start.isPending}
           error={start.error}
@@ -154,7 +157,7 @@ export function StartCutover({
   );
 }
 
-/** The large, always-visible Roll back control from cutover start until sign-off (D.4 #5). */
+/** The large, always-visible Roll back control from go-live start until sign-off (D.4 #5). */
 export function RollbackBar({ migration: m }: { migration: MigrationDetail }) {
   const [open, setOpen] = useState(false);
   const qc = useQueryClient();
@@ -190,20 +193,20 @@ export function RollbackBar({ migration: m }: { migration: MigrationDetail }) {
             : rollbackRunning
               ? 'Rolling back…'
               : ACTIVE.includes(cut.state)
-                ? 'Cutover in progress'
+                ? 'Going live'
                 : cut.state === 'succeeded'
                   ? `Live on ${m.target?.name ?? 'the new server'}`
-                  : `Cutover ${cut.state.replace('_', ' ')}`}
+                  : `Go-live ${cut.state.replace('_', ' ')}`}
         </span>
         <span className="text-muted-foreground">
           {back
-            ? 'Traffic, the scheduler and deploys are on the old server again. Cut over again once the cause is fixed.'
-            : `Roll back moves the static IP, the scheduler and deploys back to ${source}. It stays here until the owner signs off.`}
+            ? 'Traffic, the scheduler and deploys are on the old server again. Go live again once the cause is fixed.'
+            : `Roll back moves the static IP, the scheduler and deploys back to ${source}. It stays here until the migration is finished.`}
         </span>
         {m.rollbackWrites?.newWrites ? (
           <span className="flex items-start gap-1.5 text-attention" role="alert">
             <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            The new server received writes after cutover (
+            The new server received writes after go-live (
             {m.rollbackWrites.changedTables.join(', ')}). Reconcile this data before declaring the
             rollback done.
           </span>
@@ -224,7 +227,7 @@ export function RollbackBar({ migration: m }: { migration: MigrationDetail }) {
           {open ? (
             <TypedConfirm
               title={`Roll back to ${source}`}
-              description={`${steps.length} steps: ${steps.map((s) => s.title.toLowerCase()).join(', ')}. ${approved ? 'The rollback is approved.' : 'It will wait for its approval.'}${ACTIVE.includes(cut.state) ? ' The running cutover is stopped first.' : ''}`}
+              description={`${steps.length} steps: ${steps.map((s) => s.title.toLowerCase()).join(', ')}. ${approved ? 'The rollback is approved.' : 'It will wait for its approval.'}${ACTIVE.includes(cut.state) ? ' The running go-live is stopped first.' : ''}`}
               expected={source}
               label="Type the old server's name"
               action="Roll back now"
@@ -249,7 +252,7 @@ export function SignOffCard({ migration: m }: { migration: MigrationDetail }) {
     mutationFn: (confirm: string) => api(`/migrations/${m.id}/sign-off`, { body: { confirm } }),
     onSuccess: () => {
       setOpen(false);
-      toast.success('Signed off');
+      toast.success('Migration finished');
       qc.invalidateQueries({ queryKey: ['migration', m.id] });
     },
   });
@@ -263,7 +266,7 @@ export function SignOffCard({ migration: m }: { migration: MigrationDetail }) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Signed off</CardTitle>
+          <CardTitle>Migration finished</CardTitle>
           <CardDescription>Roll back is no longer offered. Finish these by hand:</CardDescription>
         </CardHeader>
         <CardContent>
@@ -280,24 +283,25 @@ export function SignOffCard({ migration: m }: { migration: MigrationDetail }) {
     <Card className="border-accent/50">
       <CardHeader className="flex-row flex-wrap items-start justify-between gap-4">
         <div className="flex max-w-2xl flex-col gap-1">
-          <CardTitle>Sign off</CardTitle>
+          <CardTitle>Finish migration</CardTitle>
           <CardDescription>
-            When the owner is happy with the agreed monitoring window, sign off. The old server
-            stays stopped-but-intact until then; after sign-off Roll back is no longer offered.
+            When the owner is happy with the agreed monitoring window, finish the migration (the
+            owner's sign-off). The old server stays stopped-but-intact until then; afterwards Roll
+            back is no longer offered.
           </CardDescription>
         </div>
         {canWrite ? (
           <Dialog open={open} onOpenChange={setOpen}>
             <Button onClick={() => setOpen(true)} disabled={!monitored}>
-              Sign off
+              Finish migration
             </Button>
             {open ? (
               <TypedConfirm
-                title="Sign off this migration"
+                title="Finish this migration"
                 description="Ends the migration. Roll back is no longer offered."
                 expected={m.name}
                 label="Type the migration name"
-                action="Sign off"
+                action="Finish migration"
                 onConfirm={() => sign.mutate(m.name)}
                 pending={sign.isPending}
                 error={sign.error}

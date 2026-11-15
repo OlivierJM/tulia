@@ -116,7 +116,7 @@ export class SshExecutor implements RemoteExecutor {
   private connect(target: Target): Promise<ssh2.Client> {
     if (!target.hostKeyFingerprint) {
       return Promise.reject(
-        new Error('The host key of this server is not pinned. Tulia refuses to connect.'),
+        new Error("This server's identity (host key) is not confirmed. Tulia refuses to connect."),
       );
     }
     return new Promise((resolve, reject) => {
@@ -259,7 +259,7 @@ export class SshExecutor implements RemoteExecutor {
                 ),
               );
           });
-          // If the source stream fails (cancel, network), stop the remote write instead of waiting forever.
+          // If the stream from the old server fails (cancel, network), stop the remote write instead of waiting forever.
           data.on('error', (err) => {
             failed = err;
             stream.end();

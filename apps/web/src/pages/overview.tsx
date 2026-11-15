@@ -106,7 +106,7 @@ export default function OverviewPage() {
         <EmptyState
           icon={Server}
           title="No servers yet"
-          description="Add a server to see its health, findings and PHP policy status here."
+          description="Add a server to see its health, issues and PHP policy status here."
           action={
             <Link to="/servers" search={{ add: true }} className="text-accent underline">
               Add a server
@@ -140,10 +140,10 @@ export default function OverviewPage() {
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardTitle>Open findings</CardTitle>
+            <CardTitle>Open issues</CardTitle>
             <CardDescription>
               {d.findings.open} open across the fleet.{' '}
-              <Link to="/findings" className="text-accent underline">
+              <Link to="/issues" className="text-accent underline">
                 See all
               </Link>
             </CardDescription>
@@ -157,7 +157,7 @@ export default function OverviewPage() {
                   total={d.findings.open}
                   bar={s.bar}
                   link={
-                    <Link to="/findings" search={{ severity: s.key }} className={rowLink}>
+                    <Link to="/issues" search={{ severity: s.key }} className={rowLink}>
                       {s.label}
                     </Link>
                   }
@@ -207,8 +207,8 @@ export default function OverviewPage() {
               </span>
             </Link>
             <p className="text-xs text-muted-foreground">
-              Plans need one approval; each destructive step, the cutover and the rollback need
-              their own, with the server name typed.
+              Plans need one approval; each step that replaces data, the go-live and the rollback
+              need their own, with the server name typed.
             </p>
           </CardContent>
         </Card>
@@ -218,7 +218,7 @@ export default function OverviewPage() {
         <Card>
           <CardHeader>
             <CardTitle>Active migrations</CardTitle>
-            <CardDescription>Not yet signed off.</CardDescription>
+            <CardDescription>Not finished yet.</CardDescription>
           </CardHeader>
           <CardContent>
             {d.migrations.length === 0 ? (

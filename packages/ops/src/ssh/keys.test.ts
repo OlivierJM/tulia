@@ -15,4 +15,11 @@ describe('ssh key helpers', () => {
     const pair = generateEd25519();
     expect(() => inspectPrivateKey(pair.publicKey)).toThrow(/public key/);
   });
+
+  it('only returns keys that ssh2 can parse (its generator is occasionally malformed)', () => {
+    for (let i = 0; i < 1500; i++) {
+      const k = generateEd25519('tulia-test');
+      expect(() => inspectPrivateKey(k.privateKey)).not.toThrow();
+    }
+  });
 });

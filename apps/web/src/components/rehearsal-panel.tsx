@@ -12,7 +12,7 @@ import type { MigrationDetail } from '../lib/migrations';
 
 const REQUIRED = 2;
 
-/** Rehearsals (Part D.4 #4): GitHub run status, verification checklist, and the cutover unlock. */
+/** Test deploys (Part D.4 #4): GitHub run status, verification checklist, and the go-live unlock. */
 export function RehearsalPanel({ migration: m }: { migration: MigrationDetail }) {
   const version = m.plan?.version;
   const items = m.rehearsals
@@ -23,18 +23,18 @@ export function RehearsalPanel({ migration: m }: { migration: MigrationDetail })
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Rehearsals</CardTitle>
+        <CardTitle>Test deploys</CardTitle>
         <CardDescription>
           Real CI deploys to the new server. {Math.min(passed, REQUIRED)} of {REQUIRED} passed on
           plan version {version ?? '–'}
-          {passed >= REQUIRED ? ': cutover is unlocked.' : '. Cutover unlocks after two.'}
+          {passed >= REQUIRED ? ': go-live is unlocked.' : '. Go-live unlocks after two.'}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div
           className="h-2 w-full overflow-hidden rounded-full bg-muted"
           role="progressbar"
-          aria-label="Rehearsals passed"
+          aria-label="Test deploys passed"
           aria-valuenow={Math.min(passed, REQUIRED)}
           aria-valuemin={0}
           aria-valuemax={REQUIRED}
@@ -46,7 +46,8 @@ export function RehearsalPanel({ migration: m }: { migration: MigrationDetail })
         </div>
         {items.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No rehearsal yet. Start the Rehearse stage once the kit's pipeline changes are merged.
+            No test deploy yet. Start the Test deploys stage once the deploy script updates are
+            merged.
           </p>
         ) : (
           <ol className="flex flex-col gap-3">
@@ -56,7 +57,7 @@ export function RehearsalPanel({ migration: m }: { migration: MigrationDetail })
                 className="flex flex-col gap-2 rounded-md border border-border p-3 text-sm"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-medium">Rehearsal {i + 1}</span>
+                  <span className="font-medium">Test deploy {i + 1}</span>
                   <span className="flex items-center gap-2">
                     {r.githubRunUrl ? (
                       <a

@@ -22,7 +22,7 @@ export default function RunsPage() {
     <>
       <PageHeader
         title="Runs"
-        description="Every discovery, operation and workflow Tulia has run, newest first."
+        description="Every scan, operation and workflow Tulia has run, newest first."
       />
       {runs.isLoading ? (
         <Skeleton className="h-64" />
@@ -30,7 +30,7 @@ export default function RunsPage() {
         <EmptyState
           icon={Activity}
           title="No runs yet"
-          description="Run discovery on a server to see its steps and logs here."
+          description="Scan a server to see its steps and logs here."
         />
       ) : (
         <Table>

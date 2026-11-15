@@ -1,7 +1,7 @@
 /**
- * Plan generator (Part F 3.4): source discovery + target profile + kit → an ordered list of steps
- * with tiers, each with a plain-English "why" sourced from findings and discovery facts. The order
- * follows Part G (provision, then restore in G.5 order, rehearse twice, cut over per G.9, monitor).
+ * Plan generator (Part F 3.4): source scan + target profile + kit → an ordered list of steps
+ * with tiers, each with a plain-English "why" sourced from findings and scan facts. The order
+ * follows Part G (provision, then restore in G.5 order, run two test deploys, go live per G.9, monitor).
  */
 import { chooseTargetPhp } from '@tulia/analyzers';
 import {
@@ -23,9 +23,9 @@ export interface PlanInput {
   targetName: string;
   discovery: DiscoveryData;
   profile: ServerProfileSpec;
-  /** False when the target instance must be created first (CREATE_INSTANCE). */
+  /** False when the new server must be created first (CREATE_INSTANCE). */
   targetExists: boolean;
-  /** Open finding rules on the source, used to explain steps. */
+  /** Open finding rules on the old server, used to explain steps. */
   findingRules: string[];
   kit: 'laravel-release';
 }
@@ -131,7 +131,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
       fpmSocket: prof.runtime.fpmSocket,
       profileName: prof.name,
     },
-    `The source runs PHP ${d.php.version ?? 'unknown'}${has('php.end_of_life') ? ', which is end of life' : ''}. ${choice.reasons[0] ?? ''} Installed from ppa:ondrej/php and checked against the security floor.`,
+    `The old server runs PHP ${d.php.version ?? 'unknown'}${has('php.end_of_life') ? ', which is end of life' : ''}. ${choice.reasons[0] ?? ''} Installed from ppa:ondrej/php and checked against the security floor.`,
     ['php.end_of_life', 'php.below_floor', 'php.unknown'],
   );
   add(
@@ -190,7 +190,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     'INSTALL_SCHEDULER',
     'target',
     { user: prof.scheduler.user, baseDirectory: base, phpExecutable: prof.runtime.phpExecutable },
-    'Installs the schedule:run cron entry commented out. It is only enabled at cutover so the scheduler never runs on both servers.',
+    'Installs the schedule:run cron entry commented out. It is only enabled at go-live so the scheduler never runs on both servers.',
   );
   add(
     'prepare',
@@ -261,7 +261,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     'TRANSFER_ARTIFACT',
     'target',
     {},
-    'Streams the verified backups to the target; resumable, no plaintext copy kept on the Tulia worker.',
+    'Streams the verified backups to the new server; resumable, no plaintext copy kept on the Tulia worker.',
     [],
     'restore.transfer_artifact',
   );
@@ -282,17 +282,17 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
         sourceBaseDirectory: srcBase,
       },
     },
-    `Builds the target .env in memory: APP_DEBUG=false, duplicate SESSION_* removed (first values kept), DB_* pointed at ${prof.database.appUser}. Values are never shown.`,
+    `Builds the .env for the new server in memory: APP_DEBUG=false, duplicate SESSION_* removed (first values kept), DB_* pointed at ${prof.database.appUser}. Values are never shown.`,
     ['drift.app_debug', 'drift.env_duplicate_keys', 'drift.env_bitnami_path'],
     'restore.transfer_env',
-    'Write the target .env',
+    'Write the .env on the new server',
   );
   add(
     'restore',
     'RESTORE_DATABASE',
     'target',
     { database: prof.database.name },
-    `Loads the verified dump into ${prof.database.name} on the target. Overwrites that database, so it needs its own approval.`,
+    `Loads the verified dump into ${prof.database.name} on the new server. Overwrites that database, so it needs its own approval.`,
     [],
     'restore.restore_database',
   );
@@ -327,7 +327,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
       webUser: prof.runtime.webUser,
       deployUser: prof.ssh.user,
     },
-    'Services up, artisan about as www-data, HTTPS through --resolve to the target IP, database reachable, and the four deploy-hook prerequisites.',
+    "Services up, artisan about as www-data, HTTPS through --resolve to the new server's IP, database reachable, and the four deploy-hook prerequisites.",
     [],
     'restore.health_check',
   );
@@ -348,7 +348,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
         baseDirectory: base,
         phpExecutable: prof.runtime.phpExecutable,
       },
-      'Sets REHEARSAL_HOST, the deploy key and the known_hosts line for the rehearsal workflow. The normal deploy still goes to the old server.',
+      'Sets REHEARSAL_HOST, the deploy key and the known_hosts line for the test deploy workflow. The normal deploy still goes to the old server.',
       ['drift.strict_host_key_checking'],
       'rehearse.set_ci_target',
     );
@@ -368,15 +368,15 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
           database: prof.database.name,
           phpExecutable: prof.runtime.phpExecutable,
         },
-        `Real CI deploy number ${n} to the target, then checks current → newest release, FPM reload, permissions and that .env points at the target database. Two passes unlock cutover.`,
+        `Real CI deploy number ${n} to the new server, then checks current → newest release, FPM reload, permissions and that .env points at the new server's database. Two passes unlock go-live.`,
         [],
         `rehearse.rehearsal_${n}`,
-        `Rehearsal ${n}`,
+        `Test deploy ${n}`,
       );
     }
   }
 
-  // ---------------------------------------------------------------- cutover (G.9)
+  // ---------------------------------------------------------------- go-live (G.9)
   const ci = prof.ci?.repo ?? null;
   add(
     'cutover',
@@ -420,7 +420,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     'VERIFY_BACKUP',
     'source',
     {},
-    'Verifies the final dump before it replaces the target database.',
+    "Verifies the final dump before it replaces the new server's database.",
     [],
     'cutover.verify_backup',
     'Verify the final backup',
@@ -440,7 +440,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     'RESTORE_DATABASE',
     'target',
     { database: prof.database.name },
-    'Replaces the rehearsal data with the final dump.',
+    'Replaces the test deploy data with the final dump.',
     [],
     'cutover.restore_database',
     'Restore the final dump',
@@ -623,7 +623,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     'CHECK_NEW_WRITES',
     'target',
     { database: prof.database.name, baseDirectory: base, mode: 'compare' },
-    'Records whether the app wrote to the new database after cutover. If it did, reconcile that data before declaring the rollback done.',
+    'Records whether the app wrote to the new database after go-live. If it did, reconcile that data before declaring the rollback done.',
     [],
     'rollback.check_new_writes',
   );
@@ -720,7 +720,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
 
 /**
  * What a plan needs approved: one plan-wide approval for additive steps, one approval for each
- * destructive step, and one per group (cutover, rollback) for their cutover-tier steps (ADR 0011).
+ * destructive step, and one per group (go-live, rollback) for their cutover-tier steps (ADR 0011).
  */
 export function approvalsNeeded(steps: PlanStep[]): { planWide: boolean; individual: PlanStep[] } {
   const individual: PlanStep[] = [];

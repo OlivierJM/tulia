@@ -78,7 +78,7 @@ rules:
     targets: [workflows]
     check: empty_known_hosts
     message: The deploy job passes an empty known_hosts, so the host key is not verified.
-    fix: Store the known_hosts line in a repository secret; SET_CI_TARGET does this at cutover.
+    fix: Store the known_hosts line in a repository secret; SET_CI_TARGET does this at go-live.
 
   - id: drift.env_bitnami_path
     title: .env values with Bitnami paths

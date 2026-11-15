@@ -18,7 +18,7 @@ export const discoverInput = z.object({
 
 const discoverOutput = z.object({ sections: z.array(z.string()), bytes: z.number() });
 
-/** Reports are stored in run state so the four DISCOVER_* steps of one run build one discovery. */
+/** Reports are stored in run state so the four DISCOVER_* steps of one run build one scan. */
 async function persistPart(op: string, stdout: string, ctx: OpContext) {
   const parts = (ctx.runState.discoveryParts as Record<string, string> | undefined) ?? {};
   parts[op] = ctx.redactor.redact(stdout);
@@ -61,33 +61,33 @@ function discoverOp(id: string, script: string, title: string, description: stri
 export const DISCOVER_SERVER = discoverOp(
   'DISCOVER_SERVER',
   'discover-server.sh',
-  'Discover server',
+  'Scan server',
   'Reads the operating system, CPU, memory and disk, users and groups, running services, listening ports, firewall and SSH settings. Changes nothing.',
 );
 export const DISCOVER_RUNTIME = discoverOp(
   'DISCOVER_RUNTIME',
   'discover-runtime.sh',
-  'Discover runtime',
+  'Scan runtime',
   'Reads PHP versions, extensions, ini values and FPM pools; the Nginx configuration (sanitized); TLS certificates; and the database engine and sizes. Changes nothing.',
 );
 export const DISCOVER_APP = discoverOp(
   'DISCOVER_APP',
   'discover-app.sh',
-  'Discover app',
+  'Scan app',
   'Reads the release layout, Laravel and Composer facts, .env key names (values only for a short non-secret allowlist), the scheduler and storage sizes. Changes nothing.',
 );
 export const DISCOVER_PIPELINE = discoverOp(
   'DISCOVER_PIPELINE',
   'discover-pipeline.sh',
-  'Discover deploy pipeline',
+  'Scan deploy pipeline',
   'Reads the deploy hooks shipped with the current release (content and hash), cron, Supervisor, sudoers and authorized key fingerprints. Changes nothing.',
 );
 
 export const SCAN_DRIFT = defineOperation({
   id: 'SCAN_DRIFT',
-  title: 'Scan for drift',
+  title: 'Check for setup issues',
   description:
-    'Checks the latest discovery against the drift rules: Bitnami paths, disabled host key checking, chmod 777, sudo outside the allowlist, APP_DEBUG, duplicate .env keys, a root database user and more. Reports .env key names only.',
+    'Checks the latest scan against the setup checks: Bitnami paths, disabled host key checking, chmod 777, sudo outside the allowlist, APP_DEBUG, duplicate .env keys, a root database user and more. Reports .env key names only.',
   tier: 'read',
   kind: 'local',
   input: z.object({
@@ -108,7 +108,7 @@ export const SCAN_DRIFT = defineOperation({
   execute: async (input, ctx) => {
     if (!ctx.server) throw new Error('SCAN_DRIFT needs a server');
     const d = await latestDiscovery(ctx.db, ctx.server.id);
-    if (!d) throw new Error('Run discovery first: there is nothing to scan yet.');
+    if (!d) throw new Error('Scan the server first: there is nothing to check yet.');
     const res = await runDriftScan(ctx.db, {
       workspaceId: ctx.workspaceId,
       serverId: ctx.server.id,

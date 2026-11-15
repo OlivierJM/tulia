@@ -1,5 +1,5 @@
 /**
- * CI integration (Part F 7.2, G.9): pointing the app's GitHub Actions deploy at a server, rehearsals
+ * CI integration (Part F 7.2, G.9): pointing the app's GitHub Actions deploy at a server, test deploys
  * and freezing deploys. Secret values (deploy key) are read in memory and never logged.
  */
 import { migrations, rehearsals, runs, sshKeys } from '@tulia/db';
@@ -44,7 +44,7 @@ export const SET_CI_TARGET = defineOperation({
   id: 'SET_CI_TARGET',
   title: 'Point CI at a server',
   description:
-    "Updates the app repository's deploy variables (host, SSH user, base directory, PHP binary) and the deploy key and known_hosts secrets through the GitHub API. For production it keeps the previous values so rollback can restore them; for rehearsals it only sets the REHEARSAL_* values.",
+    "Updates the app repository's deploy variables (host, SSH user, base directory, PHP binary) and the deploy key and known_hosts secrets through the GitHub API. For production it keeps the previous values so rollback can restore them; for test deploys it only sets the REHEARSAL_* values.",
   tier: 'additive',
   kind: 'api',
   input: z.object({
@@ -67,7 +67,7 @@ export const SET_CI_TARGET = defineOperation({
     const gh = await ctx.github();
     const target = ctx.roles.target ?? ctx.server;
     const source = ctx.roles.source;
-    if (!target) throw new Error('SET_CI_TARGET needs the target server.');
+    if (!target) throw new Error('SET_CI_TARGET needs the new server.');
     const p = input.variablePrefix;
     const setVars: string[] = [];
     const setSecrets: string[] = [];
@@ -120,7 +120,7 @@ export const SET_CI_TARGET = defineOperation({
       );
       await setSecret(input.knownHostsSecret, hostLine(target));
     } else {
-      if (!source) throw new Error('Rollback needs the source server.');
+      if (!source) throw new Error('Rollback needs the old server.');
       const [m] = ctx.roles.migrationId
         ? await ctx.db.select().from(migrations).where(eq(migrations.id, ctx.roles.migrationId))
         : [];
@@ -141,9 +141,9 @@ export const SET_CI_TARGET = defineOperation({
 function freezeOp(id: 'FREEZE_DEPLOYS' | 'UNFREEZE_DEPLOYS', frozen: boolean) {
   return defineOperation({
     id,
-    title: frozen ? 'Freeze deploys' : 'Unfreeze deploys',
+    title: frozen ? 'Pause deploys' : 'Resume deploys',
     description: frozen
-      ? 'Sets the repository variable DEPLOY_FROZEN to true; the kit makes the deploy job skip while it is set, so nothing ships during cutover.'
+      ? 'Sets the repository variable DEPLOY_FROZEN to true; the updated deploy script skips the deploy job while it is set, so nothing ships during go-live.'
       : 'Sets DEPLOY_FROZEN back to false so deploys run again.',
     tier: 'cutover',
     kind: 'api',
@@ -161,7 +161,7 @@ function freezeOp(id: 'FREEZE_DEPLOYS' | 'UNFREEZE_DEPLOYS', frozen: boolean) {
       ctx.log(`DEPLOY_FROZEN = ${frozen}`);
       return {
         output: { frozen },
-        changes: [`Deploys ${frozen ? 'frozen' : 'unfrozen'} for ${input.repo}`],
+        changes: [`Deploys ${frozen ? 'paused' : 'resumed'} for ${input.repo}`],
       };
     },
   });
@@ -176,9 +176,9 @@ async function scriptResult(ctx: OpContext, server: ServerRow, script: string, a
 
 export const DISPATCH_REHEARSAL = defineOperation({
   id: 'DISPATCH_REHEARSAL',
-  title: 'Rehearse a deploy',
+  title: 'Test deploys a deploy',
   description:
-    "Dispatches the app's rehearsal workflow, follows the GitHub run, then checks the target: current points to the new release, PHP-FPM was reloaded, the release count, permissions, and that the .env database is the target's. Two passes on the current plan version unlock cutover.",
+    "Dispatches the app's test deploy workflow, follows the GitHub run, then checks the new server: current points to the new release, PHP-FPM was reloaded, the release count, permissions, and that the .env database is the new server's. Two passes on the current plan version unlock go-live.",
   tier: 'additive',
   kind: 'api',
   input: z.object({
@@ -216,7 +216,7 @@ export const DISPATCH_REHEARSAL = defineOperation({
   idempotencyKey: (i) => `rehearsal:${i.repo}:${i.attempt}`,
   execute: async (input, ctx) => {
     const target = ctx.roles.target ?? ctx.server;
-    if (!target) throw new Error('DISPATCH_REHEARSAL needs the target server.');
+    if (!target) throw new Error('DISPATCH_REHEARSAL needs the new server.');
     const gh = await ctx.github();
     const before = await scriptResult(ctx, target, 'fpm-reloads.sh', [
       input.phpExecutable.replace(/^php/, '') || '8.3',
@@ -244,7 +244,7 @@ export const DISPATCH_REHEARSAL = defineOperation({
         .where(eq(rehearsals.id, rec!.id));
       await ctx.notify({
         event: 'rehearsal.result',
-        title: `Rehearsal ${input.attempt} failed`,
+        title: `Test deploy ${input.attempt} failed`,
         body: why,
         link: `/migrations/${ctx.roles.migrationId}`,
         severity: 'warning',
@@ -252,7 +252,7 @@ export const DISPATCH_REHEARSAL = defineOperation({
       throw new Error(why);
     };
     ctx.log(
-      `Dispatching ${input.workflow} on ${input.repo}@${input.ref} (rehearsal ${input.attempt})…`,
+      `Dispatching ${input.workflow} on ${input.repo}@${input.ref} (test deploy ${input.attempt})…`,
     );
     let gr = await gh.dispatchWorkflow(input.repo, input.workflow, input.ref, {});
     await ctx.db
@@ -272,8 +272,10 @@ export const DISPATCH_REHEARSAL = defineOperation({
       last = gr.status;
     }
     if (gr.conclusion !== 'success')
-      await fail(`The rehearsal workflow ended ${gr.conclusion ?? 'without a result'}: ${gr.url}`);
-    ctx.log('Workflow succeeded; checking the target…');
+      await fail(
+        `The test deploy workflow ended ${gr.conclusion ?? 'without a result'}: ${gr.url}`,
+      );
+    ctx.log('Workflow succeeded; checking the new server…');
     const r = await scriptResult(ctx, target, 'rehearsal-checks.sh', [
       input.baseDirectory,
       String(input.keepReleases),
@@ -291,28 +293,28 @@ export const DISPATCH_REHEARSAL = defineOperation({
       release_count: 'release count within the limit',
       storage_perms: 'storage permissions',
       env_mode: '.env is 640',
-      env_database: ".env uses the target's database",
+      env_database: ".env uses the new server's database",
       deploy_group: 'deploy user in the web group',
     };
     const checks = Object.entries(r)
       .filter(([k]) => k.startsWith('check_'))
       .map(([k, v]) => ({ name: labels[k.slice(6)] ?? k.slice(6), passed: v === '1' }));
     if (r.passed !== '1')
-      await fail(`Rehearsal ${input.attempt} deployed, but some checks failed.`, checks);
+      await fail(`Test deploy ${input.attempt} deployed, but some checks failed.`, checks);
     await ctx.db
       .update(rehearsals)
       .set({ status: 'passed', checks })
       .where(eq(rehearsals.id, rec!.id));
     await ctx.notify({
       event: 'rehearsal.result',
-      title: `Rehearsal ${input.attempt} passed`,
+      title: `Test deploy ${input.attempt} passed`,
       body: `Release ${r.newest} is live on ${target.name}.`,
       link: `/migrations/${ctx.roles.migrationId}`,
       severity: 'info',
     });
     return {
       output: { githubRunId: gr.id, url: gr.url, passed: true, checks },
-      changes: [`Rehearsal ${input.attempt} deployed release ${r.newest} to ${target.name}`],
+      changes: [`Test deploy ${input.attempt} deployed release ${r.newest} to ${target.name}`],
     };
   },
 });

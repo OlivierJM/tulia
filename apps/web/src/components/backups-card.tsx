@@ -29,7 +29,7 @@ export function BackupsCard({ backups }: { backups: MigrationDetail['backups'] }
       <CardHeader>
         <CardTitle>Backups</CardTitle>
         <CardDescription>
-          Taken on the source, verified by checksum and a scratch restore before anything is
+          Taken on the old server, verified by checksum and a scratch restore before anything is
           restored.
         </CardDescription>
       </CardHeader>

@@ -1,8 +1,8 @@
 # FINAL_SYNC: copies what changed in public/uploads and storage/app (never storage/app/backups) since
-# the first copy. Nothing is deleted on the target.
+# the first copy. Nothing is deleted on the new server.
 # Modes:
 #   manifest <base> <outdir>                        target: writes path, size and mtime of every file
-#   pack <base> <outdir>                            source: payload is the target manifest; archives new or changed files
+#   pack <base> <outdir>                            source: payload is the manifest from the new server; archives new or changed files
 #   apply <base> <archive> <sha256> <owner> <group> target: extracts the delta in place
 mode="$1"; base="${2%/}"
 current="$base/current"; [[ -d "$current" ]] || current="$base"
@@ -42,7 +42,7 @@ pack)
     result files "$n"
     if [[ "$n" -eq 0 ]]; then
         rm -f "${out:?}/target-manifest.tsv" "${out:?}/source-manifest.tsv" "${out:?}/changed.txt"
-        echo "Nothing changed on the source since the first copy."
+        echo "Nothing changed on the old server since the first copy."
         exit 0
     fi
     grep '^public/uploads/' "$out/changed.txt" > "$out/uploads.txt" || true
@@ -58,7 +58,7 @@ pack)
     result path "$out/final-sync.tar.gz"
     result sha256 "$(sha256sum "$out/final-sync.tar.gz" | cut -d' ' -f1)"
     result bytes "$(stat -c %s "$out/final-sync.tar.gz")"
-    change "Archived $n new or changed files on the source (files only read)"
+    change "Archived $n new or changed files on the old server (files only read)"
     ;;
 apply)
     archive="$3"; sha="$4"; owner="$5"; group="$6"

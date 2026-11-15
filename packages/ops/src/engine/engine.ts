@@ -37,7 +37,7 @@ export interface EngineDeps {
   /** TULIA_ALLOW_REMOTE=1 */
   allowRemote: boolean;
   notify?: (workspaceId: string, n: Notification) => Promise<void>;
-  /** Called once a run reaches a final state (migration status, cutover notifications). */
+  /** Called once a run reaches a final state (migration status, go-live notifications). */
   onFinish?: (run: typeof runs.$inferSelect) => Promise<void>;
   logger?: { info: (o: object, m: string) => void; error: (o: object, m: string) => void };
 }
@@ -103,7 +103,7 @@ export class Engine {
         if (fresh?.cancelRequested)
           return this.finish(run.workspaceId, runId, 'cancelled', 'Cancelled by a user.');
 
-        // A destructive or cutover step found mid-flight after a restart is not repeated blindly.
+        // A destructive or go-live step found mid-flight after a restart is not repeated blindly.
         if (step.status === 'running' && (step.tier === 'destructive' || step.tier === 'cutover')) {
           await db
             .update(runSteps)
@@ -431,7 +431,7 @@ export class Engine {
     const { db } = this.deps;
     if (!server.hostKeyPinnedAt || !server.hostKeyFingerprint) {
       throw new Error(
-        `The host key of ${server.name} is not pinned. Pin it on the server page first.`,
+        `The identity of ${server.name} (its host key) is not confirmed. Confirm it on the server page first.`,
       );
     }
     await this.assertRemoteAllowed(server, executor);
@@ -489,7 +489,7 @@ export class Engine {
     const allow = ws?.settings.remoteAllowlist ?? [];
     if (!allow.includes(server.host)) {
       throw new RemoteNotAllowedError(
-        `${server.host} is not on this workspace's remote allowlist (Settings → Workspace).`,
+        `${server.host} is not in this workspace's Allowed servers (Settings → Workspace).`,
       );
     }
   }

@@ -1,6 +1,6 @@
 # Register a real server (GATE 2)
 
-Until this runbook is done Tulia only touches simulated servers. Discovery is read-only, so this is the
+Until this runbook is done Tulia only touches simulated servers. A scan is read-only, so this is the
 safe first contact with a real server.
 
 ## Before you start
@@ -13,23 +13,23 @@ safe first contact with a real server.
 
 1. **Allow remote operations on the instance.** Set `TULIA_ALLOW_REMOTE=1` in `deploy/.env` and run
    `docker compose -f deploy/docker-compose.yml up -d`.
-2. **Allowlist the host.** Settings → Workspace → Remote host allowlist: add the server's IP or name, one
+2. **Allow the server.** Settings → Workspace → Allowed servers: add the server's IP or name, one
    per line. Tulia refuses every other host even with remote operations allowed.
 3. **Add the server.** Servers → Add server: choose the instance, then compare the host key fingerprint with
    the one Lightsail (or the server's console, `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`) shows.
-   Confirm only if they match; Tulia pins it and refuses any other key later.
-4. **Add the SSH key and discover.** Paste the private key (stored encrypted, never shown again). Discovery
+   Confirm only if they match; Tulia then refuses to connect if the server's identity changes.
+4. **Add the SSH key and scan.** Paste the private key (stored encrypted, never shown again). The scan
    starts and its run streams on screen.
 
 ## Check
 
 - The server page shows the OS, PHP version, Nginx, database, release layout and scheduler.
-- Findings list drift and PHP policy issues with evidence; no secret values appear anywhere (passwords
+- Issues list setup issues and PHP policy problems with evidence; no secret values appear anywhere (passwords
   show as `[redacted]`).
-- Audit log: `server.created`, `server.host_key_pinned`, and `operation.executed` for each discovery step.
+- Audit log: `server.created`, `server.host_key_pinned`, and `operation.executed` for each scan step.
 
 ## If something is wrong
 
-- *Host key mismatch*: stop. Do not re-pin until you know why the key changed.
+- *Host key mismatch*: stop. Do not confirm the new key until you know why it changed.
 - *Permission denied*: the key or user is wrong; nothing was changed on the server.
 - To stop all remote access at once, set `TULIA_ALLOW_REMOTE=0` and restart.

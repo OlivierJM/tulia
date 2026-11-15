@@ -42,7 +42,7 @@ export const secondaryNav: NavItem[] = [
     to: '/policies',
     label: 'Policies',
     icon: ShieldCheck,
-    description: 'PHP security and drift rules',
+    description: 'PHP security and setup checks',
   },
   { to: '/audit', label: 'Audit log', icon: ScrollText, description: 'Every action, who and when' },
   {

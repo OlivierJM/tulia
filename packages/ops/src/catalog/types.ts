@@ -34,7 +34,7 @@ export interface OpContext {
   actorId: string | null;
   /** Throws unless Tulia may touch this server (pinning aside): TULIA_ALLOW_REMOTE + allowlist. */
   assertRemoteAllowed: () => Promise<void>;
-  /** The migration's source and target servers, when the run belongs to a migration. */
+  /** The migration's old and new servers, when the run belongs to a migration. */
   roles: { migrationId: string | null; source: ServerRow | null; target: ServerRow | null };
   /** Connects to another server of the run (pinning and allowlist enforced). */
   connect: (server: ServerRow) => Promise<{ executor: RemoteExecutor; target: Target }>;

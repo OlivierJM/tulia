@@ -62,7 +62,7 @@ const groupLabels: Record<(typeof groups)[number], string> = {
   security: 'Security',
 };
 
-/** Discovery grouped as the plan asks (D.3 Server detail → Discovery). */
+/** Scan grouped as the plan asks (D.3 Server detail → Scan). */
 export function DiscoveryView({ data }: { data: DiscoveryData }) {
   const [raw, setRaw] = useState(false);
   const d = data;
@@ -70,7 +70,7 @@ export function DiscoveryView({ data }: { data: DiscoveryData }) {
     <div className="flex flex-col gap-4">
       <Tabs defaultValue="system">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <TabsList aria-label="Discovery sections">
+          <TabsList aria-label="Scan sections">
             {groups.map((g) => (
               <TabsTrigger key={g} value={g}>
                 {groupLabels[g]}

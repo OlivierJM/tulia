@@ -40,7 +40,7 @@ export default function ApprovalsPage() {
         <EmptyState
           icon={ClipboardCheck}
           title="Nothing to approve"
-          description="When someone requests approval for a migration plan or a destructive step, it appears here and approvers are notified."
+          description="When someone requests approval for a migration plan or a step that replaces data, it appears here and approvers are notified."
         />
       ) : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
@@ -130,13 +130,13 @@ function ReviewPanel({ approval: a }: { approval: InboxApproval }) {
             <dd>
               {a.step
                 ? a.step.why
-                : `${a.planSummary?.additiveSteps.length ?? 0} additive steps on the target, out of ${a.planSummary?.totalSteps ?? 0}. Read-only steps need no approval; destructive steps are approved one by one, cutover and rollback once each.`}
+                : `${a.planSummary?.additiveSteps.length ?? 0} reversible steps on the new server, out of ${a.planSummary?.totalSteps ?? 0}. Read-only steps need no approval; steps that replace data are approved one by one, go-live and rollback once each.`}
             </dd>
           </div>
           <div>
             <dt className="text-xs text-muted-foreground">On which server</dt>
             <dd>
-              {a.serverName ?? (a.step?.server === 'none' ? 'AWS or GitHub' : 'The target server')}
+              {a.serverName ?? (a.step?.server === 'none' ? 'AWS or GitHub' : 'The new server')}
             </dd>
           </div>
           <div>
@@ -149,10 +149,10 @@ function ReviewPanel({ approval: a }: { approval: InboxApproval }) {
               {a.tier === 'destructive'
                 ? 'A verified backup is taken earlier in the same plan; the step does not run without it.'
                 : a.stepKey === 'rollback'
-                  ? 'Rollback copies no data. It reports any writes made on the new server since cutover, so they can be reconciled.'
+                  ? 'Rollback copies no data. It reports any writes made on the new server since go-live, so they can be reconciled.'
                   : a.groupSteps
-                    ? 'A final backup is taken and verified during the cutover, and the old server stays intact until sign-off.'
-                    : 'The source is not changed by additive steps.'}
+                    ? 'A final backup is taken and verified during the go-live, and the old server stays intact until the migration is finished.'
+                    : 'The old server is not changed by reversible steps.'}
             </dd>
           </div>
           <div>
@@ -174,7 +174,7 @@ function ReviewPanel({ approval: a }: { approval: InboxApproval }) {
         ) : null}
         {a.planSummary ? (
           <details className="text-sm">
-            <summary className="cursor-pointer text-accent">Show the additive steps</summary>
+            <summary className="cursor-pointer text-accent">Show the reversible steps</summary>
             <ul className="mt-2 flex flex-col gap-1">
               {a.planSummary.additiveSteps.map((s) => (
                 <li key={s.key}>

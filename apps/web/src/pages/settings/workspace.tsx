@@ -76,7 +76,7 @@ export function WorkspaceSettings() {
         <CardHeader>
           <CardTitle>Workspace</CardTitle>
           <CardDescription>
-            Remote operations only run against hosts on the allowlist, and only when
+            Changes only reach real servers listed under Allowed servers, and only when
             TULIA_ALLOW_REMOTE=1.
           </CardDescription>
         </CardHeader>
@@ -102,7 +102,10 @@ export function WorkspaceSettings() {
               Slug, for the <span className="font-mono">tulia</span> command line:{' '}
               <span className="font-mono">{ws.data?.slug}</span>
             </p>
-            <Field label="Remote host allowlist" hint="One host or IP per line.">
+            <Field
+              label="Allowed servers"
+              hint="Host names or IP addresses Tulia may connect to, one per line."
+            >
               {(p) => (
                 <Textarea
                   {...p}
@@ -200,7 +203,7 @@ function AdvisorSetting({
       <CardHeader>
         <CardTitle>AI advisor</CardTitle>
         <CardDescription>
-          Adds an Explain button to findings. The finding is sent with secrets, IP addresses, e-mail
+          Adds an Explain button to issues. The issue is sent with secrets, IP addresses, e-mail
           addresses and server names removed; the answer is text only and nothing is run.
           {advisor.data.provider === 'fake' ? ' This instance uses a simulated advisor.' : ''}
         </CardDescription>
@@ -217,7 +220,7 @@ function AdvisorSetting({
               toggle.mutate(e.target.checked);
             }}
           />
-          Explain findings with the AI advisor
+          Explain issues with the AI advisor
         </label>
         {advisor.data.provider === 'openrouter' ? (
           <form

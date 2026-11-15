@@ -16,12 +16,12 @@ export const stages = [
 export type Stage = (typeof stages)[number];
 
 export const stageLabels: Record<Stage, string> = {
-  discover: 'Discover',
+  discover: 'Scan',
   plan: 'Plan',
-  prepare: 'Prepare target',
+  prepare: 'Set up new server',
   restore: 'Restore',
-  rehearse: 'Rehearse',
-  cutover: 'Cut over',
+  rehearse: 'Test deploys',
+  cutover: 'Go live',
   monitor: 'Monitor',
 };
 
@@ -33,11 +33,11 @@ export const sectionLabels: Record<PlanSection, string> = {
 };
 
 /**
- * Cutover and rollback are each approved once as a group (G.9 step 1), with the server name typed.
+ * Go-live and rollback are each approved once as a group (G.9 step 1), with the server name typed.
  * Destructive steps inside them (the final database restore) still need their own approval.
  */
 export const approvalGroups = {
-  cutover: { title: 'Cut over to the new server', server: 'target' },
+  cutover: { title: 'Go live on the new server', server: 'target' },
   rollback: { title: 'Roll back to the old server', server: 'source' },
 } as const;
 export type ApprovalGroup = keyof typeof approvalGroups;
@@ -62,19 +62,23 @@ export interface OperationMeta {
 /** Every operation in Part E.5, so plans can be generated before each phase implements its script. */
 export const operationMeta: Record<string, OperationMeta> = {
   SCAN_HOST_KEY: { title: 'Scan host key', tier: 'read', undo: 'Nothing to undo; reads only.' },
-  DISCOVER_SERVER: { title: 'Discover server', tier: 'read', undo: 'Nothing to undo; reads only.' },
+  DISCOVER_SERVER: { title: 'Scan server', tier: 'read', undo: 'Nothing to undo; reads only.' },
   DISCOVER_RUNTIME: {
-    title: 'Discover runtime',
+    title: 'Scan runtime',
     tier: 'read',
     undo: 'Nothing to undo; reads only.',
   },
-  DISCOVER_APP: { title: 'Discover app', tier: 'read', undo: 'Nothing to undo; reads only.' },
+  DISCOVER_APP: { title: 'Scan app', tier: 'read', undo: 'Nothing to undo; reads only.' },
   DISCOVER_PIPELINE: {
-    title: 'Discover deploy pipeline',
+    title: 'Scan deploy pipeline',
     tier: 'read',
     undo: 'Nothing to undo; reads only.',
   },
-  SCAN_DRIFT: { title: 'Scan for drift', tier: 'read', undo: 'Nothing to undo; reads only.' },
+  SCAN_DRIFT: {
+    title: 'Check for setup issues',
+    tier: 'read',
+    undo: 'Nothing to undo; reads only.',
+  },
   CHECK_PHP_POLICY: {
     title: 'Check PHP security policy',
     tier: 'read',
@@ -86,29 +90,29 @@ export const operationMeta: Record<string, OperationMeta> = {
     undo: 'Nothing to undo; reads only.',
   },
   CREATE_INSTANCE: {
-    title: 'Create the target instance',
+    title: 'Create the new server',
     tier: 'additive',
     undo: 'Delete the instance in Lightsail (nothing else uses it yet).',
   },
   PROVISION_BASE: {
     title: 'Provision the base system',
     tier: 'additive',
-    undo: 'Rebuild the target from scratch; the source is untouched.',
+    undo: 'Rebuild the new server from scratch; the old server is untouched.',
   },
   INSTALL_PHP: {
     title: 'Install PHP',
     tier: 'additive',
-    undo: 'Remove the PHP packages on the target.',
+    undo: 'Remove the PHP packages on the new server.',
   },
   INSTALL_DATABASE: {
     title: 'Install the database',
     tier: 'additive',
-    undo: 'Drop the app database and user on the target.',
+    undo: 'Drop the app database and user on the new server.',
   },
   CREATE_DEPLOY_USER: {
     title: 'Create the deploy user',
     tier: 'additive',
-    undo: 'Delete the deploy user on the target.',
+    undo: 'Delete the deploy user on the new server.',
   },
   WRITE_SUDOERS: {
     title: 'Write the sudo allowlist',
@@ -158,22 +162,22 @@ export const operationMeta: Record<string, OperationMeta> = {
   TRANSFER_ARTIFACT: {
     title: 'Transfer the backup',
     tier: 'additive',
-    undo: 'Delete the copy on the target.',
+    undo: 'Delete the copy on the new server.',
   },
   TRANSFER_SECRET: {
     title: 'Transfer a secret',
     tier: 'additive',
-    undo: 'Delete the file on the target.',
+    undo: 'Delete the file on the new server.',
   },
   RESTORE_DATABASE: {
     title: 'Restore the database',
     tier: 'destructive',
-    undo: 'Restore again from the previous backup of the target database.',
+    undo: "Restore again from the previous backup of the new server's database.",
   },
   RESTORE_RELEASE: {
     title: 'Restore the release',
     tier: 'additive',
-    undo: 'Remove releases/1 and the current link on the target.',
+    undo: 'Remove releases/1 and the current link on the new server.',
   },
   APPLY_PERMISSIONS: {
     title: 'Apply permissions',
@@ -186,24 +190,32 @@ export const operationMeta: Record<string, OperationMeta> = {
     tier: 'read',
     undo: 'Nothing to undo; reads only.',
   },
-  FREEZE_DEPLOYS: { title: 'Freeze deploys', tier: 'cutover', undo: 'UNFREEZE_DEPLOYS.' },
-  UNFREEZE_DEPLOYS: { title: 'Unfreeze deploys', tier: 'cutover', undo: 'FREEZE_DEPLOYS.' },
+  FREEZE_DEPLOYS: {
+    title: 'Pause deploys',
+    tier: 'cutover',
+    undo: 'Resume deploys (UNFREEZE_DEPLOYS).',
+  },
+  UNFREEZE_DEPLOYS: {
+    title: 'Resume deploys',
+    tier: 'cutover',
+    undo: 'Pause deploys (FREEZE_DEPLOYS).',
+  },
   SET_CI_TARGET: {
     title: 'Point CI at a server',
     tier: 'additive',
     undo: 'Tulia keeps the previous values and restores them on rollback.',
   },
   DISPATCH_REHEARSAL: {
-    title: 'Rehearse a deploy',
+    title: 'Test deploys a deploy',
     tier: 'additive',
-    undo: 'Deploys to the target only; the previous release stays in releases/.',
+    undo: 'Deploys to the new server only; the previous release stays in releases/.',
   },
   MAINTENANCE_ON: { title: 'Maintenance mode on', tier: 'cutover', undo: 'MAINTENANCE_OFF.' },
   MAINTENANCE_OFF: { title: 'Maintenance mode off', tier: 'cutover', undo: 'MAINTENANCE_ON.' },
   FINAL_SYNC: {
     title: 'Final sync of uploads and storage',
     tier: 'cutover',
-    undo: 'Files on the target are overwritten from the source again on rollback.',
+    undo: 'Files on the new server are overwritten from the old server again on rollback.',
   },
   INSTALL_TLS: {
     title: 'Install the TLS certificate',
@@ -213,7 +225,7 @@ export const operationMeta: Record<string, OperationMeta> = {
   MOVE_STATIC_IP: {
     title: 'Move the static IP',
     tier: 'cutover',
-    undo: 'MOVE_STATIC_IP back to the source (rollback).',
+    undo: 'MOVE_STATIC_IP back to the old server (rollback).',
   },
   CONFIGURE_IPSEC: {
     title: 'Configure the IPsec tunnel',
@@ -237,7 +249,7 @@ export interface PlanStep {
   /** Which server the step runs on. */
   server: 'source' | 'target' | 'none';
   input: Record<string, unknown>;
-  /** "Why this step" (plain English, sourced from findings and discovery). */
+  /** "Why this step" (plain English, sourced from findings and scan). */
   why: string;
   /** Finding rules this step resolves, for the review panel. */
   resolves: string[];

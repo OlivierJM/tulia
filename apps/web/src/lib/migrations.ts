@@ -41,7 +41,7 @@ export interface InboxApproval extends Approval {
   migrationName: string;
   serverName: string | null;
   step: PlanStep | null;
-  /** For a cutover or rollback group approval: the steps it covers. */
+  /** For a go-live or rollback group approval: the steps it covers. */
   groupSteps: Pick<PlanStep, 'key' | 'title' | 'server' | 'why'>[] | null;
   planSummary: {
     additiveSteps: Pick<PlanStep, 'key' | 'title' | 'stage' | 'server' | 'why'>[];
@@ -133,7 +133,7 @@ export function useMigration(id: string) {
     queryFn: () => api<MigrationDetail>(`/migrations/${id}`),
     staleTime: 0,
     refetchOnMount: 'always',
-    // Follow live stages (rehearsals report their GitHub run as it progresses).
+    // Follow live stages (test deploys report their GitHub run as it progresses).
     refetchInterval: (q) =>
       Object.values(q.state.data?.stageRuns ?? {}).some((r) =>
         ['queued', 'running', 'waiting_approval'].includes(r.state),

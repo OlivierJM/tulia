@@ -22,7 +22,13 @@ import { api, errorMessage } from '../lib/api';
 import { type MigrationDetail, useMigration } from '../lib/migrations';
 import { useServers } from '../lib/queries';
 
-const steps = ['Source', 'Target', 'App kit', 'Review plan', 'Request approval'] as const;
+const steps = [
+  'Old server',
+  'New server',
+  'Deploy scripts',
+  'Review plan',
+  'Request approval',
+] as const;
 
 interface Profile {
   id: string;
@@ -102,7 +108,7 @@ function ServerChoice({
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="font-medium">{s.name}</span>
                 <span className="text-xs text-muted-foreground">
-                  {s.publicIp ?? s.host} · PHP {s.phpVersion ?? 'unknown'} · discovered{' '}
+                  {s.publicIp ?? s.host} · PHP {s.phpVersion ?? 'unknown'} · scanned{' '}
                   <RelativeTime value={s.lastDiscoveryAt} />
                 </span>
               </span>
@@ -147,7 +153,7 @@ export default function NewMigrationPage() {
   const targetLabel =
     targetMode === 'existing' ? servers.find((s) => s.id === targetId)?.name : targetName;
 
-  // The draft is saved on the server from the target step on, so it survives a reload.
+  // The draft is saved on the server from the New server step on, so it survives a reload.
   const saveDraft = useMutation({
     mutationFn: async () => {
       const body = {
@@ -224,8 +230,7 @@ export default function NewMigrationPage() {
             <>
               <h2 className="text-base font-semibold">Which server is the app on today?</h2>
               <p className="text-sm text-muted-foreground">
-                The plan is built from its latest discovery. Servers without one cannot be chosen
-                yet.
+                The plan is built from its latest scan. Servers without one cannot be chosen yet.
               </p>
               <ServerChoice
                 servers={servers}
@@ -239,7 +244,7 @@ export default function NewMigrationPage() {
             <>
               <h2 className="text-base font-semibold">Where should it run?</h2>
               <fieldset className="flex flex-wrap gap-2">
-                <legend className="sr-only">Target</legend>
+                <legend className="sr-only">New server</legend>
                 <Button
                   variant={targetMode === 'create' ? 'secondary' : 'ghost'}
                   aria-pressed={targetMode === 'create'}
@@ -258,7 +263,7 @@ export default function NewMigrationPage() {
               {targetMode === 'create' ? (
                 <Field
                   label="New server name"
-                  hint="Lowercase letters, numbers and dashes. Tulia creates it in Lightsail during Prepare target."
+                  hint="Lowercase letters, numbers and dashes. Tulia creates it in Lightsail while it sets up the new server."
                 >
                   {(p) => (
                     <Input
@@ -279,7 +284,7 @@ export default function NewMigrationPage() {
               )}
               <Field
                 label="Server profile"
-                hint="How the target is built: PHP, Nginx, database, users and limits."
+                hint="How the new server is built: PHP, Nginx, database, users and limits."
               >
                 {(p) => (
                   <Select {...p} value={profileId} onChange={(e) => setProfileId(e.target.value)}>
@@ -312,10 +317,12 @@ export default function NewMigrationPage() {
           ) : null}
           {step === 2 ? (
             <>
-              <h2 className="text-base font-semibold">App kit: Laravel release pipeline</h2>
+              <h2 className="text-base font-semibold">
+                Deploy script updates (Laravel release pipeline)
+              </h2>
               <p className="text-sm">
                 Keeps the app's release layout (releases/N, current, shared .env and storage) and
-                its GitHub Actions deploy working. The kit proposes these changes to the app
+                its GitHub Actions deploy working. Tulia proposes these changes to the app
                 repository, as a pull request you approve:
               </p>
               <ul className="list-disc space-y-1 pl-5 text-sm">
@@ -325,14 +332,15 @@ export default function NewMigrationPage() {
                 </li>
                 <li>deploy.sh only copies uploads when a previous release has them.</li>
                 <li>
-                  CI moves to PHP 8.3 and config.platform.php follows, merged only when the target
-                  is ready.
+                  CI moves to PHP 8.3 and config.platform.php follows, merged only when the new
+                  server is ready.
                 </li>
                 <li>
-                  A deploy-rehearsal.yml workflow deploys to the target without touching production.
+                  A deploy-rehearsal.yml workflow deploys to the new server without touching
+                  production.
                 </li>
                 <li>
-                  Server values move to repository variables, so cutover is a variable change, not a
+                  Server values move to repository variables, so go-live is a variable change, not a
                   commit.
                 </li>
               </ul>
@@ -353,10 +361,10 @@ export default function NewMigrationPage() {
               <p className="text-sm">
                 Plan version {migration.data.plan.version} needs{' '}
                 {migration.data.plan.approvalsNeeded.planWide
-                  ? 'one approval for its additive steps'
-                  : 'no plan-wide approval'}
+                  ? 'one approval for its reversible steps'
+                  : 'no plan approval'}
                 {migration.data.plan.approvalsNeeded.individual
-                  ? ` and ${migration.data.plan.approvalsNeeded.individual} individual approvals for destructive and cutover steps, each with the server name typed`
+                  ? ` and ${migration.data.plan.approvalsNeeded.individual} individual approvals for go-live and data-replacing steps, each with the server name typed`
                   : ''}
                 . Approvers are notified; approvals expire after the workspace's set time.
               </p>
@@ -419,7 +427,7 @@ function ReviewStep({
     <>
       <h2 className="text-base font-semibold">Review plan version {migration.plan.version}</h2>
       <div className="rounded-md border border-accent/40 bg-accent-soft p-4 text-sm text-accent-soft-foreground">
-        <p className="font-medium">Target PHP {r.targetPhp ?? 'not possible'}</p>
+        <p className="font-medium">New server PHP {r.targetPhp ?? 'not possible'}</p>
         <ul className="mt-1 list-disc pl-5">
           {(r.phpReasons ?? []).map((x) => (
             <li key={x}>{x}</li>

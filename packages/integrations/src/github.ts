@@ -47,7 +47,7 @@ export const githubTokenPermissions = [
   {
     permission: 'Actions',
     access: 'Read and write',
-    why: 'Dispatch rehearsals and enable or disable the deploy workflow.',
+    why: 'Dispatch test deploys and enable or disable the deploy workflow.',
   },
   {
     permission: 'Variables',

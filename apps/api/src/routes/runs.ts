@@ -93,7 +93,7 @@ export const runRoutes = (ctx: AppContext) =>
           .where(and(...where))
           .orderBy(desc(runs.createdAt))
           .limit(req.query.limit);
-        // Runs that touch a server through their steps (discovery of several servers) also count.
+        // Runs that touch a server through their steps (scan of several servers) also count.
         return { items: rows.map((x) => serializeRun(x.r, x.serverName)) };
       },
     );

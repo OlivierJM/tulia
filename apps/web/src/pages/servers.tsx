@@ -64,7 +64,7 @@ export default function ServersPage() {
     <>
       <PageHeader
         title="Servers"
-        description="Every server in this workspace, its PHP policy status and open findings."
+        description="Every server in this workspace, its PHP policy status and open issues."
         actions={
           canWrite ? (
             <Button onClick={() => setSearch({ add: true })}>
@@ -146,7 +146,7 @@ export default function ServersPage() {
           description={
             search.q || search.status || search.policy
               ? 'Try a different search or clear the filters.'
-              : 'Add a server to discover its real state, find drift and check PHP against the security policy.'
+              : 'Add a server to scan its real state, find setup issues and check PHP against the security policy.'
           }
           action={
             search.q || search.status || search.policy ? (
@@ -188,8 +188,8 @@ export default function ServersPage() {
                 <TH className="hidden lg:table-cell">Region</TH>
                 <TH className="hidden md:table-cell">OS</TH>
                 <TH>PHP</TH>
-                <TH className="hidden lg:table-cell">Last discovery</TH>
-                <TH className="text-right">Findings</TH>
+                <TH className="hidden lg:table-cell">Last scan</TH>
+                <TH className="text-right">Issues</TH>
                 <TH className="hidden xl:table-cell">Tags</TH>
               </tr>
             </THead>

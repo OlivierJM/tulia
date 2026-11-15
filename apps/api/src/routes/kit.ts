@@ -13,7 +13,7 @@ import { loadMigration } from '../services/plans';
 
 const changeSetParam = z.object({ id: z.uuid(), changeSet: z.enum(['pipeline', 'php']) });
 
-/** Builds the kit for a migration from the app repository (GitHub) and the source discovery. */
+/** Builds the kit for a migration from the app repository (GitHub) and the old server's scan. */
 export async function kitFor(ctx: AppContext, workspaceId: string, migrationId: string) {
   const m = await loadMigration(ctx, workspaceId, migrationId);
   if (!m.profileId) throw badRequest('Choose a server profile first.');
@@ -61,7 +61,7 @@ export async function kitFor(ctx: AppContext, workspaceId: string, migrationId: 
     const content = gh ? await gh.getFile(profile.ci.repo, p) : null;
     if (content !== null) files[p] = content;
   }
-  // Without GitHub, the deploy scripts discovered on the server are byte-for-byte the repository's.
+  // Without GitHub, the deploy scripts scanned on the server are byte-for-byte the repository's.
   for (const h of data?.pipeline.hooks ?? []) {
     const rel = h.path.slice(h.path.indexOf('.github/'));
     if (rel.startsWith('.github/') && files[rel] === undefined) files[rel] = h.content;

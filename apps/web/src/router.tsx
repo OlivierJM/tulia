@@ -88,6 +88,16 @@ const legacyFleetRoute = createRoute({
     throw redirect({ to: '/servers', search: { q: undefined, status: undefined, add: undefined } });
   },
 });
+const legacyFindingsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/findings',
+  validateSearch: (s: Record<string, unknown>): { severity?: string } => ({
+    severity: typeof s.severity === 'string' ? s.severity : undefined,
+  }),
+  beforeLoad: ({ search }) => {
+    throw redirect({ to: '/issues', search: { severity: search.severity } });
+  },
+});
 const legacyFleetServerRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/fleet/$serverId',
@@ -105,13 +115,13 @@ const serverRoute = createRoute({
   component: lazyRouteComponent(() => import('./pages/server-detail')),
 });
 
-const findingsRoute = createRoute({
+const issuesRoute = createRoute({
   getParentRoute: () => appRoute,
-  path: '/findings',
+  path: '/issues',
   validateSearch: (s: Record<string, unknown>): { severity?: string } => ({
     severity: typeof s.severity === 'string' ? s.severity : undefined,
   }),
-  component: lazyRouteComponent(() => import('./pages/findings')),
+  component: lazyRouteComponent(() => import('./pages/issues')),
 });
 
 const settingsRoute = createRoute({
@@ -132,7 +142,8 @@ const routeTree = rootRoute.addChildren([
     legacyFleetRoute,
     legacyFleetServerRoute,
     serverRoute,
-    findingsRoute,
+    issuesRoute,
+    legacyFindingsRoute,
     child('/migrations', () => import('./pages/migrations')),
     child('/migrations/new', () => import('./pages/migration-new')),
     child('/migrations/$migrationId', () => import('./pages/migration')),

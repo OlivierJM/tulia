@@ -186,7 +186,7 @@ function AccountStep({
           <span>
             <span className="font-medium">Load demo data</span>
             <span className="block text-muted-foreground">
-              A simulated fleet with findings
+              A simulated fleet with issues
               {status.data?.fakeIntegrations ? ', fake AWS and GitHub,' : ''} so you can explore
               before connecting real servers.
             </span>
@@ -249,7 +249,7 @@ export default function SetupWizardPage() {
           description={
             demo
               ? 'The demo workspace already has a simulated AWS connection. You can continue.'
-              : 'Tulia reads your Lightsail instances and, during cutover, moves the static IP. Use a dedicated IAM user.'
+              : 'Tulia reads your Lightsail instances and, during go-live, moves the static IP. Use a dedicated IAM user.'
           }
           footer={
             <>
@@ -264,7 +264,7 @@ export default function SetupWizardPage() {
       {step === 2 ? (
         <StepCard
           title="Connect GitHub (optional)"
-          description="Needed for rehearsals and cutover: Tulia updates deploy variables and dispatches the rehearsal workflow."
+          description="Needed for test deploys and cutover: Tulia updates deploy variables and dispatches the test deploy workflow."
           footer={
             <>
               {skip}

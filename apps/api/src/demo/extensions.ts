@@ -92,7 +92,7 @@ export function registerDemoExtensions(): void {
 }
 
 /**
- * A migration mid-run (C.2): Sekela staging → Nginx, plan approved, the target prepared, backups
+ * A migration mid-run (C.2): Sekela staging → Nginx, plan approved, the new server prepared, backups
  * taken and verified, and the restore run waiting for the individual RESTORE_DATABASE approval.
  */
 export async function seedDemoMigration(ctx: DemoContext): Promise<void> {
@@ -171,7 +171,7 @@ export async function seedDemoMigration(ctx: DemoContext): Promise<void> {
     });
   }
 
-  // A finished "Prepare target" run and a restore run waiting for approval.
+  // A finished "Set up new server" run and a restore run waiting for approval.
   const now = Date.now();
   const mkRun = async (
     title: string,

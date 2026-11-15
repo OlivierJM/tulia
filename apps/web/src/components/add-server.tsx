@@ -19,7 +19,7 @@ interface Instance {
   registered: boolean;
 }
 
-const steps = ['Choose the server', 'Confirm its host key', 'Add a key and discover'] as const;
+const steps = ['Choose the server', "Confirm it's the right server", 'Add a key and scan'] as const;
 
 function Progress({ step }: { step: number }) {
   return (
@@ -324,9 +324,10 @@ function HostKeyStep({
         <span className="font-mono">
           {server.host}:{server.port}
         </span>{' '}
-        and read its host key. Compare the fingerprint with the one in the Lightsail console (or run{' '}
+        and read its host key, the server's unique SSH identity. To confirm it is the right server,
+        compare the fingerprint below with the one in the Lightsail console (or run{' '}
         <code className="font-mono">ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code> on the
-        server). Tulia will refuse any other key from now on.
+        server). From then on Tulia refuses to connect if the identity changes.
       </p>
       {scan.isLoading ? (
         <Skeleton className="h-16" />
@@ -339,7 +340,7 @@ function HostKeyStep({
             </Button>
             <Button variant="ghost" onClick={onUpload}>
               <Upload aria-hidden="true" />
-              Upload a discovery report instead
+              Upload a scan report instead
             </Button>
           </div>
         </div>
@@ -363,7 +364,8 @@ function HostKeyStep({
               <span>
                 Allow Tulia to run operations on <span className="font-mono">{server.host}</span>
                 <span className="block text-muted-foreground">
-                  Adds it to the workspace allowlist. Real servers also need TULIA_ALLOW_REMOTE=1.
+                  Adds it to the workspace's allowed servers. Real servers also need
+                  TULIA_ALLOW_REMOTE=1.
                 </span>
               </span>
             </label>
@@ -371,7 +373,7 @@ function HostKeyStep({
           <FormError message={pin.error ? errorMessage(pin.error) : null} />
           <div className="flex gap-2">
             <Button onClick={() => pin.mutate()} disabled={pin.isPending}>
-              The fingerprint matches, pin it
+              It matches, confirm this server
             </Button>
             <Button variant="ghost" onClick={() => scan.refetch()}>
               Scan again
@@ -415,7 +417,7 @@ function KeyAndDiscoverStep({
     <div className="flex flex-col gap-4">
       <p className="text-sm">
         Choose the private key Tulia should use. It is stored encrypted and only used by catalog
-        operations. Discovery only reads the server.
+        operations. A scan only reads the server.
       </p>
       {items.length > 0 ? (
         <Field label="SSH key">
@@ -469,7 +471,7 @@ function KeyAndDiscoverStep({
             go.isPending || (useNew ? !newKey.name || newKey.privateKey.length < 64 : !keyId)
           }
         >
-          {go.isPending ? 'Starting…' : 'Save key and run discovery'}
+          {go.isPending ? 'Starting…' : 'Save key and run a scan'}
         </Button>
         <Button variant="ghost" onClick={onUpload}>
           Upload a report instead
@@ -494,8 +496,8 @@ export function UploadReport({ server, onDone }: { server: Server; onDone: () =>
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm">
-        For servers Tulia cannot reach yet: run the read-only discovery script on the server, then
-        upload the report it writes.
+        For servers Tulia cannot reach yet: run the read-only scan script on the server, then upload
+        the report it writes.
       </p>
       <CodeBlock>{`sudo bash tulia-discover.sh /opt/bitnami/nginx/html php\n# then copy the /tmp/tulia-discovery-*.txt file it prints`}</CodeBlock>
       <label className="flex flex-col gap-1.5 text-sm font-medium">

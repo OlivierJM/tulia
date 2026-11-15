@@ -38,7 +38,7 @@ describe('add server, pin, discover (fake executor)', () => {
     serverId = created.body.id;
     const res = await owner.post(`/api/v1/servers/${serverId}/discover`);
     expect(res.status, JSON.stringify(res.body)).toBe(409);
-    expect(res.body.error.message).toMatch(/Pin the host key/);
+    expect(res.body.error.message).toMatch(/Confirm the identity/);
   });
 
   it('scans and pins the host key only when the fingerprint matches', async () => {
@@ -87,9 +87,7 @@ describe('add server, pin, discover (fake executor)', () => {
 
   it('streams run events over SSE with Last-Event-ID resume', async () => {
     const runs = await owner.get('/api/v1/runs');
-    const runId = runs.body.items.find((r: { title: string }) =>
-      r.title.startsWith('Discover'),
-    )!.id;
+    const runId = runs.body.items.find((r: { title: string }) => r.title.startsWith('Scan'))!.id;
     const all = await owner.request({ method: 'GET', url: `/api/v1/runs/${runId}/events` });
     expect(all.raw.headers['content-type']).toMatch(/text\/event-stream/);
     const ids = [...all.raw.body.matchAll(/^id: (\d+)$/gm)].map((m) => Number(m[1]));

@@ -1,20 +1,20 @@
-# Production cutover
+# Production go-live
 
-The same flow as [staging](staging-cutover.md), with production's own facts. Start only after staging has
-been cut over, rolled back once, cut over again and signed off.
+The same flow as [staging](staging-go-live.md), with production's own facts. Start only after staging has
+gone live, rolled back once, gone live again and been finished.
 
 ## Differences from staging
 
 | | Staging | Production |
 |---|---|---|
 | Static IP | 35.158.230.232 | 3.77.248.246 (confirm in Lightsail) |
-| Profile | `sekela-staging` | `sekela-production`, created from it after production discovery (open item H.2) |
+| Profile | `sekela-staging` | `sekela-production`, created from it after scanning production (open item H.2) |
 | CI host variable | `STAGING_HOST` | the production workflow's host variable (set in the profile's `ci` section) |
 | Window | any time | agreed with the app owner, outside business hours, with someone on call |
 
 ## Steps
 
-1. [Register](register-a-server.md) the production Bitnami server and run discovery. Compare its findings
+1. [Register](register-a-server.md) the production Bitnami server and run a scan. Compare its issues
    with staging's; resolve or accept any new ones.
 2. Create the production profile. v1.0 has no profile editor in the UI: copy
    `policies/profiles/sekela-staging.yaml` to `sekela-production.yaml`, change the name, domain, static IP
@@ -27,9 +27,9 @@ been cut over, rolled back once, cut over again and signed off.
    Size the bundle for at least 7 days of app backups until they move to object storage (open item H.3).
 3. New migration → source: the production server, target: a new server from the production profile.
    Review the plan, request approvals.
-4. Prepare target, Restore, then two rehearsals with the production pipeline.
+4. Set up new server, Restore, then two test deploys with the production pipeline.
 5. Announce the window, then follow the staging runbook from **Approvals** onwards.
-6. Keep the old server stopped-but-intact (snapshot first) until the owner signs off.
+6. Keep the old server stopped-but-intact (snapshot first) until the owner agrees and the migration is finished.
 
 ## Rollback
 

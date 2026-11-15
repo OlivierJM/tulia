@@ -23,19 +23,28 @@ const runnable = ['prepare', 'restore', 'rehearse', 'cutover', 'monitor'] as con
 
 const purpose: Record<(typeof runnable)[number], string> = {
   prepare:
-    'Builds the target from the profile: base system, PHP, database, deploy user, sudo allowlist, Nginx, scheduler (off) and log rotation. The source is not touched.',
+    'Builds the new server from the profile: base system, PHP, database, deploy user, sudo allowlist, Nginx, scheduler (off) and log rotation. The old server is not touched.',
   restore:
-    'Backs up the source, verifies the backup, copies it, then restores the database, release, .env and storage on the target and checks its health.',
-  rehearse: 'Two real CI deploys to the target. Both must pass before cutover unlocks.',
+    'Backs up the old server, verifies the backup, copies it, then restores the database, release, .env and storage on the new server and checks its health.',
+  rehearse: 'Two real CI deploys to the new server. Both must pass before go-live unlocks.',
   cutover:
-    'Moves live traffic: maintenance, final sync, scheduler switch and the static IP. A rehearsed rollback stays one click away.',
+    'Moves live traffic: maintenance, final sync, scheduler switch and the static IP. A tested rollback stays one click away.',
   monitor: 'Watches the new server for the agreed window before the old one is stopped.',
+};
+
+/** What the start button says for each stage. */
+const startLabel: Record<(typeof runnable)[number], string> = {
+  prepare: 'Set up the new server',
+  restore: 'Start Restore',
+  rehearse: 'Run test deploys',
+  cutover: 'Go live',
+  monitor: 'Start Monitor',
 };
 
 /** The stage that needs attention next: the first runnable stage that has not succeeded. */
 export function focusStage(m: MigrationDetail): (typeof runnable)[number] | null {
   if (!m.plan || m.signedOffAt) return null;
-  // After a rollback the next action is cutting over again.
+  // After a rollback the next action is going live again.
   if (rolledBack(m)) return 'cutover';
   for (const s of runnable) {
     if (!m.plan.steps.some((x) => x.stage === s)) continue;
@@ -76,7 +85,7 @@ export function StagePanel({ migration: m }: { migration: MigrationDetail }) {
   if (!m.plan || !stage) return null;
   const steps = m.plan.steps.filter((s) => s.stage === stage);
   const latest = m.stageRuns[stage];
-  // After a rollback the earlier cutover run is history: show the checklist fresh.
+  // After a rollback the earlier go-live run is history: show the checklist fresh.
   const run = stage === 'cutover' && rolledBack(m) ? undefined : latest;
   const statusOf = (s: PlanStep) => run?.steps.find((x) => x.key === s.key)?.status ?? 'pending';
   const planApproved = m.approvals.some(
@@ -105,9 +114,7 @@ export function StagePanel({ migration: m }: { migration: MigrationDetail }) {
           ) : (
             <Button onClick={() => start.mutate(stage)} disabled={start.isPending || !planApproved}>
               <Play aria-hidden="true" />
-              {run?.state === 'failed'
-                ? `Run ${stageLabels[stage as Stage]} again`
-                : `Start ${stageLabels[stage as Stage]}`}
+              {run?.state === 'failed' ? `${startLabel[stage]} again` : startLabel[stage]}
             </Button>
           )
         ) : null}

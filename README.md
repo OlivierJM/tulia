@@ -3,8 +3,8 @@
 **Move and run your Lightsail fleet with confidence.**
 
 Tulia is a fleet operations and migration platform for Laravel/PHP servers on AWS Lightsail. It
-registers servers, discovers their real state read-only, flags drift and PHP security findings, and
-plans, approves and runs migrations, with rehearsals and a rehearsed rollback, through a catalog of
+registers servers, discovers their real state read-only, flags setup issues and PHP security issues, and
+plans, approves and runs migrations, with test deploys and a tested rollback, through a catalog of
 typed, audited operations. Its first job is moving the Sekela backend from Bitnami to clean Nginx +
 PHP-FPM servers.
 
@@ -12,21 +12,21 @@ PHP-FPM servers.
 
 ## What it does
 
-- **Servers** — every server with its status, PHP version against the security policy, open findings and
-  last discovery. Adding a server pins its SSH host key before anything runs.
-- **Discovery and findings** — read-only scripts report the OS, PHP, Nginx, database, release layout,
-  scheduler and deploy pipeline. Drift rules and the PHP policy (patch floors, end-of-life branches) turn
-  that into findings with evidence. Secrets are redacted before anything is stored.
-- **Migrations** — a plan generated from the source discovery and a target profile, grouped into stages
-  (Prepare target → Restore → Rehearse → Cut over → Monitor), each step with a tier and a "why".
-- **Approvals** — read-only steps need none; additive steps one approval per plan version; each
-  destructive step its own approval with the server name typed; the cutover and the rollback one each.
+- **Servers** — every server with its status, PHP version against the security policy, open issues and
+  last scan. Adding a server confirms its identity (its SSH host key) before anything runs.
+- **Scan and issues** — read-only scripts report the OS, PHP, Nginx, database, release layout,
+  scheduler and deploy pipeline. Setup checks and the PHP policy (patch floors, end-of-life branches) turn
+  that into issues with evidence. Secrets are redacted before anything is stored.
+- **Migrations** — a plan generated from the old server's scan and the new server's profile, grouped into stages
+  (Set up new server → Restore → Test deploys → Go live → Monitor), each step with a tier and a "why".
+- **Approvals** — read-only steps need none; reversible steps one approval per plan version; each
+  step that replaces data its own approval with the server name typed; the go-live and the rollback one each.
   Editing a plan invalidates its approvals. Someone other than the requester approves.
-- **Rehearsals** — real CI deploys to the new server through the app repository's pipeline (the
-  `laravel-release` kit), checked after each run. Cutover unlocks after two pass.
-- **Cutover and rollback** — maintenance mode, final backup and sync, TLS, scheduler switch (never on
-  both servers), static IP move and CI switch, with a pre-flight checklist and a Roll back button that
-  stays until the owner signs off.
+- **Test deploys** — real CI deploys to the new server through the app repository's pipeline (the
+  deploy script updates from the `laravel-release` kit), checked after each run. Go-live unlocks after two pass.
+- **Go-live and rollback** — maintenance mode, final backup and sync, TLS, scheduler switch (never on
+  both servers), static IP move and CI switch, with a readiness checklist and a Roll back button that
+  stays until the migration is finished.
 - **Audit** — every operation, approval and change is an append-only audit event, exportable as CSV.
 
 | Migration | Approvals |
@@ -78,10 +78,10 @@ list with comments is in [`.env.example`](.env.example).
 | `TULIA_PUBLIC_URL` | `http://localhost:8080` | The URL people use; appears in setup links, emails and Slack |
 | `TULIA_PORT` | `8080` | Port published on the host |
 | `POSTGRES_PASSWORD` | `tulia` | Password of the bundled Postgres; change it for any shared host |
-| `TULIA_ALLOW_REMOTE` | `0` | `1` lets operations reach real servers and AWS. Hosts must also be on the workspace allowlist |
+| `TULIA_ALLOW_REMOTE` | `0` | `1` lets operations reach real servers and AWS. Servers must also be listed under Allowed servers |
 | `TULIA_SMTP_URL` / `TULIA_SMTP_FROM` | unset | Email notifications |
 | `TULIA_DEMO` / `TULIA_FAKE_INTEGRATIONS` | `0` | Demo workspace and simulated AWS/GitHub/servers |
-| `TULIA_AI_ADVISOR` + `OPENROUTER_API_KEY` | `0` | Optional advisor that explains findings, using any model on OpenRouter ([ADR 0014](docs/decisions/0014-openrouter-advisor.md)) |
+| `TULIA_AI_ADVISOR` + `OPENROUTER_API_KEY` | `0` | Optional advisor that explains issues, using any model on OpenRouter ([ADR 0014](docs/decisions/0014-openrouter-advisor.md)) |
 | `TULIA_AI_MODEL` | `openrouter/auto` | Default advisor model; each workspace can pick another in Settings |
 
 ### Connecting AWS, GitHub and Slack
@@ -99,8 +99,8 @@ Credentials are encrypted with the instance master key and never shown again.
 ### Safety model
 
 - Nothing touches a real server or AWS unless `TULIA_ALLOW_REMOTE=1` **and** the host is on the
-  workspace allowlist (Settings → Workspace).
-- SSH refuses hosts whose key is not pinned; the fingerprint is confirmed when the server is added.
+  workspace's Allowed servers (Settings → Workspace).
+- SSH refuses servers whose identity is not confirmed; you compare the host key fingerprint when you add the server.
 - Operations are fixed, versioned scripts with typed inputs (Operations page); there is no way to run an
   arbitrary command. Each run records the script hash and an input hash.
 - Secrets are never logged, stored in plain text, or returned by the API. Output is redacted as it streams.
@@ -117,8 +117,8 @@ To upgrade, pull or build the new image and run `docker compose up -d`; migratio
 
 - [Install, back up and upgrade Tulia](docs/runbooks/install-and-upgrade.md)
 - [Register a real server (GATE 2)](docs/runbooks/register-a-server.md)
-- [Staging cutover (GATE 8)](docs/runbooks/staging-cutover.md)
-- [Production cutover](docs/runbooks/production-cutover.md)
+- [Staging go-live (GATE 8)](docs/runbooks/staging-go-live.md)
+- [Production go-live](docs/runbooks/production-go-live.md)
 - [Rolling back](docs/runbooks/rollback.md)
 
 ## Development
@@ -135,7 +135,7 @@ pnpm e2e         # Playwright + axe against the demo workspace
 The dev demo signs in with `demo@tulia.local` / `tulia-demo-password`.
 
 Repository layout: `apps/` (api, worker, web, cli), `packages/` (db, ops, analyzers, integrations,
-shared, ui), `kits/laravel-release`, `policies/` (drift rules, PHP policy, profiles), `templates/`
+shared, ui), `kits/laravel-release`, `policies/` (setup checks in drift-rules.yaml, PHP policy, profiles), `templates/`
 (Nginx, PHP-FPM, sudoers, cron, logrotate, IPsec), `tests/` (E2E and container fixtures).
 
 ## Documentation

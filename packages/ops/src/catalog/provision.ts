@@ -22,7 +22,7 @@ const profileName = z.string().default('server profile');
 
 export const CREATE_INSTANCE = defineOperation({
   id: 'CREATE_INSTANCE',
-  title: 'Create the target instance',
+  title: 'Create the new server',
   description:
     'Creates a Lightsail instance from the profile blueprint and bundle with Tulia tags, opens only ports 22, 80 and 443, registers it in the fleet and pins its host key from the Lightsail API.',
   tier: 'additive',
@@ -383,7 +383,7 @@ export const INSTALL_SCHEDULER = defineOperation({
   id: 'INSTALL_SCHEDULER',
   title: 'Install the scheduler (disabled)',
   description:
-    "Adds the Laravel schedule:run cron entry to the deploy user's crontab, commented out. ENABLE_SCHEDULER turns it on at cutover so it never runs on two servers.",
+    "Adds the Laravel schedule:run cron entry to the deploy user's crontab, commented out. ENABLE_SCHEDULER turns it on at go-live so it never runs on two servers.",
   tier: 'additive',
   kind: 'ssh',
   script: 'install-scheduler.sh',

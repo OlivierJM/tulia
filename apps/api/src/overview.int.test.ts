@@ -55,7 +55,7 @@ describe('overview, notifications and exports (Phase 9.1)', () => {
     const res = await owner.get('/api/v1/findings.csv?status=open');
     expect(res.status).toBe(200);
     expect(res.raw.headers['content-type']).toContain('text/csv');
-    expect(res.raw.headers['content-disposition']).toContain('tulia-findings-');
+    expect(res.raw.headers['content-disposition']).toContain('tulia-issues-');
     const lines = res.raw.body.trim().split('\n');
     expect(lines[0]).toBe(
       '"severity","status","blocking","server","rule","title","message","source","created_at"',

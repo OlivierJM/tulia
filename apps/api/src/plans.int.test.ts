@@ -61,7 +61,7 @@ describe('migration plans and approvals (Phase 3 acceptance)', () => {
     expect(m.body.stage).toBe('plan');
   });
 
-  it('requests one plan approval plus individual destructive and cutover approvals', async () => {
+  it('requests one plan approval plus individual destructive and go-live approvals', async () => {
     const m = await owner.get(`/api/v1/migrations/${migrationId}`);
     const res = await owner.post(`/api/v1/plans/${m.body.plan.id}/request-approvals`);
     expect(res.body.created).toBe(1 + m.body.plan.approvalsNeeded.individual);
@@ -120,7 +120,7 @@ describe('migration plans and approvals (Phase 3 acceptance)', () => {
     expect(res.status).toBe(403);
   });
 
-  it('requires the server name typed for destructive and cutover approvals', async () => {
+  it('requires the server name typed for destructive and go-live approvals', async () => {
     const inbox = await approver.get('/api/v1/approvals');
     const a = inbox.body.items.find(
       (x: { stepKey: string; migrationId: string }) =>
@@ -183,7 +183,7 @@ describe('migration plans and approvals (Phase 3 acceptance)', () => {
 });
 
 describe('stage runs (fake executor)', () => {
-  it('runs Prepare target, which creates and registers the new instance, then gates Restore', async () => {
+  it('runs Set up new server, which creates and registers the new instance, then gates Restore', async () => {
     const servers = (await owner.get('/api/v1/servers')).body.items as {
       id: string;
       name: string;
@@ -268,7 +268,7 @@ describe('stage runs (fake executor)', () => {
       'release',
     ]);
 
-    // Rehearsals: the second fails, so cutover stays locked after one pass.
+    // Rehearsals: the second fails, so go-live stays locked after one pass.
     const idle = () => (t.ctx.runner as unknown as { idle: () => Promise<void> }).idle();
     const wsId = (await owner.get('/api/v1/auth/session')).body.workspace.id;
     const gh = (await t.ctx.integrations.fakesFor(wsId)).github;
@@ -290,9 +290,9 @@ describe('stage runs (fake executor)', () => {
     ).toMatch(/ended failure/);
     const locked = await owner.post(`/api/v1/migrations/${id}/stages/cutover/run`);
     expect(locked.status).toBe(409);
-    expect(locked.body.error.message).toMatch(/2 successful rehearsals .* 1 so far/);
+    expect(locked.body.error.message).toMatch(/2 successful test deploys .* 1 so far/);
 
-    // Retry from the failed step: the second rehearsal passes and cutover unlocks.
+    // Retry from the failed step: the second test deploy passes and go-live unlocks.
     expect((await owner.post(`/api/v1/runs/${rehearse.body.runId}/retry`)).status).toBe(200);
     await idle();
     rr = await owner.get(`/api/v1/runs/${rehearse.body.runId}`);
@@ -354,7 +354,7 @@ describe('stage runs (fake executor)', () => {
       }
     };
 
-    // Pre-flight must be green: the cutover and rollback approvals are still missing.
+    // The readiness checklist must be green: the go-live and rollback approvals are still missing.
     expect(
       m.preflight.filter((i: { ok: boolean }) => !i.ok).map((i: { key: string }) => i.key),
     ).toEqual(['cutover_approved', 'rollback_approved']);
@@ -377,7 +377,7 @@ describe('stage runs (fake executor)', () => {
     });
     expect(noRollbackYet.status).toBe(409);
 
-    // Cutover: the static IP moves and the scheduler runs on the target only.
+    // Cutover: the static IP moves and the scheduler runs on the new server only.
     const cut = await owner.post(`/api/v1/migrations/${id}/stages/cutover/run`, {
       confirm: 'sekela-prod-new',
     });
@@ -393,7 +393,7 @@ describe('stage runs (fake executor)', () => {
     const target = (await owner.get(`/api/v1/servers/${m.target.id}`)).body;
     expect(target.publicIp).toBe('35.158.230.232');
 
-    // Rollback: typed old-server name, IP and scheduler back on the source.
+    // Rollback: typed old-server name, IP and scheduler back on the old server.
     expect(
       (await owner.post(`/api/v1/migrations/${id}/rollback`, { confirm: 'sekela-prod-new' }))
         .status,
@@ -417,12 +417,12 @@ describe('stage runs (fake executor)', () => {
       ).status,
     ).toBe(409);
 
-    // Cutting over again needs fresh approvals: the first ones were used.
+    // Going live again needs fresh approvals: the first ones were used.
     const again = await owner.post(`/api/v1/migrations/${id}/stages/cutover/run`, {
       confirm: 'sekela-prod-new',
     });
     expect(again.status).toBe(409);
-    expect(again.body.error.message).toMatch(/Cutover approved/);
+    expect(again.body.error.message).toMatch(/Go-live approved/);
     await owner.post(`/api/v1/plans/${m.plan.id}/request-approvals`);
     await approveAll();
     const cut2 = await owner.post(`/api/v1/migrations/${id}/stages/cutover/run`, {

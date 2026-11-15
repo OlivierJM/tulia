@@ -195,7 +195,7 @@ export const workspaceRoutes = (ctx: AppContext) =>
           .header('content-type', 'text/csv; charset=utf-8')
           .header(
             'content-disposition',
-            `attachment; filename="tulia-findings-${new Date().toISOString().slice(0, 10)}.csv"`,
+            `attachment; filename="tulia-issues-${new Date().toISOString().slice(0, 10)}.csv"`,
           )
           .send(`${lines.join('\n')}\n`);
       },

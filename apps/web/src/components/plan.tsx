@@ -17,7 +17,7 @@ const tierVariant = {
   cutover: 'cutover',
 } as const;
 
-/** Horizontal stage tracker: Discover → Plan → Prepare target → Restore → Rehearse → Cut over → Monitor. */
+/** Horizontal stage tracker: Scan → Plan → Set up new server → Restore → Test deploys → Go live → Monitor. */
 export function StageTracker({ current }: { current: Stage | 'done' }) {
   const idx = current === 'done' ? stages.length : stages.indexOf(current);
   return (

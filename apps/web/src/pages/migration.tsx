@@ -157,9 +157,9 @@ export default function MigrationPage() {
         <div className="mb-6">
           <ErrorNotice
             title="Blocked"
-            happened={`${d.blockingFindings.length} blocking finding${d.blockingFindings.length === 1 ? '' : 's'}: ${d.blockingFindings.map((f) => f.title).join('; ')}.`}
+            happened={`${d.blockingFindings.length} blocking issue${d.blockingFindings.length === 1 ? '' : 's'}: ${d.blockingFindings.map((f) => f.title).join('; ')}.`}
             unchanged="Nothing has run. The plan cannot be approved until these are resolved."
-            next="Fix the cause (for example the profile's PHP version or extensions), run discovery again, then regenerate the plan."
+            next="Fix the cause (for example the profile's PHP version or extensions), run a scan again, then regenerate the plan."
           />
         </div>
       ) : null}
@@ -186,7 +186,7 @@ export default function MigrationPage() {
                     <RelativeTime value={plan.createdAt} />. {plan.steps.length} steps.
                   </>
                 ) : (
-                  'No plan yet. Generate one from the source discovery and the target profile.'
+                  "No plan yet. Generate one from the old server's scan and the new server's profile."
                 )}
               </CardDescription>
             </CardHeader>
@@ -194,7 +194,7 @@ export default function MigrationPage() {
               <CardContent className="flex flex-col gap-4">
                 {plan.reasons.targetPhp ? (
                   <div className="rounded-md bg-accent-soft p-3 text-sm text-accent-soft-foreground">
-                    <p className="font-medium">Target PHP {plan.reasons.targetPhp}</p>
+                    <p className="font-medium">New server PHP {plan.reasons.targetPhp}</p>
                     <ul className="mt-1 list-disc pl-5">
                       {(plan.reasons.phpReasons ?? []).map((x) => (
                         <li key={x}>{x}</li>
@@ -239,7 +239,7 @@ export default function MigrationPage() {
                           : a.stepKey
                             ? (plan?.steps.find((s) => s.key === a.stepKey)?.title ??
                               operationMeta[a.operationId ?? '']?.title)
-                            : 'The whole plan'}
+                            : 'Plan approval'}
                       </span>
                       {approvalStatus(a)}
                     </li>
@@ -250,8 +250,10 @@ export default function MigrationPage() {
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>Findings</CardTitle>
-              <CardDescription>Open on the source, the target and this migration.</CardDescription>
+              <CardTitle>Issues</CardTitle>
+              <CardDescription>
+                Open on the old server, the new server and this migration.
+              </CardDescription>
             </CardHeader>
             <CardContent>
               {d.findings.length === 0 ? (

@@ -24,15 +24,16 @@ import { usePermission } from '../../lib/shell-data';
 const meta = {
   aws: {
     title: 'AWS Lightsail',
-    description: 'Reads instances and bundles; moves the static IP at cutover.',
+    description: 'Reads instances and bundles; moves the static IP at go-live.',
   },
   github: {
     title: 'GitHub',
-    description: 'Deploy variables and secrets, rehearsal dispatch, the kit pull request.',
+    description:
+      'Deploy variables and secrets, test deploy dispatch, the deploy script pull request.',
   },
   slack: {
     title: 'Slack',
-    description: 'Approval requests, failed runs, rehearsal results and cutover updates.',
+    description: 'Approval requests, failed runs, test deploy results and go-live updates.',
   },
 } as const;
 

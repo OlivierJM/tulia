@@ -13,7 +13,7 @@ test('policies page shows the PHP floors and compliance', async ({ page }) => {
 });
 
 test('new migration wizard → plan review → request approval → approve', async ({ page }) => {
-  // Runs the whole migration (prepare → restore → rehearse → cutover → rollback) in one test.
+  // Runs the whole migration (prepare → restore → rehearse → go-live → rollback) in one test.
   test.setTimeout(180_000);
   await page.goto('/migrations');
   await expectAccessible(page);
@@ -32,9 +32,9 @@ test('new migration wizard → plan review → request approval → approve', as
   await expect(page.getByRole('heading', { name: /Laravel release pipeline/ })).toBeVisible();
   await page.getByRole('button', { name: 'Generate plan' }).click();
 
-  await expect(page.getByText('Target PHP 8.3')).toBeVisible();
+  await expect(page.getByText('New server PHP 8.3')).toBeVisible();
   await expect(page.getByText(/lcobucci\/jwt requires/).first()).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Prepare target' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Set up new server' })).toBeVisible();
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Next' }).click();
 
@@ -50,16 +50,16 @@ test('new migration wizard → plan review → request approval → approve', as
   await page.getByRole('button', { name: 'Approve', exact: true }).click();
   await expect(page.getByText('Approved').first()).toBeVisible();
 
-  // Prepare target: checklist, monthly cost, then a live run that creates the instance.
+  // Set up new server: checklist, monthly cost, then a live run that creates the instance.
   await page.goto('/migrations');
   await page
     .getByRole('link', { name: /sekela-staging-e2e/ })
     .first()
     .click();
-  await expect(page.getByRole('heading', { name: 'Next: Prepare target' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Next: Set up new server' })).toBeVisible();
   await expect(page.getByText(/estimated \$12 per month/)).toBeVisible();
   await expectAccessible(page);
-  await page.getByRole('button', { name: 'Start Prepare target' }).click();
+  await page.getByRole('button', { name: 'Set up the new server' }).click();
   await expect(page).toHaveURL(/\/runs\//);
   await expect(page.getByText('Succeeded').first()).toBeVisible({ timeout: 60_000 });
   await page.goBack();
@@ -87,9 +87,9 @@ test('new migration wizard → plan review → request approval → approve', as
   await page.goto(runUrl);
   await expect(page.getByText('Succeeded').first()).toBeVisible({ timeout: 60_000 });
 
-  // Rehearse: the kit's pipeline change set opens a PR only with the repo name typed.
+  // Test deploys: the deploy script change set opens a PR only with the repo name typed.
   await page.goto(migrationUrl);
-  await expect(page.getByRole('heading', { name: 'Next: Rehearse' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Next: Test deploys' })).toBeVisible();
   await expect(page.getByText('0 of 2 passed', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Open pull request' }).first().click();
   const openPr = page.getByRole('dialog').getByRole('button', { name: 'Open pull request' });
@@ -101,22 +101,22 @@ test('new migration wizard → plan review → request approval → approve', as
   await openPr.click();
   await expect(page.getByRole('link', { name: /Pull request #\d+/ }).first()).toBeVisible();
 
-  await page.getByRole('button', { name: 'Start Rehearse' }).click();
+  await page.getByRole('button', { name: 'Run test deploys' }).click();
   await expect(page).toHaveURL(/\/runs\//);
   await expect(page.getByText('Succeeded').first()).toBeVisible({ timeout: 60_000 });
   await page.goBack();
   await expect(page.getByText('2 of 2 passed', { exact: false })).toBeVisible();
-  await expect(page.getByText('cutover is unlocked', { exact: false })).toBeVisible();
-  await expect(page.getByText('Rehearsal 2', { exact: true })).toBeVisible();
+  await expect(page.getByText('go-live is unlocked', { exact: false })).toBeVisible();
+  await expect(page.getByText('Test deploy 2', { exact: true })).toBeVisible();
   await expectAccessible(page);
 
-  // Cutover: the pre-flight checklist must be green; the cutover and rollback approvals are missing.
-  await expect(page.getByRole('heading', { name: 'Next: Cut over' })).toBeVisible();
-  const preflight = page.getByRole('list', { name: 'Pre-flight checklist' });
+  // Go live: the readiness checklist must be green; the go-live and rollback approvals are missing.
+  await expect(page.getByRole('heading', { name: 'Next: Go live' })).toBeVisible();
+  const preflight = page.getByRole('list', { name: 'Readiness checklist' });
   await expect(preflight.getByText('(not ready)')).toHaveCount(2);
-  await expect(page.getByRole('button', { name: 'Start cutover' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Go live' })).toBeDisabled();
   const approvals: [RegExp, string][] = [
-    [/Cut over to the new server.*sekela-staging-e2e/, 'sekela-staging-e2e'],
+    [/Go live on the new server.*sekela-staging-e2e/, 'sekela-staging-e2e'],
     [/Restore the final dump.*sekela-staging-e2e/, 'sekela-staging-e2e'],
     [/Roll back to the old server.*sekela-staging-bitnami/, 'sekela-staging-bitnami'],
   ];
@@ -127,7 +127,7 @@ test('new migration wizard → plan review → request approval → approve', as
       .getByRole('button', { name })
       .filter({ hasNotText: 'Sekela staging to Nginx' });
     await mine.click();
-    if (String(name).startsWith('/Cut'))
+    if (String(name).startsWith('/Go live'))
       await expect(page.getByText(/steps this approval covers/)).toBeVisible();
     await page.getByLabel(/Type the server name to approve/).fill(server);
     await page.getByRole('button', { name: 'Approve', exact: true }).click();
@@ -135,8 +135,8 @@ test('new migration wizard → plan review → request approval → approve', as
   }
   await page.goto(migrationUrl);
   await expect(preflight.getByText('(ready)')).toHaveCount(7);
-  await page.getByRole('button', { name: 'Start cutover' }).click();
-  const startCutover = page.getByRole('dialog').getByRole('button', { name: 'Start cutover' });
+  await page.getByRole('button', { name: 'Go live' }).click();
+  const startCutover = page.getByRole('dialog').getByRole('button', { name: 'Go live now' });
   await expect(startCutover).toBeDisabled();
   await page.getByLabel(/Type the new server's name/).fill('sekela-staging-e2e');
   await expectAccessible(page);
@@ -158,7 +158,7 @@ test('new migration wizard → plan review → request approval → approve', as
   await expect(page.getByText('Succeeded').first()).toBeVisible({ timeout: 60_000 });
   await page.goto(migrationUrl);
   await expect(page.getByText('Rolled back to sekela-staging-bitnami')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Next: Cut over' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Next: Go live' })).toBeVisible();
   await expectAccessible(page);
 });
 

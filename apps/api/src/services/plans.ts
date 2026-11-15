@@ -1,6 +1,6 @@
 /**
  * Plans and approvals (Part B.3 #5, F 3.4). Approvals are bound to a plan version, an operation,
- * a server and an expiry; editing a plan invalidates them; destructive and cutover steps need an
+ * a server and an expiry; editing a plan invalidates them; destructive and go-live steps need an
  * individual approval with the server name typed; blocking findings prevent plan approval.
  */
 import {
@@ -79,9 +79,9 @@ export async function createPlanVersion(
       throw new ApiError(
         409,
         'no_discovery',
-        'Run discovery on the source server first: the plan is built from it.',
+        'Scan the old server first: the plan is built from it.',
       );
-    if (!m.profileId) throw badRequest('Choose a server profile for the target first.');
+    if (!m.profileId) throw badRequest('Choose a server profile for the new server first.');
     const [prof] = await ctx.db
       .select()
       .from(serverProfiles)
@@ -301,7 +301,7 @@ export async function decideApproval(
         throw new ApiError(
           409,
           'blocked',
-          `${blockers.length} blocking finding${blockers.length === 1 ? '' : 's'} must be resolved before this plan can be approved.`,
+          `${blockers.length} blocking issue${blockers.length === 1 ? '' : 's'} must be resolved before this plan can be approved.`,
           {
             findings: blockers.map((f) => ({ id: f.id, title: f.title })),
           },

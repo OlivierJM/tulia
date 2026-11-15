@@ -93,7 +93,7 @@ export const CHECK_COMPATIBILITY = defineOperation({
   id: 'CHECK_COMPATIBILITY',
   title: 'Check compatibility',
   description:
-    "Checks the app's Composer constraints (composer.json, composer.lock and config.platform) against the target PHP branch, and the extensions packages need against the target profile.",
+    "Checks the app's Composer constraints (composer.json, composer.lock and config.platform) against the PHP branch for the new server, and the extensions packages need against the profile of the new serverile.",
   tier: 'read',
   kind: 'local',
   input: z.object({
@@ -112,9 +112,9 @@ export const CHECK_COMPATIBILITY = defineOperation({
   privilege: 'user',
   idempotencyKey: (i, s) => `compat:${s?.id}:${i.targetPhp}`,
   execute: async (input, ctx) => {
-    if (!ctx.server) throw new Error('CHECK_COMPATIBILITY needs the source server');
+    if (!ctx.server) throw new Error('CHECK_COMPATIBILITY needs the old server');
     const d = await latestDiscovery(ctx.db, ctx.server.id);
-    if (!d) throw new Error('Run discovery on the source first.');
+    if (!d) throw new Error('Scan the old server first.');
     const data = d.data as unknown as DiscoveryData;
     const facts: ComposerFacts = data.app.composer;
     const policy = phpPolicy();
@@ -137,7 +137,7 @@ export const CHECK_COMPATIBILITY = defineOperation({
     for (const m of missing) {
       findings.push({
         rule: `compat.extension.${m.ext}`,
-        title: `The target profile lacks ${m.ext}`,
+        title: `The new server's profile lacks ${m.ext}`,
         severity: 'high' as const,
         blocking: true,
         message: `${m.neededBy.join(', ')} need ${m.ext}. Add "${m.package}" to the profile's extensions.`,
@@ -150,7 +150,7 @@ export const CHECK_COMPATIBILITY = defineOperation({
         title: `config.platform.php is ${facts.platformPhp}`,
         severity: 'medium' as const,
         blocking: false,
-        message: `Composer resolves dependencies as if PHP were ${facts.platformPhp}. The release-pipeline kit raises it to ${input.targetPhp}; merge that change only when the target is ready.`,
+        message: `Composer resolves dependencies as if PHP were ${facts.platformPhp}. The deploy script updates raise it to ${input.targetPhp}; merge that change only when the new server is ready.`,
         evidence: { platformPhp: facts.platformPhp },
       });
     }

@@ -127,7 +127,7 @@ describe('engine', () => {
 
   it('refuses hosts that are not on the allowlist', async () => {
     const r = await run(engine(true), 'SCAN_HOST_KEY');
-    expect(r.step.error).toMatch(/allowlist/);
+    expect(r.step.error).toMatch(/Allowed servers/);
   });
 
   it('scans the host key, stores it unpinned, and audits the run', async () => {

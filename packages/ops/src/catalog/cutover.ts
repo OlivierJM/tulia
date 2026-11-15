@@ -1,5 +1,5 @@
 /**
- * Cutover and rollback operations (Part G.9): maintenance mode, the final file sync, TLS, the static
+ * Go-live and rollback operations (Part G.9): maintenance mode, the final file sync, TLS, the static
  * IP move and the new-writes check. Secret material (the TLS key) is moved in memory only.
  */
 import { migrations, servers } from '@tulia/db';
@@ -51,7 +51,7 @@ export const FINAL_SYNC = defineOperation({
   id: 'FINAL_SYNC',
   title: 'Final sync of uploads and storage',
   description:
-    'Compares public/uploads and storage/app (without storage/app/backups) on both servers and copies only new or changed files from the source, through Tulia, with a checksum. Nothing is deleted on the target.',
+    'Compares public/uploads and storage/app (without storage/app/backups) on both servers and copies only new or changed files from the old server, through Tulia, with a checksum. Nothing is deleted on the new server.',
   tier: 'cutover',
   kind: 'local',
   input: z.object({
@@ -69,7 +69,8 @@ export const FINAL_SYNC = defineOperation({
   execute: async (input, ctx) => {
     const target = ctx.server;
     const source = ctx.roles.source;
-    if (!target || !source) throw new Error('FINAL_SYNC runs inside a migration on the target.');
+    if (!target || !source)
+      throw new Error('FINAL_SYNC runs inside a migration on the new server.');
     const dir = `${backupDir(ctx)}/sync`;
     const m = await runScript(ctx, target, 'sync-files.sh', ['manifest', input.baseDirectory, dir]);
     const to = await ctx.connect(target);
@@ -79,7 +80,7 @@ export const FINAL_SYNC = defineOperation({
       m.results.path ?? `${dir}/target-manifest.tsv`,
       64 * 1_048_576,
     );
-    ctx.log(`The target has ${m.results.files ?? '?'} files in uploads and storage/app.`);
+    ctx.log(`The new server has ${m.results.files ?? '?'} files in uploads and storage/app.`);
     const pack = await runScript(
       ctx,
       source,
@@ -121,7 +122,7 @@ export const INSTALL_TLS = defineOperation({
   id: 'INSTALL_TLS',
   title: 'Install the TLS certificate',
   description:
-    "transfer: copies the source's current certificate and key in memory to /etc/nginx/ssl/<domain> on the target and points the site at them. certbot: issues a certificate with certbot --webroot, points the site at it, adds a reload hook and enables renewal. nginx -t runs first; the previous site is restored if it fails.",
+    "transfer: copies the old server's current certificate and key in memory to /etc/nginx/ssl/<domain> on the new server and points the site at them. certbot: issues a certificate with certbot --webroot, points the site at it, adds a reload hook and enables renewal. nginx -t runs first; the previous site is restored if it fails.",
   tier: 'additive',
   kind: 'local',
   input: z.object({
@@ -143,7 +144,7 @@ export const INSTALL_TLS = defineOperation({
   idempotencyKey: (i, s) => `tls:${s?.id}:${i.domain}:${i.mode}`,
   execute: async (input, ctx) => {
     const target = ctx.server;
-    if (!target) throw new Error('INSTALL_TLS needs the target server.');
+    if (!target) throw new Error('INSTALL_TLS needs the new server.');
     const changes: string[] = [];
     let r: Awaited<ReturnType<typeof runScript>>;
     let certPath: string;
@@ -160,9 +161,9 @@ export const INSTALL_TLS = defineOperation({
       ctx.redactor.addSecret(key.trim());
       if (from.executor.kind !== 'fake') {
         if (!cert.includes('BEGIN CERTIFICATE'))
-          throw new Error(`${certSrc} on the source is not a PEM certificate.`);
+          throw new Error(`${certSrc} on the old server is not a PEM certificate.`);
         if (!/BEGIN [A-Z ]*PRIVATE KEY/.test(key))
-          throw new Error(`${keySrc} on the source is not a PEM private key.`);
+          throw new Error(`${keySrc} on the old server is not a PEM private key.`);
       }
       const dir = `/etc/nginx/ssl/${input.domain}`;
       certPath = `${dir}/fullchain.pem`;
@@ -354,7 +355,7 @@ export const CHECK_NEW_WRITES = defineOperation({
     if (input.mode === 'compare') {
       const rec = (await migrationRow(ctx))?.draft.cutoverFingerprint as Fingerprint | undefined;
       if (!rec) {
-        ctx.log('No fingerprint was recorded at cutover, so new writes cannot be ruled out.');
+        ctx.log('No fingerprint was recorded at go-live, so new writes cannot be ruled out.');
       } else {
         newWrites = rec.fingerprint !== fingerprint;
         const names = new Set([...Object.keys(rec.sums), ...Object.keys(sums)]);
@@ -362,7 +363,7 @@ export const CHECK_NEW_WRITES = defineOperation({
         ctx.log(
           newWrites
             ? `The app wrote to ${changedTables.length} tables after cutover: ${changedTables.join(', ')}. Reconcile them before declaring the rollback done.`
-            : 'No new writes since cutover.',
+            : 'No new writes since go-live.',
         );
       }
     }
