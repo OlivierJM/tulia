@@ -26,7 +26,7 @@ PHP-FPM servers.
   `laravel-release` kit), checked after each run. Go-live unlocks after two pass.
 - **Go-live and rollback** — maintenance mode, final backup and sync, TLS, scheduler switch (never on
   both servers), static IP move and CI switch, with a readiness checklist and a Roll back button that
-  stays until the owner signs off.
+  stays until the migration is finished.
 - **Audit** — every operation, approval and change is an append-only audit event, exportable as CSV.
 
 | Migration | Approvals |

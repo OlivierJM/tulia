@@ -144,7 +144,7 @@ export function StartCutover({
       {open ? (
         <TypedConfirm
           title="Go live"
-          description={`Puts ${m.source?.name ?? 'the old server'} in maintenance, copies the final data, moves the static IP to ${target} and points deploys at it. Roll back stays available until sign-off.`}
+          description={`Puts ${m.source?.name ?? 'the old server'} in maintenance, copies the final data, moves the static IP to ${target} and points deploys at it. Roll back stays available until the migration is finished.`}
           expected={target}
           label="Type the new server's name"
           action="Go live now"
@@ -201,7 +201,7 @@ export function RollbackBar({ migration: m }: { migration: MigrationDetail }) {
         <span className="text-muted-foreground">
           {back
             ? 'Traffic, the scheduler and deploys are on the old server again. Go live again once the cause is fixed.'
-            : `Roll back moves the static IP, the scheduler and deploys back to ${source}. It stays here until the owner signs off.`}
+            : `Roll back moves the static IP, the scheduler and deploys back to ${source}. It stays here until the migration is finished.`}
         </span>
         {m.rollbackWrites?.newWrites ? (
           <span className="flex items-start gap-1.5 text-attention" role="alert">
@@ -252,7 +252,7 @@ export function SignOffCard({ migration: m }: { migration: MigrationDetail }) {
     mutationFn: (confirm: string) => api(`/migrations/${m.id}/sign-off`, { body: { confirm } }),
     onSuccess: () => {
       setOpen(false);
-      toast.success('Signed off');
+      toast.success('Migration finished');
       qc.invalidateQueries({ queryKey: ['migration', m.id] });
     },
   });
@@ -266,7 +266,7 @@ export function SignOffCard({ migration: m }: { migration: MigrationDetail }) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Signed off</CardTitle>
+          <CardTitle>Migration finished</CardTitle>
           <CardDescription>Roll back is no longer offered. Finish these by hand:</CardDescription>
         </CardHeader>
         <CardContent>
@@ -283,24 +283,25 @@ export function SignOffCard({ migration: m }: { migration: MigrationDetail }) {
     <Card className="border-accent/50">
       <CardHeader className="flex-row flex-wrap items-start justify-between gap-4">
         <div className="flex max-w-2xl flex-col gap-1">
-          <CardTitle>Sign off</CardTitle>
+          <CardTitle>Finish migration</CardTitle>
           <CardDescription>
-            When the owner is happy with the agreed monitoring window, sign off. The old server
-            stays stopped-but-intact until then; after sign-off Roll back is no longer offered.
+            When the owner is happy with the agreed monitoring window, finish the migration (the
+            owner's sign-off). The old server stays stopped-but-intact until then; afterwards Roll
+            back is no longer offered.
           </CardDescription>
         </div>
         {canWrite ? (
           <Dialog open={open} onOpenChange={setOpen}>
             <Button onClick={() => setOpen(true)} disabled={!monitored}>
-              Sign off
+              Finish migration
             </Button>
             {open ? (
               <TypedConfirm
-                title="Sign off this migration"
+                title="Finish this migration"
                 description="Ends the migration. Roll back is no longer offered."
                 expected={m.name}
                 label="Type the migration name"
-                action="Sign off"
+                action="Finish migration"
                 onConfirm={() => sign.mutate(m.name)}
                 pending={sign.isPending}
                 error={sign.error}

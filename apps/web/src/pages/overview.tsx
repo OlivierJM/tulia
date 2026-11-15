@@ -218,7 +218,7 @@ export default function OverviewPage() {
         <Card>
           <CardHeader>
             <CardTitle>Active migrations</CardTitle>
-            <CardDescription>Not yet signed off.</CardDescription>
+            <CardDescription>Not finished yet.</CardDescription>
           </CardHeader>
           <CardContent>
             {d.migrations.length === 0 ? (

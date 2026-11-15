@@ -48,9 +48,9 @@ run (the go-live approval covers a retry of the same run) or [roll back](rollbac
 4. The certificate copied from Bitnami keeps HTTPS working. The certbot step in the plan issues a fresh
    one with `certbot --webroot` and enables renewal; check `certbot certificates` on the new server.
 
-## Sign-off
+## Finish the migration
 
-When the owner is happy with the agreed monitoring window, click **Sign off** and type the migration name.
+When the owner is happy with the agreed monitoring window, click **Finish migration** and type the migration name.
 Roll back disappears. Then, by hand:
 
 - Snapshot the old server, then stop it (keep the snapshot until production is done).

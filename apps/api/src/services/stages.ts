@@ -421,7 +421,7 @@ export async function signOff(
   const m = await loadMigration(ctx, workspaceId, migrationId);
   if (m.signedOffAt) throw conflict('Already signed off.');
   if (confirm.trim() !== m.name)
-    throw new ApiError(400, 'confirmation_mismatch', `Type "${m.name}" to sign off.`);
+    throw new ApiError(400, 'confirmation_mismatch', `Type "${m.name}" to finish the migration.`);
   const plan = await currentPlan(ctx, m.id);
   if (!plan) throw conflict('There is no plan.');
   const cut = await latestStageRun(ctx, m.id, 'cutover', plan.version);

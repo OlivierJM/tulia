@@ -1,6 +1,6 @@
 # Rolling back
 
-Use it when anything goes wrong after go-live starts and before sign-off: the site misbehaves, monitoring
+Use it when anything goes wrong after go-live starts and before the migration is finished: the site misbehaves, monitoring
 is red, or the go-live run fails part-way.
 
 ## What it does
@@ -19,7 +19,7 @@ The rollback approved with the plan runs these steps (Roll back panel → "Roll 
 
 ## Steps
 
-1. On the migration page click **Roll back** (it stays at the top of the page until sign-off) and type the
+1. On the migration page click **Roll back** (it stays at the top of the page until the migration is finished) and type the
    old server's name. A go-live still in progress is stopped first; if a step is mid-flight Tulia asks
    you to press Roll back again once it has stopped.
 2. If the rollback approval is missing or used, the run waits in Approvals; an approver must approve it.

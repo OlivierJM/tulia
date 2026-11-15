@@ -101,7 +101,7 @@ async function migrationRunFinished(
         : `Rollback ${ok ? 'finished' : 'failed'}: ${m.name}`,
     body: ok
       ? run.workflow === 'cutover'
-        ? 'Traffic is on the new server. Run Monitor, then sign off when the owner agrees.'
+        ? 'Traffic is on the new server. Run Monitor, then finish the migration when the owner agrees.'
         : 'Traffic is back on the old server. Check the rollback run for new writes to reconcile.'
       : `${run.error ?? 'A step failed.'} Open the run for details.`,
     link: `/runs/${run.id}`,

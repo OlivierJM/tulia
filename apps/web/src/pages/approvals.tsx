@@ -151,7 +151,7 @@ function ReviewPanel({ approval: a }: { approval: InboxApproval }) {
                 : a.stepKey === 'rollback'
                   ? 'Rollback copies no data. It reports any writes made on the new server since go-live, so they can be reconciled.'
                   : a.groupSteps
-                    ? 'A final backup is taken and verified during the go-live, and the old server stays intact until sign-off.'
+                    ? 'A final backup is taken and verified during the go-live, and the old server stays intact until the migration is finished.'
                     : 'The old server is not changed by reversible steps.'}
             </dd>
           </div>

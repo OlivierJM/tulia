@@ -1,7 +1,7 @@
 # Production go-live
 
 The same flow as [staging](staging-go-live.md), with production's own facts. Start only after staging has
-gone live, rolled back once, gone live again and signed off.
+gone live, rolled back once, gone live again and been finished.
 
 ## Differences from staging
 
@@ -29,7 +29,7 @@ gone live, rolled back once, gone live again and signed off.
    Review the plan, request approvals.
 4. Set up new server, Restore, then two test deploys with the production pipeline.
 5. Announce the window, then follow the staging runbook from **Approvals** onwards.
-6. Keep the old server stopped-but-intact (snapshot first) until the owner signs off.
+6. Keep the old server stopped-but-intact (snapshot first) until the owner agrees and the migration is finished.
 
 ## Rollback
 
