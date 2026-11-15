@@ -7,7 +7,7 @@ import { api, errorMessage } from '../lib/api';
 
 const riskLabel = { low: 'Low risk', medium: 'Medium risk', high: 'High risk' } as const;
 
-/** "Explain" on a finding when the optional AI advisor is on (ADR 0013). Read-only text. */
+/** "Explain" on an issue when the optional AI advisor is on (ADR 0013). Read-only text. */
 export function ExplainFinding({ findingId }: { findingId: string }) {
   const advisor = useAdvisor();
   const [open, setOpen] = useState(false);

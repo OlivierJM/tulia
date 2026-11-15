@@ -64,7 +64,7 @@ export default function ServersPage() {
     <>
       <PageHeader
         title="Servers"
-        description="Every server in this workspace, its PHP policy status and open findings."
+        description="Every server in this workspace, its PHP policy status and open issues."
         actions={
           canWrite ? (
             <Button onClick={() => setSearch({ add: true })}>
@@ -189,7 +189,7 @@ export default function ServersPage() {
                 <TH className="hidden md:table-cell">OS</TH>
                 <TH>PHP</TH>
                 <TH className="hidden lg:table-cell">Last scan</TH>
-                <TH className="text-right">Findings</TH>
+                <TH className="text-right">Issues</TH>
                 <TH className="hidden xl:table-cell">Tags</TH>
               </tr>
             </THead>

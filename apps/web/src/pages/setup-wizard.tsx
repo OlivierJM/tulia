@@ -186,7 +186,7 @@ function AccountStep({
           <span>
             <span className="font-medium">Load demo data</span>
             <span className="block text-muted-foreground">
-              A simulated fleet with findings
+              A simulated fleet with issues
               {status.data?.fakeIntegrations ? ', fake AWS and GitHub,' : ''} so you can explore
               before connecting real servers.
             </span>

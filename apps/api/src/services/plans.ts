@@ -301,7 +301,7 @@ export async function decideApproval(
         throw new ApiError(
           409,
           'blocked',
-          `${blockers.length} blocking finding${blockers.length === 1 ? '' : 's'} must be resolved before this plan can be approved.`,
+          `${blockers.length} blocking issue${blockers.length === 1 ? '' : 's'} must be resolved before this plan can be approved.`,
           {
             findings: blockers.map((f) => ({ id: f.id, title: f.title })),
           },

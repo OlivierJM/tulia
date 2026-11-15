@@ -189,7 +189,7 @@ export default function ServerDetailPage() {
         <TabsList>
           <TabsTrigger value="summary">Summary</TabsTrigger>
           <TabsTrigger value="findings">
-            Findings{s.openFindings ? ` (${s.openFindings})` : ''}
+            Issues{s.openFindings ? ` (${s.openFindings})` : ''}
           </TabsTrigger>
           <TabsTrigger value="discovery">Scan results</TabsTrigger>
           <TabsTrigger value="runs">Runs</TabsTrigger>
@@ -232,7 +232,7 @@ export default function ServerDetailPage() {
                 <p>
                   Last read <RelativeTime value={s.lastDiscoveryAt} />
                 </p>
-                <p className="text-muted-foreground">{s.openFindings} open findings</p>
+                <p className="text-muted-foreground">{s.openFindings} open issues</p>
                 {s.hostKeyFingerprint ? (
                   <div className="flex items-center gap-2">
                     <span className="text-muted-foreground">Host key pinned</span>
@@ -328,8 +328,8 @@ function FindingItems({ items, showServer }: { items: Finding[]; showServer?: bo
     return (
       <EmptyState
         icon={ListChecks}
-        title="No open findings"
-        description="Scans, setup checks and policy checks add findings here when something needs attention."
+        title="No open issues"
+        description="Scans, setup checks and policy checks add issues here when something needs attention."
       />
     );
   }

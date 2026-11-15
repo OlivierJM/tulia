@@ -3,7 +3,7 @@
 **Move and run your Lightsail fleet with confidence.**
 
 Tulia is a fleet operations and migration platform for Laravel/PHP servers on AWS Lightsail. It
-registers servers, discovers their real state read-only, flags setup issues and PHP security findings, and
+registers servers, discovers their real state read-only, flags setup issues and PHP security issues, and
 plans, approves and runs migrations, with test deploys and a tested rollback, through a catalog of
 typed, audited operations. Its first job is moving the Sekela backend from Bitnami to clean Nginx +
 PHP-FPM servers.
@@ -12,11 +12,11 @@ PHP-FPM servers.
 
 ## What it does
 
-- **Servers** — every server with its status, PHP version against the security policy, open findings and
+- **Servers** — every server with its status, PHP version against the security policy, open issues and
   last scan. Adding a server pins its SSH host key before anything runs.
-- **Scan and findings** — read-only scripts report the OS, PHP, Nginx, database, release layout,
+- **Scan and issues** — read-only scripts report the OS, PHP, Nginx, database, release layout,
   scheduler and deploy pipeline. Setup checks and the PHP policy (patch floors, end-of-life branches) turn
-  that into findings with evidence. Secrets are redacted before anything is stored.
+  that into issues with evidence. Secrets are redacted before anything is stored.
 - **Migrations** — a plan generated from the old server's scan and the new server's profile, grouped into stages
   (Set up new server → Restore → Test deploys → Go live → Monitor), each step with a tier and a "why".
 - **Approvals** — read-only steps need none; additive steps one approval per plan version; each
@@ -81,7 +81,7 @@ list with comments is in [`.env.example`](.env.example).
 | `TULIA_ALLOW_REMOTE` | `0` | `1` lets operations reach real servers and AWS. Hosts must also be on the workspace allowlist |
 | `TULIA_SMTP_URL` / `TULIA_SMTP_FROM` | unset | Email notifications |
 | `TULIA_DEMO` / `TULIA_FAKE_INTEGRATIONS` | `0` | Demo workspace and simulated AWS/GitHub/servers |
-| `TULIA_AI_ADVISOR` + `OPENROUTER_API_KEY` | `0` | Optional advisor that explains findings, using any model on OpenRouter ([ADR 0014](docs/decisions/0014-openrouter-advisor.md)) |
+| `TULIA_AI_ADVISOR` + `OPENROUTER_API_KEY` | `0` | Optional advisor that explains issues, using any model on OpenRouter ([ADR 0014](docs/decisions/0014-openrouter-advisor.md)) |
 | `TULIA_AI_MODEL` | `openrouter/auto` | Default advisor model; each workspace can pick another in Settings |
 
 ### Connecting AWS, GitHub and Slack

@@ -24,7 +24,7 @@ safe first contact with a real server.
 ## Check
 
 - The server page shows the OS, PHP version, Nginx, database, release layout and scheduler.
-- Findings list setup issues and PHP policy problems with evidence; no secret values appear anywhere (passwords
+- Issues list setup issues and PHP policy problems with evidence; no secret values appear anywhere (passwords
   show as `[redacted]`).
 - Audit log: `server.created`, `server.host_key_pinned`, and `operation.executed` for each scan step.
 

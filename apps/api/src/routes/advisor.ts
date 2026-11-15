@@ -59,7 +59,7 @@ export const advisorRoutes = (ctx: AppContext) =>
           .select()
           .from(findings)
           .where(and(eq(findings.id, req.params.id), eq(findings.workspaceId, auth.workspaceId)));
-        if (!f) throw notFound('Finding');
+        if (!f) throw notFound('Issue');
         const fleet = await ctx.db
           .select()
           .from(servers)

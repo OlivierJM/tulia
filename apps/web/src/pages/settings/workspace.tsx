@@ -200,7 +200,7 @@ function AdvisorSetting({
       <CardHeader>
         <CardTitle>AI advisor</CardTitle>
         <CardDescription>
-          Adds an Explain button to findings. The finding is sent with secrets, IP addresses, e-mail
+          Adds an Explain button to issues. The issue is sent with secrets, IP addresses, e-mail
           addresses and server names removed; the answer is text only and nothing is run.
           {advisor.data.provider === 'fake' ? ' This instance uses a simulated advisor.' : ''}
         </CardDescription>
@@ -217,7 +217,7 @@ function AdvisorSetting({
               toggle.mutate(e.target.checked);
             }}
           />
-          Explain findings with the AI advisor
+          Explain issues with the AI advisor
         </label>
         {advisor.data.provider === 'openrouter' ? (
           <form

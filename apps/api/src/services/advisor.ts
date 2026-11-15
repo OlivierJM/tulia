@@ -167,7 +167,7 @@ export class OpenRouterAdvisor implements Advisor {
       choices?: { message?: { content?: string | null; refusal?: string | null } }[];
     } | null;
     const message = body?.choices?.[0]?.message;
-    if (message?.refusal) throw new AdvisorError('The model declined to explain this finding.');
+    if (message?.refusal) throw new AdvisorError('The model declined to explain this issue.');
     let raw: unknown = null;
     try {
       raw = JSON.parse(message?.content ?? '');

@@ -16,7 +16,7 @@ const pages: { name: string; path: string }[] = [
   { name: 'operations', path: '/operations' },
   { name: 'runs', path: '/runs' },
   { name: 'policies', path: '/policies' },
-  { name: 'findings', path: '/findings' },
+  { name: 'issues', path: '/issues' },
   { name: 'migrations', path: '/migrations' },
   { name: 'approvals', path: '/approvals' },
   { name: 'migration', path: '/migrations' },

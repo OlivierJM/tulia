@@ -157,7 +157,7 @@ export default function MigrationPage() {
         <div className="mb-6">
           <ErrorNotice
             title="Blocked"
-            happened={`${d.blockingFindings.length} blocking finding${d.blockingFindings.length === 1 ? '' : 's'}: ${d.blockingFindings.map((f) => f.title).join('; ')}.`}
+            happened={`${d.blockingFindings.length} blocking issue${d.blockingFindings.length === 1 ? '' : 's'}: ${d.blockingFindings.map((f) => f.title).join('; ')}.`}
             unchanged="Nothing has run. The plan cannot be approved until these are resolved."
             next="Fix the cause (for example the profile's PHP version or extensions), run a scan again, then regenerate the plan."
           />
@@ -250,7 +250,7 @@ export default function MigrationPage() {
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>Findings</CardTitle>
+              <CardTitle>Issues</CardTitle>
               <CardDescription>
                 Open on the old server, the new server and this migration.
               </CardDescription>

@@ -14,7 +14,7 @@ gone live, rolled back once, gone live again and signed off.
 
 ## Steps
 
-1. [Register](register-a-server.md) the production Bitnami server and run a scan. Compare its findings
+1. [Register](register-a-server.md) the production Bitnami server and run a scan. Compare its issues
    with staging's; resolve or accept any new ones.
 2. Create the production profile. v1.0 has no profile editor in the UI: copy
    `policies/profiles/sekela-staging.yaml` to `sekela-production.yaml`, change the name, domain, static IP
