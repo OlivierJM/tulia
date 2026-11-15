@@ -76,7 +76,7 @@ export function WorkspaceSettings() {
         <CardHeader>
           <CardTitle>Workspace</CardTitle>
           <CardDescription>
-            Remote operations only run against hosts on the allowlist, and only when
+            Changes only reach real servers listed under Allowed servers, and only when
             TULIA_ALLOW_REMOTE=1.
           </CardDescription>
         </CardHeader>
@@ -102,7 +102,10 @@ export function WorkspaceSettings() {
               Slug, for the <span className="font-mono">tulia</span> command line:{' '}
               <span className="font-mono">{ws.data?.slug}</span>
             </p>
-            <Field label="Remote host allowlist" hint="One host or IP per line.">
+            <Field
+              label="Allowed servers"
+              hint="Host names or IP addresses Tulia may connect to, one per line."
+            >
               {(p) => (
                 <Textarea
                   {...p}

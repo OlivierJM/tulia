@@ -134,7 +134,8 @@ export async function runDoctor(ctx: AppContext, workspaceId?: string): Promise<
       ? {
           name: 'Remote operations',
           status: 'ok',
-          message: 'Enabled (TULIA_ALLOW_REMOTE=1). Hosts must also be on the workspace allowlist.',
+          message:
+            'Enabled (TULIA_ALLOW_REMOTE=1). Servers must also be listed under Allowed servers (Settings → Workspace).',
         }
       : {
           name: 'Remote operations',

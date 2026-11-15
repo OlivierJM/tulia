@@ -13,7 +13,7 @@ safe first contact with a real server.
 
 1. **Allow remote operations on the instance.** Set `TULIA_ALLOW_REMOTE=1` in `deploy/.env` and run
    `docker compose -f deploy/docker-compose.yml up -d`.
-2. **Allowlist the host.** Settings → Workspace → Remote host allowlist: add the server's IP or name, one
+2. **Allow the server.** Settings → Workspace → Allowed servers: add the server's IP or name, one
    per line. Tulia refuses every other host even with remote operations allowed.
 3. **Add the server.** Servers → Add server: choose the instance, then compare the host key fingerprint with
    the one Lightsail (or the server's console, `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`) shows.

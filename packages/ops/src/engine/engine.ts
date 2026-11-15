@@ -489,7 +489,7 @@ export class Engine {
     const allow = ws?.settings.remoteAllowlist ?? [];
     if (!allow.includes(server.host)) {
       throw new RemoteNotAllowedError(
-        `${server.host} is not on this workspace's remote allowlist (Settings → Workspace).`,
+        `${server.host} is not in this workspace's Allowed servers (Settings → Workspace).`,
       );
     }
   }

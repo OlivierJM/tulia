@@ -364,7 +364,8 @@ function HostKeyStep({
               <span>
                 Allow Tulia to run operations on <span className="font-mono">{server.host}</span>
                 <span className="block text-muted-foreground">
-                  Adds it to the workspace allowlist. Real servers also need TULIA_ALLOW_REMOTE=1.
+                  Adds it to the workspace's allowed servers. Real servers also need
+                  TULIA_ALLOW_REMOTE=1.
                 </span>
               </span>
             </label>

@@ -78,7 +78,7 @@ list with comments is in [`.env.example`](.env.example).
 | `TULIA_PUBLIC_URL` | `http://localhost:8080` | The URL people use; appears in setup links, emails and Slack |
 | `TULIA_PORT` | `8080` | Port published on the host |
 | `POSTGRES_PASSWORD` | `tulia` | Password of the bundled Postgres; change it for any shared host |
-| `TULIA_ALLOW_REMOTE` | `0` | `1` lets operations reach real servers and AWS. Hosts must also be on the workspace allowlist |
+| `TULIA_ALLOW_REMOTE` | `0` | `1` lets operations reach real servers and AWS. Servers must also be listed under Allowed servers |
 | `TULIA_SMTP_URL` / `TULIA_SMTP_FROM` | unset | Email notifications |
 | `TULIA_DEMO` / `TULIA_FAKE_INTEGRATIONS` | `0` | Demo workspace and simulated AWS/GitHub/servers |
 | `TULIA_AI_ADVISOR` + `OPENROUTER_API_KEY` | `0` | Optional advisor that explains issues, using any model on OpenRouter ([ADR 0014](docs/decisions/0014-openrouter-advisor.md)) |
@@ -99,7 +99,7 @@ Credentials are encrypted with the instance master key and never shown again.
 ### Safety model
 
 - Nothing touches a real server or AWS unless `TULIA_ALLOW_REMOTE=1` **and** the host is on the
-  workspace allowlist (Settings → Workspace).
+  workspace's Allowed servers (Settings → Workspace).
 - SSH refuses servers whose identity is not confirmed; you compare the host key fingerprint when you add the server.
 - Operations are fixed, versioned scripts with typed inputs (Operations page); there is no way to run an
   arbitrary command. Each run records the script hash and an input hash.
