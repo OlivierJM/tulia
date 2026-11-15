@@ -431,7 +431,7 @@ export class Engine {
     const { db } = this.deps;
     if (!server.hostKeyPinnedAt || !server.hostKeyFingerprint) {
       throw new Error(
-        `The host key of ${server.name} is not pinned. Pin it on the server page first.`,
+        `The identity of ${server.name} (its host key) is not confirmed. Confirm it on the server page first.`,
       );
     }
     await this.assertRemoteAllowed(server, executor);

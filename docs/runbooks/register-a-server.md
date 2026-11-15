@@ -17,7 +17,7 @@ safe first contact with a real server.
    per line. Tulia refuses every other host even with remote operations allowed.
 3. **Add the server.** Servers → Add server: choose the instance, then compare the host key fingerprint with
    the one Lightsail (or the server's console, `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`) shows.
-   Confirm only if they match; Tulia pins it and refuses any other key later.
+   Confirm only if they match; Tulia then refuses to connect if the server's identity changes.
 4. **Add the SSH key and scan.** Paste the private key (stored encrypted, never shown again). The scan
    starts and its run streams on screen.
 
@@ -30,6 +30,6 @@ safe first contact with a real server.
 
 ## If something is wrong
 
-- *Host key mismatch*: stop. Do not re-pin until you know why the key changed.
+- *Host key mismatch*: stop. Do not confirm the new key until you know why it changed.
 - *Permission denied*: the key or user is wrong; nothing was changed on the server.
 - To stop all remote access at once, set `TULIA_ALLOW_REMOTE=0` and restart.

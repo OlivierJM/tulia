@@ -38,7 +38,7 @@ export async function startDiscovery(
 ) {
   const server = await getServer(ctx, workspaceId, serverId);
   if (!server.hostKeyPinnedAt)
-    throw conflict(`Pin the host key of ${server.name} before scanning it.`);
+    throw conflict(`Confirm the identity of ${server.name} (its host key) before scanning it.`);
   const prev = await latestDiscovery(ctx.db, server.id);
   const prevBase = (prev?.data as { app?: { baseDirectory?: string } } | undefined)?.app
     ?.baseDirectory;

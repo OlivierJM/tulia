@@ -119,7 +119,7 @@ export default function ServerDetailPage() {
               {s.hostKeyFingerprint ? (
                 <span className="font-mono text-xs">{s.hostKeyFingerprint}</span>
               ) : (
-                'Host key not pinned'
+                'Identity not confirmed'
               )}
             </span>
           </span>
@@ -142,7 +142,7 @@ export default function ServerDetailPage() {
             ) : canWrite ? (
               <Button onClick={() => setDialog('pin')}>
                 <KeyRound aria-hidden="true" />
-                Confirm host key
+                Confirm server identity
               </Button>
             ) : null}
           </>
@@ -169,7 +169,7 @@ export default function ServerDetailPage() {
           <DialogContent
             side="right"
             title="Connect to this server"
-            description="Confirm the host key, add a key and scan it."
+            description="Confirm the server's identity, add a key and scan it."
           >
             <AddServerFlow
               startAt={1}
@@ -235,7 +235,7 @@ export default function ServerDetailPage() {
                 <p className="text-muted-foreground">{s.openFindings} open issues</p>
                 {s.hostKeyFingerprint ? (
                   <div className="flex items-center gap-2">
-                    <span className="text-muted-foreground">Host key pinned</span>
+                    <span className="text-muted-foreground">Identity confirmed</span>
                     <CopyButton value={s.hostKeyFingerprint} label="Copy fingerprint" />
                   </div>
                 ) : null}

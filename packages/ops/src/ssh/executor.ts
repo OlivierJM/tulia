@@ -116,7 +116,7 @@ export class SshExecutor implements RemoteExecutor {
   private connect(target: Target): Promise<ssh2.Client> {
     if (!target.hostKeyFingerprint) {
       return Promise.reject(
-        new Error('The host key of this server is not pinned. Tulia refuses to connect.'),
+        new Error("This server's identity (host key) is not confirmed. Tulia refuses to connect."),
       );
     }
     return new Promise((resolve, reject) => {

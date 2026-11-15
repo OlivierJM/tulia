@@ -6,7 +6,9 @@ test.beforeEach(async ({ page }) => {
   await login(page);
 });
 
-test('add server in three steps, pin the host key, scan and see setup issues', async ({ page }) => {
+test('add server in three steps, confirm its identity, scan and see setup issues', async ({
+  page,
+}) => {
   await page.goto('/servers');
   await page.getByRole('button', { name: 'Add server' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Add server' });
@@ -19,7 +21,7 @@ test('add server in three steps, pin the host key, scan and see setup issues', a
   await expect(dialog.getByText(/host key fingerprint/)).toBeVisible();
   await expect(dialog.getByText(/^SHA256:/)).toBeVisible();
   await expectAccessible(page);
-  await dialog.getByRole('button', { name: 'The fingerprint matches, pin it' }).click();
+  await dialog.getByRole('button', { name: 'It matches, confirm this server' }).click();
 
   await dialog.getByLabel('SSH key').selectOption({ label: 'Add a new key…' });
   await dialog.getByLabel('Key name').fill('crm-key');

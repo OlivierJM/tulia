@@ -13,7 +13,7 @@ PHP-FPM servers.
 ## What it does
 
 - **Servers** — every server with its status, PHP version against the security policy, open issues and
-  last scan. Adding a server pins its SSH host key before anything runs.
+  last scan. Adding a server confirms its identity (its SSH host key) before anything runs.
 - **Scan and issues** — read-only scripts report the OS, PHP, Nginx, database, release layout,
   scheduler and deploy pipeline. Setup checks and the PHP policy (patch floors, end-of-life branches) turn
   that into issues with evidence. Secrets are redacted before anything is stored.
@@ -100,7 +100,7 @@ Credentials are encrypted with the instance master key and never shown again.
 
 - Nothing touches a real server or AWS unless `TULIA_ALLOW_REMOTE=1` **and** the host is on the
   workspace allowlist (Settings → Workspace).
-- SSH refuses hosts whose key is not pinned; the fingerprint is confirmed when the server is added.
+- SSH refuses servers whose identity is not confirmed; you compare the host key fingerprint when you add the server.
 - Operations are fixed, versioned scripts with typed inputs (Operations page); there is no way to run an
   arbitrary command. Each run records the script hash and an input hash.
 - Secrets are never logged, stored in plain text, or returned by the API. Output is redacted as it streams.

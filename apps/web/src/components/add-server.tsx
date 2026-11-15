@@ -19,7 +19,7 @@ interface Instance {
   registered: boolean;
 }
 
-const steps = ['Choose the server', 'Confirm its host key', 'Add a key and discover'] as const;
+const steps = ['Choose the server', "Confirm it's the right server", 'Add a key and scan'] as const;
 
 function Progress({ step }: { step: number }) {
   return (
@@ -324,9 +324,10 @@ function HostKeyStep({
         <span className="font-mono">
           {server.host}:{server.port}
         </span>{' '}
-        and read its host key. Compare the fingerprint with the one in the Lightsail console (or run{' '}
+        and read its host key, the server's unique SSH identity. To confirm it is the right server,
+        compare the fingerprint below with the one in the Lightsail console (or run{' '}
         <code className="font-mono">ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code> on the
-        server). Tulia will refuse any other key from now on.
+        server). From then on Tulia refuses to connect if the identity changes.
       </p>
       {scan.isLoading ? (
         <Skeleton className="h-16" />
@@ -371,7 +372,7 @@ function HostKeyStep({
           <FormError message={pin.error ? errorMessage(pin.error) : null} />
           <div className="flex gap-2">
             <Button onClick={() => pin.mutate()} disabled={pin.isPending}>
-              The fingerprint matches, pin it
+              It matches, confirm this server
             </Button>
             <Button variant="ghost" onClick={() => scan.refetch()}>
               Scan again
