@@ -1,5 +1,5 @@
 /**
- * Runs a stage of an approved plan as one workflow run (Set up new server, Restore, Rehearse, Go live,
+ * Runs a stage of an approved plan as one workflow run (Set up new server, Restore, Test deploys, Go live,
  * Monitor). Stages run in order; each needs the previous one to have succeeded on the same plan version.
  */
 import { approvals, backups, migrations, rehearsals, runSteps, runs, servers } from '@tulia/db';
@@ -23,7 +23,7 @@ const previous: Record<RunnableStage, RunnableStage | null> = {
   monitor: 'cutover',
 };
 
-/** Go-live unlocks after two successful rehearsals on the current plan version (Part F 7.3). */
+/** Go-live unlocks after two successful test deploys on the current plan version (Part F 7.3). */
 export const REQUIRED_REHEARSALS = 2;
 
 export async function passedRehearsals(ctx: AppContext, migrationId: string, planVersion: number) {
@@ -102,7 +102,7 @@ export async function cutoverPreflight(
   return [
     {
       key: 'rehearsals',
-      label: 'Two rehearsals passed',
+      label: 'Two test deploys passed',
       ok: n >= REQUIRED_REHEARSALS,
       detail: `${n} of ${REQUIRED_REHEARSALS} on plan version ${plan.version}.`,
     },
@@ -176,7 +176,7 @@ export const stageGates: Partial<
   cutover: async (ctx, m, plan) => {
     const n = await passedRehearsals(ctx, m.id, plan.version);
     if (n < REQUIRED_REHEARSALS)
-      return `Go-live unlocks after ${REQUIRED_REHEARSALS} successful rehearsals on plan version ${plan.version}; ${n} so far.`;
+      return `Go-live unlocks after ${REQUIRED_REHEARSALS} successful test deploys on plan version ${plan.version}; ${n} so far.`;
     const red = (await cutoverPreflight(ctx, m, plan)).filter((i) => !i.ok);
     return red.length
       ? `Pre-flight is not green: ${red.map((i) => `${i.label} (${i.detail})`).join('; ')}`

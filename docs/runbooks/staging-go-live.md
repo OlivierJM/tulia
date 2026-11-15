@@ -1,12 +1,12 @@
 # Staging go-live (GATE 8)
 
 Moves `testapi.sekela.app` from the Bitnami server to the new Nginx server by moving the static IP. DNS does
-not change. Follow it once, then [rehearse the rollback](rollback.md), then go live again.
+not change. Follow it once, then [try the rollback](rollback.md), then go live again.
 
 ## Before the day
 
-- The migration has passed Set up new server, Restore and two rehearsals on the **current** plan version
-  (the Rehearsals panel says "2 of 2 passed: go-live is unlocked").
+- The migration has passed Set up new server, Restore and two test deploys on the **current** plan version
+  (the Test deploys panel says "2 of 2 passed: go-live is unlocked").
 - The kit's pipeline pull request is merged in `sekela_backend` (GATE 7).
 - Agree a window with the app owner and announce it in `#devops`. Expect a few minutes of maintenance mode.
 - Check that someone other than you can approve.
@@ -18,7 +18,7 @@ In Approvals, request and get approved (each needs the server name typed):
 | Approval | Covers | Type |
 |---|---|---|
 | Go live on the new server | freeze deploys, maintenance on, scheduler off on the old server, final sync, scheduler on and maintenance off on the new one, static IP, CI switch, unfreeze | the new server's name |
-| Restore the final dump | replacing the rehearsal database with the final dump | the new server's name |
+| Restore the final dump | replacing the test deploy database with the final dump | the new server's name |
 | Roll back to the old server | the whole rollback, so it can start at once | the old server's name |
 
 If the plan was regenerated, these approvals are void and must be requested again.
@@ -26,7 +26,7 @@ If the plan was regenerated, these approvals are void and must be requested agai
 ## Pre-flight
 
 On the migration page the Go live stage shows the pre-flight checklist. Every line must be green:
-two rehearsals, PHP policy on the new server, backup verified, health check, go-live approved, rollback
+two test deploys, PHP policy on the new server, backup verified, health check, go-live approved, rollback
 approved, and the team notified (Slack or email configured). "Go live" stays disabled until then.
 
 ## Run it

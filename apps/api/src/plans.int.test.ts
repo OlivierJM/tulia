@@ -290,9 +290,9 @@ describe('stage runs (fake executor)', () => {
     ).toMatch(/ended failure/);
     const locked = await owner.post(`/api/v1/migrations/${id}/stages/cutover/run`);
     expect(locked.status).toBe(409);
-    expect(locked.body.error.message).toMatch(/2 successful rehearsals .* 1 so far/);
+    expect(locked.body.error.message).toMatch(/2 successful test deploys .* 1 so far/);
 
-    // Retry from the failed step: the second rehearsal passes and go-live unlocks.
+    // Retry from the failed step: the second test deploy passes and go-live unlocks.
     expect((await owner.post(`/api/v1/runs/${rehearse.body.runId}/retry`)).status).toBe(200);
     await idle();
     rr = await owner.get(`/api/v1/runs/${rehearse.body.runId}`);

@@ -20,7 +20,7 @@ export const stageLabels: Record<Stage, string> = {
   plan: 'Plan',
   prepare: 'Set up new server',
   restore: 'Restore',
-  rehearse: 'Rehearse',
+  rehearse: 'Test deploys',
   cutover: 'Go live',
   monitor: 'Monitor',
 };
@@ -194,7 +194,7 @@ export const operationMeta: Record<string, OperationMeta> = {
     undo: 'Tulia keeps the previous values and restores them on rollback.',
   },
   DISPATCH_REHEARSAL: {
-    title: 'Rehearse a deploy',
+    title: 'Test deploys a deploy',
     tier: 'additive',
     undo: 'Deploys to the new server only; the previous release stays in releases/.',
   },

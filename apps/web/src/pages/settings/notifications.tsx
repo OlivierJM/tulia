@@ -20,7 +20,7 @@ import { useWorkspace } from './workspace';
 const events = [
   { id: 'approval.requested', label: 'An approval is requested' },
   { id: 'run.failed', label: 'A run fails' },
-  { id: 'rehearsal.result', label: 'A rehearsal finishes' },
+  { id: 'rehearsal.result', label: 'A test deploy finishes' },
   { id: 'cutover.started', label: 'A go-live starts, finishes or is rolled back' },
   { id: 'policy.non_compliant', label: 'A server falls below the PHP policy' },
 ];

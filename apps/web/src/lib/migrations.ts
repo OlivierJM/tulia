@@ -133,7 +133,7 @@ export function useMigration(id: string) {
     queryFn: () => api<MigrationDetail>(`/migrations/${id}`),
     staleTime: 0,
     refetchOnMount: 'always',
-    // Follow live stages (rehearsals report their GitHub run as it progresses).
+    // Follow live stages (test deploys report their GitHub run as it progresses).
     refetchInterval: (q) =>
       Object.values(q.state.data?.stageRuns ?? {}).some((r) =>
         ['queued', 'running', 'waiting_approval'].includes(r.state),

@@ -264,7 +264,7 @@ export default function SetupWizardPage() {
       {step === 2 ? (
         <StepCard
           title="Connect GitHub (optional)"
-          description="Needed for rehearsals and cutover: Tulia updates deploy variables and dispatches the rehearsal workflow."
+          description="Needed for test deploys and cutover: Tulia updates deploy variables and dispatches the test deploy workflow."
           footer={
             <>
               {skip}

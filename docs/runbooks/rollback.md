@@ -37,4 +37,4 @@ on the new server are **not** on the old one. Before declaring the rollback done
 ## Afterwards
 
 - Going live again needs fresh go-live and rollback approvals (the earlier ones were used).
-- Fix the cause, run another rehearsal if code or configuration changed, then start the go-live again.
+- Fix the cause, run another test deploy if code or configuration changed, then start the go-live again.

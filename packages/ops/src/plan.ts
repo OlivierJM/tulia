@@ -1,7 +1,7 @@
 /**
  * Plan generator (Part F 3.4): source discovery + target profile + kit → an ordered list of steps
  * with tiers, each with a plain-English "why" sourced from findings and discovery facts. The order
- * follows Part G (provision, then restore in G.5 order, rehearse twice, go live per G.9, monitor).
+ * follows Part G (provision, then restore in G.5 order, run two test deploys, go live per G.9, monitor).
  */
 import { chooseTargetPhp } from '@tulia/analyzers';
 import {
@@ -348,7 +348,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
         baseDirectory: base,
         phpExecutable: prof.runtime.phpExecutable,
       },
-      'Sets REHEARSAL_HOST, the deploy key and the known_hosts line for the rehearsal workflow. The normal deploy still goes to the old server.',
+      'Sets REHEARSAL_HOST, the deploy key and the known_hosts line for the test deploy workflow. The normal deploy still goes to the old server.',
       ['drift.strict_host_key_checking'],
       'rehearse.set_ci_target',
     );
@@ -371,7 +371,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
         `Real CI deploy number ${n} to the new server, then checks current → newest release, FPM reload, permissions and that .env points at the new server's database. Two passes unlock go-live.`,
         [],
         `rehearse.rehearsal_${n}`,
-        `Rehearsal ${n}`,
+        `Test deploy ${n}`,
       );
     }
   }
@@ -440,7 +440,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     'RESTORE_DATABASE',
     'target',
     { database: prof.database.name },
-    'Replaces the rehearsal data with the final dump.',
+    'Replaces the test deploy data with the final dump.',
     [],
     'cutover.restore_database',
     'Restore the final dump',

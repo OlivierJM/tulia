@@ -56,7 +56,7 @@ export function KitPanel({ migrationId }: { migrationId: string }) {
         <CardTitle>App repository changes</CardTitle>
         <CardDescription>
           The {k.kit} kit v{k.version} for <span className="font-mono">{k.repo}</span>. Merge the
-          pipeline changes before rehearsing; they keep working against the current server.
+          pipeline changes before the test deploys; they keep working against the current server.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">

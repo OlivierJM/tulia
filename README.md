@@ -4,7 +4,7 @@
 
 Tulia is a fleet operations and migration platform for Laravel/PHP servers on AWS Lightsail. It
 registers servers, discovers their real state read-only, flags drift and PHP security findings, and
-plans, approves and runs migrations, with rehearsals and a rehearsed rollback, through a catalog of
+plans, approves and runs migrations, with test deploys and a tested rollback, through a catalog of
 typed, audited operations. Its first job is moving the Sekela backend from Bitnami to clean Nginx +
 PHP-FPM servers.
 
@@ -18,11 +18,11 @@ PHP-FPM servers.
   scheduler and deploy pipeline. Drift rules and the PHP policy (patch floors, end-of-life branches) turn
   that into findings with evidence. Secrets are redacted before anything is stored.
 - **Migrations** — a plan generated from the old server's discovery and the new server's profile, grouped into stages
-  (Set up new server → Restore → Rehearse → Go live → Monitor), each step with a tier and a "why".
+  (Set up new server → Restore → Test deploys → Go live → Monitor), each step with a tier and a "why".
 - **Approvals** — read-only steps need none; additive steps one approval per plan version; each
   destructive step its own approval with the server name typed; the go-live and the rollback one each.
   Editing a plan invalidates its approvals. Someone other than the requester approves.
-- **Rehearsals** — real CI deploys to the new server through the app repository's pipeline (the
+- **Test deploys** — real CI deploys to the new server through the app repository's pipeline (the
   `laravel-release` kit), checked after each run. Go-live unlocks after two pass.
 - **Go-live and rollback** — maintenance mode, final backup and sync, TLS, scheduler switch (never on
   both servers), static IP move and CI switch, with a pre-flight checklist and a Roll back button that

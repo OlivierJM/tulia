@@ -87,9 +87,9 @@ test('new migration wizard → plan review → request approval → approve', as
   await page.goto(runUrl);
   await expect(page.getByText('Succeeded').first()).toBeVisible({ timeout: 60_000 });
 
-  // Rehearse: the kit's pipeline change set opens a PR only with the repo name typed.
+  // Test deploys: the kit's pipeline change set opens a PR only with the repo name typed.
   await page.goto(migrationUrl);
-  await expect(page.getByRole('heading', { name: 'Next: Rehearse' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Next: Test deploys' })).toBeVisible();
   await expect(page.getByText('0 of 2 passed', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Open pull request' }).first().click();
   const openPr = page.getByRole('dialog').getByRole('button', { name: 'Open pull request' });
@@ -101,13 +101,13 @@ test('new migration wizard → plan review → request approval → approve', as
   await openPr.click();
   await expect(page.getByRole('link', { name: /Pull request #\d+/ }).first()).toBeVisible();
 
-  await page.getByRole('button', { name: 'Start Rehearse' }).click();
+  await page.getByRole('button', { name: 'Run test deploys' }).click();
   await expect(page).toHaveURL(/\/runs\//);
   await expect(page.getByText('Succeeded').first()).toBeVisible({ timeout: 60_000 });
   await page.goBack();
   await expect(page.getByText('2 of 2 passed', { exact: false })).toBeVisible();
   await expect(page.getByText('go-live is unlocked', { exact: false })).toBeVisible();
-  await expect(page.getByText('Rehearsal 2', { exact: true })).toBeVisible();
+  await expect(page.getByText('Test deploy 2', { exact: true })).toBeVisible();
   await expectAccessible(page);
 
   // Go live: the pre-flight checklist must be green; the go-live and rollback approvals are missing.

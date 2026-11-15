@@ -22,7 +22,7 @@ interface Transferred {
 
 function transferred(ctx: OpContext): Record<string, Transferred> {
   const t = (ctx.runState.transferred as Record<string, Transferred> | undefined) ?? {};
-  // Backups taken on the new server itself (rollback rehearsals) need no transfer.
+  // Backups taken on the new server itself (rollback test deploys) need no transfer.
   const b = (ctx.runState.backups as Record<string, BackupArtifact> | undefined) ?? {};
   for (const [k, v] of Object.entries(b))
     if (!t[k] && v.serverId === ctx.server?.id)

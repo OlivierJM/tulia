@@ -28,7 +28,7 @@ const purpose: Record<(typeof runnable)[number], string> = {
     'Backs up the old server, verifies the backup, copies it, then restores the database, release, .env and storage on the new server and checks its health.',
   rehearse: 'Two real CI deploys to the new server. Both must pass before go-live unlocks.',
   cutover:
-    'Moves live traffic: maintenance, final sync, scheduler switch and the static IP. A rehearsed rollback stays one click away.',
+    'Moves live traffic: maintenance, final sync, scheduler switch and the static IP. A tested rollback stays one click away.',
   monitor: 'Watches the new server for the agreed window before the old one is stopped.',
 };
 
@@ -36,7 +36,7 @@ const purpose: Record<(typeof runnable)[number], string> = {
 const startLabel: Record<(typeof runnable)[number], string> = {
   prepare: 'Set up the new server',
   restore: 'Start Restore',
-  rehearse: 'Start Rehearse',
+  rehearse: 'Run test deploys',
   cutover: 'Go live',
   monitor: 'Start Monitor',
 };

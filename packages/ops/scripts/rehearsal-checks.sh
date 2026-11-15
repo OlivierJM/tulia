@@ -1,4 +1,4 @@
-# Checks after a rehearsal deploy (Part F 7.2): current → newest release, a new release was activated,
+# Checks after a test deploy deploy (Part F 7.2): current → newest release, a new release was activated,
 # PHP-FPM was reloaded (OPCache flushed), release count, permissions, and the .env database is this
 # server's. Args: $1 base dir, $2 keep releases, $3 deploy user, $4 web user, $5 database, $6 PHP
 # executable, $7 FPM reloads before the deploy, $8 newest release before the deploy.
@@ -9,7 +9,7 @@ bad() { printf '✗ %s\n' "$1"; result "check_$2" 0; failed=1; }
 newest=$(ls "$base/releases" | grep -E '^[0-9]+$' | sort -n | tail -n1)
 current=$(basename "$(readlink -f "$base/current")")
 [[ "$current" == "$newest" ]] && ok "current points to the newest release ($newest)" current_newest || bad "current points to $current, the newest release is $newest" current_newest
-[[ "$newest" -gt "${release_before:-0}" ]] && ok "The rehearsal activated a new release ($release_before → $newest)" new_release || bad "No new release was activated (still $newest)" new_release
+[[ "$newest" -gt "${release_before:-0}" ]] && ok "The test deploy activated a new release ($release_before → $newest)" new_release || bad "No new release was activated (still $newest)" new_release
 v=$(echo "$php" | sed -E 's/^php//')
 reloads_after=$(grep -c 'Reloading in progress' "/var/log/php$v-fpm.log" 2>/dev/null || true)
 if [[ "${reloads_after:-0}" -gt "${reloads_before:-0}" ]]; then

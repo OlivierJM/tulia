@@ -365,7 +365,7 @@ describe('restore onto the new server (Phase 6 acceptance)', () => {
   });
 });
 
-// ------------------------------------------------------------------ Phase 7: rehearsals
+// ------------------------------------------------------------------ Phase 7: test deploys
 
 const fixtures = join(import.meta.dirname, '../../../tests/fixtures');
 const REPO = 'Support-Education/sekela_backend';
@@ -450,14 +450,14 @@ async function ciDeploy(
   return { code: r.exitCode, output: r.output };
 }
 
-describe('rehearsals with the real deploy scripts (Phase 7 acceptance)', () => {
+describe('test deploys with the real deploy scripts (Phase 7 acceptance)', () => {
   let artifacts = '';
   let deployKey = '';
 
   beforeAll(async () => {
     artifacts = buildArtifacts(patchedDeploymentFiles());
     h.github.addRepo(REPO, ['staging.yml', 'deploy-rehearsal.yml']);
-    const r = await h.run('Point CI at the rehearsal target', [
+    const r = await h.run('Point CI at the test deploy target', [
       {
         stepKey: 'ci',
         operationId: 'SET_CI_TARGET',
@@ -475,7 +475,7 @@ describe('rehearsals with the real deploy scripts (Phase 7 acceptance)', () => {
     const [ciStep] = await h.t.db.select().from(runSteps).where(eq(runSteps.runId, r.id));
     expect(r.state, ciStep?.error ?? '').toBe('succeeded');
     deployKey = h.github.repos.get(REPO)!.secrets.get('DEPLOY_SSH_KEY')!;
-    // The fake GitHub runs the rehearsal workflow's deploy job for real.
+    // The fake GitHub runs the test deploy workflow's deploy job for real.
     h.github.onDispatch = async () => {
       const res = await ciDeploy(artifacts, '/var/www/sekela', deployKey);
       return res.code === 0 ? 'success' : 'failure';
@@ -483,7 +483,7 @@ describe('rehearsals with the real deploy scripts (Phase 7 acceptance)', () => {
   }, 600_000);
 
   const rehearse = (attempt: number) =>
-    h.run(`Rehearsal ${attempt}`, [
+    h.run(`Test deploy ${attempt}`, [
       {
         stepKey: `rehearsal_${attempt}`,
         operationId: 'DISPATCH_REHEARSAL',
@@ -503,7 +503,7 @@ describe('rehearsals with the real deploy scripts (Phase 7 acceptance)', () => {
       },
     ]);
 
-  it('passes the first rehearsal on the previous-release path (uploads carried over)', async () => {
+  it('passes the first test deploy on the previous-release path (uploads carried over)', async () => {
     const r = await rehearse(1);
     const [step] = await h.t.db.select().from(runSteps).where(eq(runSteps.runId, r.id));
     expect(r.state, `${step?.error}\n${step?.output.slice(-3000)}`).toBe('succeeded');
@@ -514,19 +514,19 @@ describe('rehearsals with the real deploy scripts (Phase 7 acceptance)', () => {
     expect(step!.output).toContain('PHP-FPM was reloaded');
   });
 
-  it('keeps go-live locked after one rehearsal', async () => {
+  it('keeps go-live locked after one test deploy', async () => {
     const passed = await h.t.db.select().from(rehearsals);
     expect(passed.filter((x) => x.status === 'passed')).toHaveLength(1);
   });
 
-  it('passes the second rehearsal', async () => {
+  it('passes the second test deploy', async () => {
     const r = await rehearse(2);
     const [step] = await h.t.db.select().from(runSteps).where(eq(runSteps.runId, r.id));
     expect(r.state, `${step?.error}\n${step?.output.slice(-3000)}`).toBe('succeeded');
     expect((await box.sh('readlink /var/www/sekela/current')).output.trim()).toBe('releases/3');
     const passed = await h.t.db.select().from(rehearsals);
     expect(passed.filter((x) => x.status === 'passed')).toHaveLength(2);
-    // The rehearsal ran migrations against the new server's own (restored) database.
+    // The test deploy ran migrations against the new server's own (restored) database.
     expect(
       Number(
         (
