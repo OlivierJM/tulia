@@ -13,11 +13,11 @@ PHP-FPM servers.
 ## What it does
 
 - **Servers** — every server with its status, PHP version against the security policy, open findings and
-  last discovery. Adding a server pins its SSH host key before anything runs.
-- **Discovery and findings** — read-only scripts report the OS, PHP, Nginx, database, release layout,
+  last scan. Adding a server pins its SSH host key before anything runs.
+- **Scan and findings** — read-only scripts report the OS, PHP, Nginx, database, release layout,
   scheduler and deploy pipeline. Drift rules and the PHP policy (patch floors, end-of-life branches) turn
   that into findings with evidence. Secrets are redacted before anything is stored.
-- **Migrations** — a plan generated from the old server's discovery and the new server's profile, grouped into stages
+- **Migrations** — a plan generated from the old server's scan and the new server's profile, grouped into stages
   (Set up new server → Restore → Test deploys → Go live → Monitor), each step with a tier and a "why".
 - **Approvals** — read-only steps need none; additive steps one approval per plan version; each
   destructive step its own approval with the server name typed; the go-live and the rollback one each.

@@ -79,7 +79,7 @@ export async function createPlanVersion(
       throw new ApiError(
         409,
         'no_discovery',
-        'Run discovery on the old server first: the plan is built from it.',
+        'Scan the old server first: the plan is built from it.',
       );
     if (!m.profileId) throw badRequest('Choose a server profile for the new server first.');
     const [prof] = await ctx.db

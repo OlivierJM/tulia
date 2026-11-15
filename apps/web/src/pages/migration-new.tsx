@@ -102,7 +102,7 @@ function ServerChoice({
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="font-medium">{s.name}</span>
                 <span className="text-xs text-muted-foreground">
-                  {s.publicIp ?? s.host} · PHP {s.phpVersion ?? 'unknown'} · discovered{' '}
+                  {s.publicIp ?? s.host} · PHP {s.phpVersion ?? 'unknown'} · scanned{' '}
                   <RelativeTime value={s.lastDiscoveryAt} />
                 </span>
               </span>
@@ -224,8 +224,7 @@ export default function NewMigrationPage() {
             <>
               <h2 className="text-base font-semibold">Which server is the app on today?</h2>
               <p className="text-sm text-muted-foreground">
-                The plan is built from its latest discovery. Servers without one cannot be chosen
-                yet.
+                The plan is built from its latest scan. Servers without one cannot be chosen yet.
               </p>
               <ServerChoice
                 servers={servers}

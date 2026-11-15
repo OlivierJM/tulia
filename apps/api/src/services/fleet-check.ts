@@ -1,5 +1,5 @@
 /**
- * Daily fleet check (Part E.6): CHECK_PHP_POLICY on every discovered server, one audited read-only
+ * Daily fleet check (Part E.6): CHECK_PHP_POLICY on every scanned server, one audited read-only
  * run per workspace. Non-compliance raises a finding and a notification.
  */
 import { servers, workspaces } from '@tulia/db';

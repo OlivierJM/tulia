@@ -59,7 +59,7 @@ export default function ServerDetailPage() {
   const discover = useMutation({
     mutationFn: () => api<{ runId: string }>(`/servers/${serverId}/discover`, { body: {} }),
     onSuccess: (r) => {
-      toast.success('Discovery started');
+      toast.success('Scan started');
       qc.invalidateQueries({ queryKey: ['runs'] });
       navigate({ to: '/runs/$runId', params: { runId: r.runId } });
     },
@@ -136,7 +136,7 @@ export default function ServerDetailPage() {
               canRun ? (
                 <Button onClick={() => discover.mutate()} disabled={discover.isPending}>
                   <ScanSearch aria-hidden="true" />
-                  Run discovery
+                  Scan server
                 </Button>
               ) : null
             ) : canWrite ? (
@@ -152,7 +152,7 @@ export default function ServerDetailPage() {
         {dialog === 'upload' ? (
           <DialogContent
             side="right"
-            title="Upload a discovery report"
+            title="Upload a scan report"
             description="Read-only facts from tulia-discover.sh, for servers Tulia cannot reach yet."
           >
             <UploadReport
@@ -169,7 +169,7 @@ export default function ServerDetailPage() {
           <DialogContent
             side="right"
             title="Connect to this server"
-            description="Confirm the host key, add a key and run discovery."
+            description="Confirm the host key, add a key and scan it."
           >
             <AddServerFlow
               startAt={1}
@@ -191,7 +191,7 @@ export default function ServerDetailPage() {
           <TabsTrigger value="findings">
             Findings{s.openFindings ? ` (${s.openFindings})` : ''}
           </TabsTrigger>
-          <TabsTrigger value="discovery">Discovery</TabsTrigger>
+          <TabsTrigger value="discovery">Scan results</TabsTrigger>
           <TabsTrigger value="runs">Runs</TabsTrigger>
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="activity">Activity</TabsTrigger>
@@ -226,7 +226,7 @@ export default function ServerDetailPage() {
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle>Discovery</CardTitle>
+                <CardTitle>Scan results</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-2 text-sm">
                 <p>
@@ -329,7 +329,7 @@ function FindingItems({ items, showServer }: { items: Finding[]; showServer?: bo
       <EmptyState
         icon={ListChecks}
         title="No open findings"
-        description="Discovery, drift scans and policy checks add findings here when something needs attention."
+        description="Scans, drift checks and policy checks add findings here when something needs attention."
       />
     );
   }
@@ -424,8 +424,8 @@ function DiscoveryTab({ serverId }: { serverId: string }) {
     return (
       <EmptyState
         icon={FileSearch}
-        title="No discovery yet"
-        description="Run discovery to read this server's system, PHP, web server, database, app and release layout. Discovery never changes the server."
+        title="No scan yet"
+        description="Scan this server to read its system, PHP, web server, database, app and release layout. A scan never changes the server."
       />
     );
   }

@@ -8,13 +8,13 @@ gone live, rolled back once, gone live again and signed off.
 | | Staging | Production |
 |---|---|---|
 | Static IP | 35.158.230.232 | 3.77.248.246 (confirm in Lightsail) |
-| Profile | `sekela-staging` | `sekela-production`, created from it after production discovery (open item H.2) |
+| Profile | `sekela-staging` | `sekela-production`, created from it after scanning production (open item H.2) |
 | CI host variable | `STAGING_HOST` | the production workflow's host variable (set in the profile's `ci` section) |
 | Window | any time | agreed with the app owner, outside business hours, with someone on call |
 
 ## Steps
 
-1. [Register](register-a-server.md) the production Bitnami server and run discovery. Compare its findings
+1. [Register](register-a-server.md) the production Bitnami server and run a scan. Compare its findings
    with staging's; resolve or accept any new ones.
 2. Create the production profile. v1.0 has no profile editor in the UI: copy
    `policies/profiles/sekela-staging.yaml` to `sekela-production.yaml`, change the name, domain, static IP

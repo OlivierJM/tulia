@@ -1,6 +1,6 @@
 # Register a real server (GATE 2)
 
-Until this runbook is done Tulia only touches simulated servers. Discovery is read-only, so this is the
+Until this runbook is done Tulia only touches simulated servers. A scan is read-only, so this is the
 safe first contact with a real server.
 
 ## Before you start
@@ -18,7 +18,7 @@ safe first contact with a real server.
 3. **Add the server.** Servers → Add server: choose the instance, then compare the host key fingerprint with
    the one Lightsail (or the server's console, `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`) shows.
    Confirm only if they match; Tulia pins it and refuses any other key later.
-4. **Add the SSH key and discover.** Paste the private key (stored encrypted, never shown again). Discovery
+4. **Add the SSH key and scan.** Paste the private key (stored encrypted, never shown again). The scan
    starts and its run streams on screen.
 
 ## Check
@@ -26,7 +26,7 @@ safe first contact with a real server.
 - The server page shows the OS, PHP version, Nginx, database, release layout and scheduler.
 - Findings list drift and PHP policy issues with evidence; no secret values appear anywhere (passwords
   show as `[redacted]`).
-- Audit log: `server.created`, `server.host_key_pinned`, and `operation.executed` for each discovery step.
+- Audit log: `server.created`, `server.host_key_pinned`, and `operation.executed` for each scan step.
 
 ## If something is wrong
 

@@ -114,7 +114,7 @@ export const CHECK_COMPATIBILITY = defineOperation({
   execute: async (input, ctx) => {
     if (!ctx.server) throw new Error('CHECK_COMPATIBILITY needs the old server');
     const d = await latestDiscovery(ctx.db, ctx.server.id);
-    if (!d) throw new Error('Run discovery on the old server first.');
+    if (!d) throw new Error('Scan the old server first.');
     const data = d.data as unknown as DiscoveryData;
     const facts: ComposerFacts = data.app.composer;
     const policy = phpPolicy();

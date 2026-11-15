@@ -24,16 +24,16 @@ test('add server in three steps, pin the host key, discover and see drift', asyn
   await dialog.getByLabel('SSH key').selectOption({ label: 'Add a new key…' });
   await dialog.getByLabel('Key name').fill('crm-key');
   await dialog.getByLabel('Private key').fill(generateEd25519('e2e').privateKey);
-  await dialog.getByRole('button', { name: 'Save key and run discovery' }).click();
+  await dialog.getByRole('button', { name: 'Save key and run a scan' }).click();
 
   await expect(page).toHaveURL(/\/runs\//);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Discover crm-bitnami');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Scan crm-bitnami');
   await expect(page.getByText('Succeeded').first()).toBeVisible({ timeout: 30_000 });
   await expectAccessible(page);
 
   await page.goto('/servers');
   await page.getByRole('link', { name: 'crm-bitnami' }).click();
-  await page.getByRole('tab', { name: 'Discovery' }).click();
+  await page.getByRole('tab', { name: 'Scan results' }).click();
   await page.getByRole('tab', { name: 'Release layout' }).click();
   await expect(page.getByText('/opt/bitnami/nginx/html').first()).toBeVisible();
   await expectAccessible(page);
@@ -48,7 +48,7 @@ test('operations catalog shows scripts and hashes', async ({ page }) => {
   await page.goto('/operations');
   await expect(page.getByRole('heading', { level: 1, name: 'Operations' })).toBeVisible();
   await expectAccessible(page);
-  await page.getByRole('button', { name: /Discover app/ }).click();
+  await page.getByRole('button', { name: /Scan app/ }).click();
   await expect(page.getByText(/sha256 [0-9a-f]{64}/)).toBeVisible();
   await expectAccessible(page);
 });

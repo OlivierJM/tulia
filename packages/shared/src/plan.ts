@@ -16,7 +16,7 @@ export const stages = [
 export type Stage = (typeof stages)[number];
 
 export const stageLabels: Record<Stage, string> = {
-  discover: 'Discover',
+  discover: 'Scan',
   plan: 'Plan',
   prepare: 'Set up new server',
   restore: 'Restore',
@@ -62,15 +62,15 @@ export interface OperationMeta {
 /** Every operation in Part E.5, so plans can be generated before each phase implements its script. */
 export const operationMeta: Record<string, OperationMeta> = {
   SCAN_HOST_KEY: { title: 'Scan host key', tier: 'read', undo: 'Nothing to undo; reads only.' },
-  DISCOVER_SERVER: { title: 'Discover server', tier: 'read', undo: 'Nothing to undo; reads only.' },
+  DISCOVER_SERVER: { title: 'Scan server', tier: 'read', undo: 'Nothing to undo; reads only.' },
   DISCOVER_RUNTIME: {
-    title: 'Discover runtime',
+    title: 'Scan runtime',
     tier: 'read',
     undo: 'Nothing to undo; reads only.',
   },
-  DISCOVER_APP: { title: 'Discover app', tier: 'read', undo: 'Nothing to undo; reads only.' },
+  DISCOVER_APP: { title: 'Scan app', tier: 'read', undo: 'Nothing to undo; reads only.' },
   DISCOVER_PIPELINE: {
-    title: 'Discover deploy pipeline',
+    title: 'Scan deploy pipeline',
     tier: 'read',
     undo: 'Nothing to undo; reads only.',
   },
@@ -237,7 +237,7 @@ export interface PlanStep {
   /** Which server the step runs on. */
   server: 'source' | 'target' | 'none';
   input: Record<string, unknown>;
-  /** "Why this step" (plain English, sourced from findings and discovery). */
+  /** "Why this step" (plain English, sourced from findings and scan). */
   why: string;
   /** Finding rules this step resolves, for the review panel. */
   resolves: string[];

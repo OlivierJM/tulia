@@ -339,7 +339,7 @@ function HostKeyStep({
             </Button>
             <Button variant="ghost" onClick={onUpload}>
               <Upload aria-hidden="true" />
-              Upload a discovery report instead
+              Upload a scan report instead
             </Button>
           </div>
         </div>
@@ -415,7 +415,7 @@ function KeyAndDiscoverStep({
     <div className="flex flex-col gap-4">
       <p className="text-sm">
         Choose the private key Tulia should use. It is stored encrypted and only used by catalog
-        operations. Discovery only reads the server.
+        operations. A scan only reads the server.
       </p>
       {items.length > 0 ? (
         <Field label="SSH key">
@@ -469,7 +469,7 @@ function KeyAndDiscoverStep({
             go.isPending || (useNew ? !newKey.name || newKey.privateKey.length < 64 : !keyId)
           }
         >
-          {go.isPending ? 'Starting…' : 'Save key and run discovery'}
+          {go.isPending ? 'Starting…' : 'Save key and run a scan'}
         </Button>
         <Button variant="ghost" onClick={onUpload}>
           Upload a report instead
@@ -494,8 +494,8 @@ export function UploadReport({ server, onDone }: { server: Server; onDone: () =>
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm">
-        For servers Tulia cannot reach yet: run the read-only discovery script on the server, then
-        upload the report it writes.
+        For servers Tulia cannot reach yet: run the read-only scan script on the server, then upload
+        the report it writes.
       </p>
       <CodeBlock>{`sudo bash tulia-discover.sh /opt/bitnami/nginx/html php\n# then copy the /tmp/tulia-discovery-*.txt file it prints`}</CodeBlock>
       <label className="flex flex-col gap-1.5 text-sm font-medium">

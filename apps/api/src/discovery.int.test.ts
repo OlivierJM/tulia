@@ -87,9 +87,7 @@ describe('add server, pin, discover (fake executor)', () => {
 
   it('streams run events over SSE with Last-Event-ID resume', async () => {
     const runs = await owner.get('/api/v1/runs');
-    const runId = runs.body.items.find((r: { title: string }) =>
-      r.title.startsWith('Discover'),
-    )!.id;
+    const runId = runs.body.items.find((r: { title: string }) => r.title.startsWith('Scan'))!.id;
     const all = await owner.request({ method: 'GET', url: `/api/v1/runs/${runId}/events` });
     expect(all.raw.headers['content-type']).toMatch(/text\/event-stream/);
     const ids = [...all.raw.body.matchAll(/^id: (\d+)$/gm)].map((m) => Number(m[1]));

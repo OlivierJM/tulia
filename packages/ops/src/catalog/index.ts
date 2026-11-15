@@ -21,7 +21,7 @@ export const operations: AnyOperation[] = [
   ...ipsecOperations,
 ];
 
-/** The steps of a full read-only discovery run (Run discovery). */
+/** The steps of a full read-only scan run (Scan server). */
 export const discoverySteps = [
   'DISCOVER_SERVER',
   'DISCOVER_RUNTIME',

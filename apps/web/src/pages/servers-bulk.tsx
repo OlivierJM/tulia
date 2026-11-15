@@ -4,7 +4,7 @@ import { ScanSearch } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, errorMessage } from '../lib/api';
 
-/** Bulk "Run discovery" on the selected servers. */
+/** Bulk "Scan servers" on the selected servers. */
 export function BulkDiscoverButton({
   serverIds,
   onDone,
@@ -20,7 +20,7 @@ export function BulkDiscoverButton({
       }),
     onSuccess: (r) => {
       toast.success(
-        `Discovery started on ${r.started.length} server${r.started.length === 1 ? '' : 's'}`,
+        `Scan started on ${r.started.length} server${r.started.length === 1 ? '' : 's'}`,
         {
           description: r.skipped.length
             ? `${r.skipped.length} skipped: ${r.skipped[0]?.reason}`
@@ -40,7 +40,7 @@ export function BulkDiscoverButton({
       onClick={() => run.mutate()}
     >
       <ScanSearch aria-hidden="true" />
-      Run discovery{serverIds.length ? ` (${serverIds.length})` : ''}
+      Scan servers{serverIds.length ? ` (${serverIds.length})` : ''}
     </Button>
   );
 }

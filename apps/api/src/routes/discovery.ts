@@ -38,7 +38,7 @@ export async function startDiscovery(
 ) {
   const server = await getServer(ctx, workspaceId, serverId);
   if (!server.hostKeyPinnedAt)
-    throw conflict(`Pin the host key of ${server.name} before running discovery.`);
+    throw conflict(`Pin the host key of ${server.name} before scanning it.`);
   const prev = await latestDiscovery(ctx.db, server.id);
   const prevBase = (prev?.data as { app?: { baseDirectory?: string } } | undefined)?.app
     ?.baseDirectory;
@@ -52,7 +52,7 @@ export async function startDiscovery(
   const runId = await createRun(ctx.db, ctx.registry, {
     workspaceId,
     kind: 'operation',
-    title: `Discover ${server.name}`,
+    title: `Scan ${server.name}`,
     createdBy: actorId,
     steps: discoverySteps.map((op) => ({
       stepKey: op,

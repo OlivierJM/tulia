@@ -54,7 +54,7 @@ export default function PoliciesPage() {
     <>
       <PageHeader
         title="Policies"
-        description="Rules Tulia checks on every server, daily and after each discovery. They are data files, so they can change without a Tulia release."
+        description="Rules Tulia checks on every server, daily and after each scan. They are data files, so they can change without a Tulia release."
       />
       {!d ? (
         <Skeleton className="h-96" />
@@ -161,8 +161,8 @@ export default function PoliciesPage() {
             <CardHeader>
               <CardTitle>Drift rules</CardTitle>
               <CardDescription>
-                What discovery flags in deploy scripts, cron, workflows, .env (key names only) and
-                the database.
+                What a scan flags in deploy scripts, cron, workflows, .env (key names only) and the
+                database.
               </CardDescription>
             </CardHeader>
             <CardContent>

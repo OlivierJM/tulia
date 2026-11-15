@@ -159,7 +159,7 @@ export default function MigrationPage() {
             title="Blocked"
             happened={`${d.blockingFindings.length} blocking finding${d.blockingFindings.length === 1 ? '' : 's'}: ${d.blockingFindings.map((f) => f.title).join('; ')}.`}
             unchanged="Nothing has run. The plan cannot be approved until these are resolved."
-            next="Fix the cause (for example the profile's PHP version or extensions), run discovery again, then regenerate the plan."
+            next="Fix the cause (for example the profile's PHP version or extensions), run a scan again, then regenerate the plan."
           />
         </div>
       ) : null}
@@ -186,7 +186,7 @@ export default function MigrationPage() {
                     <RelativeTime value={plan.createdAt} />. {plan.steps.length} steps.
                   </>
                 ) : (
-                  "No plan yet. Generate one from the old server's discovery and the new server's profile."
+                  "No plan yet. Generate one from the old server's scan and the new server's profile."
                 )}
               </CardDescription>
             </CardHeader>

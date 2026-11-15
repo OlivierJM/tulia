@@ -1,6 +1,6 @@
 /**
- * Plan generator (Part F 3.4): source discovery + target profile + kit → an ordered list of steps
- * with tiers, each with a plain-English "why" sourced from findings and discovery facts. The order
+ * Plan generator (Part F 3.4): source scan + target profile + kit → an ordered list of steps
+ * with tiers, each with a plain-English "why" sourced from findings and scan facts. The order
  * follows Part G (provision, then restore in G.5 order, run two test deploys, go live per G.9, monitor).
  */
 import { chooseTargetPhp } from '@tulia/analyzers';
