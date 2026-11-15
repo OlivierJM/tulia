@@ -146,7 +146,7 @@ export default function ServersPage() {
           description={
             search.q || search.status || search.policy
               ? 'Try a different search or clear the filters.'
-              : 'Add a server to scan its real state, find drift and check PHP against the security policy.'
+              : 'Add a server to scan its real state, find setup issues and check PHP against the security policy.'
           }
           action={
             search.q || search.status || search.policy ? (

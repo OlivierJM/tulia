@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
   await login(page);
 });
 
-test('add server in three steps, pin the host key, discover and see drift', async ({ page }) => {
+test('add server in three steps, pin the host key, scan and see setup issues', async ({ page }) => {
   await page.goto('/servers');
   await page.getByRole('button', { name: 'Add server' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Add server' });

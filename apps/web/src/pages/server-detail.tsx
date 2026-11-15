@@ -329,7 +329,7 @@ function FindingItems({ items, showServer }: { items: Finding[]; showServer?: bo
       <EmptyState
         icon={ListChecks}
         title="No open findings"
-        description="Scans, drift checks and policy checks add findings here when something needs attention."
+        description="Scans, setup checks and policy checks add findings here when something needs attention."
       />
     );
   }

@@ -85,9 +85,9 @@ export const DISCOVER_PIPELINE = discoverOp(
 
 export const SCAN_DRIFT = defineOperation({
   id: 'SCAN_DRIFT',
-  title: 'Scan for drift',
+  title: 'Check for setup issues',
   description:
-    'Checks the latest scan against the drift rules: Bitnami paths, disabled host key checking, chmod 777, sudo outside the allowlist, APP_DEBUG, duplicate .env keys, a root database user and more. Reports .env key names only.',
+    'Checks the latest scan against the setup checks: Bitnami paths, disabled host key checking, chmod 777, sudo outside the allowlist, APP_DEBUG, duplicate .env keys, a root database user and more. Reports .env key names only.',
   tier: 'read',
   kind: 'local',
   input: z.object({

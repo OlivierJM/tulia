@@ -3,7 +3,7 @@
 **Move and run your Lightsail fleet with confidence.**
 
 Tulia is a fleet operations and migration platform for Laravel/PHP servers on AWS Lightsail. It
-registers servers, discovers their real state read-only, flags drift and PHP security findings, and
+registers servers, discovers their real state read-only, flags setup issues and PHP security findings, and
 plans, approves and runs migrations, with test deploys and a tested rollback, through a catalog of
 typed, audited operations. Its first job is moving the Sekela backend from Bitnami to clean Nginx +
 PHP-FPM servers.
@@ -15,7 +15,7 @@ PHP-FPM servers.
 - **Servers** — every server with its status, PHP version against the security policy, open findings and
   last scan. Adding a server pins its SSH host key before anything runs.
 - **Scan and findings** — read-only scripts report the OS, PHP, Nginx, database, release layout,
-  scheduler and deploy pipeline. Drift rules and the PHP policy (patch floors, end-of-life branches) turn
+  scheduler and deploy pipeline. Setup checks and the PHP policy (patch floors, end-of-life branches) turn
   that into findings with evidence. Secrets are redacted before anything is stored.
 - **Migrations** — a plan generated from the old server's scan and the new server's profile, grouped into stages
   (Set up new server → Restore → Test deploys → Go live → Monitor), each step with a tier and a "why".
@@ -135,7 +135,7 @@ pnpm e2e         # Playwright + axe against the demo workspace
 The dev demo signs in with `demo@tulia.local` / `tulia-demo-password`.
 
 Repository layout: `apps/` (api, worker, web, cli), `packages/` (db, ops, analyzers, integrations,
-shared, ui), `kits/laravel-release`, `policies/` (drift rules, PHP policy, profiles), `templates/`
+shared, ui), `kits/laravel-release`, `policies/` (setup checks in drift-rules.yaml, PHP policy, profiles), `templates/`
 (Nginx, PHP-FPM, sudoers, cron, logrotate, IPsec), `tests/` (E2E and container fixtures).
 
 ## Documentation

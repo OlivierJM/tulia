@@ -74,7 +74,11 @@ export const operationMeta: Record<string, OperationMeta> = {
     tier: 'read',
     undo: 'Nothing to undo; reads only.',
   },
-  SCAN_DRIFT: { title: 'Scan for drift', tier: 'read', undo: 'Nothing to undo; reads only.' },
+  SCAN_DRIFT: {
+    title: 'Check for setup issues',
+    tier: 'read',
+    undo: 'Nothing to undo; reads only.',
+  },
   CHECK_PHP_POLICY: {
     title: 'Check PHP security policy',
     tier: 'read',

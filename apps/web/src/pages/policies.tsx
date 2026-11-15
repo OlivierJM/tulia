@@ -159,7 +159,7 @@ export default function PoliciesPage() {
           </div>
           <Card>
             <CardHeader>
-              <CardTitle>Drift rules</CardTitle>
+              <CardTitle>Setup checks</CardTitle>
               <CardDescription>
                 What a scan flags in deploy scripts, cron, workflows, .env (key names only) and the
                 database.
