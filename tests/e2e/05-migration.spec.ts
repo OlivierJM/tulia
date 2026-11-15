@@ -116,7 +116,7 @@ test('new migration wizard → plan review → request approval → approve', as
   await expect(preflight.getByText('(not ready)')).toHaveCount(2);
   await expect(page.getByRole('button', { name: 'Go live' })).toBeDisabled();
   const approvals: [RegExp, string][] = [
-    [/Cut over to the new server.*sekela-staging-e2e/, 'sekela-staging-e2e'],
+    [/Go live on the new server.*sekela-staging-e2e/, 'sekela-staging-e2e'],
     [/Restore the final dump.*sekela-staging-e2e/, 'sekela-staging-e2e'],
     [/Roll back to the old server.*sekela-staging-bitnami/, 'sekela-staging-bitnami'],
   ];
@@ -127,7 +127,7 @@ test('new migration wizard → plan review → request approval → approve', as
       .getByRole('button', { name })
       .filter({ hasNotText: 'Sekela staging to Nginx' });
     await mine.click();
-    if (String(name).startsWith('/Cut'))
+    if (String(name).startsWith('/Go live'))
       await expect(page.getByText(/steps this approval covers/)).toBeVisible();
     await page.getByLabel(/Type the server name to approve/).fill(server);
     await page.getByRole('button', { name: 'Approve', exact: true }).click();

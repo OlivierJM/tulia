@@ -36,7 +36,7 @@ for (const scheme of ['light', 'dark'] as const) {
 test('server detail shows issues and activity', async ({ page }) => {
   await page.goto('/servers');
   await page.getByRole('link', { name: 'reports-worker' }).click();
-  await page.getByRole('tab', { name: /Findings/ }).click();
+  await page.getByRole('tab', { name: /Issues/ }).click();
   await expect(page.getByText('PHP 8.3.35 is below the security floor')).toBeVisible();
   await expectAccessible(page);
 });
@@ -52,7 +52,7 @@ test('overview tiles lead to filtered lists, and issues export as CSV', async ({
   await page.goto('/');
   await page.getByRole('link', { name: 'High', exact: true }).click();
   await expect(page).toHaveURL(/\/issues\?severity=high/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Findings' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Issues' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'High', pressed: true })).toBeVisible();
   const csv = page.getByRole('link', { name: 'Export CSV' });
   await expect(csv).toHaveAttribute('href', /findings\.csv\?status=open&severity=high/);
@@ -79,7 +79,7 @@ test('the bell lists pending approvals and notifications', async ({ page }) => {
 
 test('the optional AI advisor explains an issue once an owner switches it on', async ({ page }) => {
   await page.goto('/issues');
-  await expect(page.getByRole('heading', { level: 1, name: 'Findings' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Issues' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Explain' })).toHaveCount(0);
   await page.goto('/settings');
   const toggle = page.getByLabel('Explain issues with the AI advisor');

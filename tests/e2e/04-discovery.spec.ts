@@ -39,7 +39,7 @@ test('add server in three steps, confirm its identity, scan and see setup issues
   await page.getByRole('tab', { name: 'Release layout' }).click();
   await expect(page.getByText('/opt/bitnami/nginx/html').first()).toBeVisible();
   await expectAccessible(page);
-  await page.getByRole('tab', { name: /Findings/ }).click();
+  await page.getByRole('tab', { name: /Issues/ }).click();
   await expect(page.getByText('World-writable files (chmod -R 777)')).toBeVisible();
   await page.getByRole('button', { name: 'High', exact: true }).click();
   await expect(page.getByText('World-writable files (chmod -R 777)')).toBeVisible();
