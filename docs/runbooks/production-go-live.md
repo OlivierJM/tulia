@@ -1,7 +1,7 @@
-# Production cutover
+# Production go-live
 
-The same flow as [staging](staging-cutover.md), with production's own facts. Start only after staging has
-been cut over, rolled back once, cut over again and signed off.
+The same flow as [staging](staging-go-live.md), with production's own facts. Start only after staging has
+gone live, rolled back once, gone live again and signed off.
 
 ## Differences from staging
 

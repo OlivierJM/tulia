@@ -1,7 +1,7 @@
 # HEALTH_CHECK: services, artisan about as the web user, HTTPS through --resolve to this server, the
 # database, and the deploy hook prerequisites (G.4). Read-only.
 # Scope: full (after restore), monitor (full plus log errors, disk and certificate expiry, after
-# cutover), site (Nginx, PHP-FPM and the site answering; used on the old server after a rollback).
+# go-live), site (Nginx, PHP-FPM and the site answering; used on the old server after a rollback).
 # Args: $1 domain, $2 php executable, $3 base dir, $4 web user, $5 deploy user, $6 scope.
 domain="$1"; php="$2"; base="${3%/}"; web="$4"; deployer="$5"; scope="${6:-full}"
 failed=0

@@ -173,7 +173,7 @@ function OpenPrDialog({
   return (
     <DialogContent
       title="Open a pull request"
-      description={`Tulia pushes a branch to ${repo}, opens a pull request and adds the repository variables with today's values (merging changes nothing until cutover).`}
+      description={`Tulia pushes a branch to ${repo}, opens a pull request and adds the repository variables with today's values (merging changes nothing until go-live).`}
     >
       <div className="flex flex-col gap-4">
         <Field label={`Type the repository name to confirm (${repo})`}>

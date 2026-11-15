@@ -249,7 +249,7 @@ export default function SetupWizardPage() {
           description={
             demo
               ? 'The demo workspace already has a simulated AWS connection. You can continue.'
-              : 'Tulia reads your Lightsail instances and, during cutover, moves the static IP. Use a dedicated IAM user.'
+              : 'Tulia reads your Lightsail instances and, during go-live, moves the static IP. Use a dedicated IAM user.'
           }
           footer={
             <>

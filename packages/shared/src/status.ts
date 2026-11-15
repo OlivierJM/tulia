@@ -12,7 +12,7 @@ export const tierLabels: Record<Tier, string> = {
   read: 'Read-only',
   additive: 'Additive',
   destructive: 'Destructive',
-  cutover: 'Cutover',
+  cutover: 'Go live',
 };
 
 export const tierExplanations: Record<Tier, string> = {

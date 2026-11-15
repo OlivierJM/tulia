@@ -7,7 +7,7 @@ instance:
   availabilityZone: eu-central-1a
   blueprint: nginx # Lightsail-vendor Nginx blueprint, not Bitnami
   bundle: small_3_0 # >= 2 GB RAM, ~60 GB SSD, dual-stack
-  staticIp: 35.158.230.232 # must move to the target at cutover
+  staticIp: 35.158.230.232 # must move to the target at go-live
   staticIpName: sekela-staging-ip
   domain: testapi.sekela.app
 ssh: { user: deploy, port: 22 }

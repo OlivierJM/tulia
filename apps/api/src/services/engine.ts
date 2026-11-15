@@ -77,7 +77,7 @@ export function createRunner(
   return new PgBossRunner(new PgBoss(ctx.config.DATABASE_URL));
 }
 
-/** Keeps the migration's status in step with its cutover and rollback runs, and tells the team. */
+/** Keeps the migration's status in step with its go-live and rollback runs, and tells the team. */
 async function migrationRunFinished(
   ctx: Omit<AppContext, 'engine' | 'runner' | 'registry'>,
   run: typeof runs.$inferSelect,
@@ -97,7 +97,7 @@ async function migrationRunFinished(
     event: run.workflow === 'cutover' ? 'cutover.finished' : 'cutover.rolled_back',
     title:
       run.workflow === 'cutover'
-        ? `Cutover ${ok ? 'finished' : 'failed'}: ${m.name}`
+        ? `Go-live ${ok ? 'finished' : 'failed'}: ${m.name}`
         : `Rollback ${ok ? 'finished' : 'failed'}: ${m.name}`,
     body: ok
       ? run.workflow === 'cutover'

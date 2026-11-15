@@ -23,7 +23,7 @@ interface NotificationItem {
   createdAt: string;
 }
 
-/** The bell (Part D.3): pending approvals and recent notifications (failed runs, cutover events). */
+/** The bell (Part D.3): pending approvals and recent notifications (failed runs, go-live events). */
 export function NotificationsMenu({ pendingApprovals }: { pendingApprovals: number }) {
   const qc = useQueryClient();
   const navigate = useNavigate();

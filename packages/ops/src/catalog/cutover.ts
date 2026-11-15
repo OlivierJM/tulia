@@ -1,5 +1,5 @@
 /**
- * Cutover and rollback operations (Part G.9): maintenance mode, the final file sync, TLS, the static
+ * Go-live and rollback operations (Part G.9): maintenance mode, the final file sync, TLS, the static
  * IP move and the new-writes check. Secret material (the TLS key) is moved in memory only.
  */
 import { migrations, servers } from '@tulia/db';
@@ -354,7 +354,7 @@ export const CHECK_NEW_WRITES = defineOperation({
     if (input.mode === 'compare') {
       const rec = (await migrationRow(ctx))?.draft.cutoverFingerprint as Fingerprint | undefined;
       if (!rec) {
-        ctx.log('No fingerprint was recorded at cutover, so new writes cannot be ruled out.');
+        ctx.log('No fingerprint was recorded at go-live, so new writes cannot be ruled out.');
       } else {
         newWrites = rec.fingerprint !== fingerprint;
         const names = new Set([...Object.keys(rec.sums), ...Object.keys(sums)]);
@@ -362,7 +362,7 @@ export const CHECK_NEW_WRITES = defineOperation({
         ctx.log(
           newWrites
             ? `The app wrote to ${changedTables.length} tables after cutover: ${changedTables.join(', ')}. Reconcile them before declaring the rollback done.`
-            : 'No new writes since cutover.',
+            : 'No new writes since go-live.',
         );
       }
     }

@@ -1,6 +1,6 @@
 /**
  * Plans and approvals (Part B.3 #5, F 3.4). Approvals are bound to a plan version, an operation,
- * a server and an expiry; editing a plan invalidates them; destructive and cutover steps need an
+ * a server and an expiry; editing a plan invalidates them; destructive and go-live steps need an
  * individual approval with the server name typed; blocking findings prevent plan approval.
  */
 import {

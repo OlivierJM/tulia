@@ -383,7 +383,7 @@ export const INSTALL_SCHEDULER = defineOperation({
   id: 'INSTALL_SCHEDULER',
   title: 'Install the scheduler (disabled)',
   description:
-    "Adds the Laravel schedule:run cron entry to the deploy user's crontab, commented out. ENABLE_SCHEDULER turns it on at cutover so it never runs on two servers.",
+    "Adds the Laravel schedule:run cron entry to the deploy user's crontab, commented out. ENABLE_SCHEDULER turns it on at go-live so it never runs on two servers.",
   tier: 'additive',
   kind: 'ssh',
   script: 'install-scheduler.sh',

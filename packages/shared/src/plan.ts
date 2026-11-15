@@ -21,7 +21,7 @@ export const stageLabels: Record<Stage, string> = {
   prepare: 'Prepare target',
   restore: 'Restore',
   rehearse: 'Rehearse',
-  cutover: 'Cut over',
+  cutover: 'Go live',
   monitor: 'Monitor',
 };
 
@@ -33,11 +33,11 @@ export const sectionLabels: Record<PlanSection, string> = {
 };
 
 /**
- * Cutover and rollback are each approved once as a group (G.9 step 1), with the server name typed.
+ * Go-live and rollback are each approved once as a group (G.9 step 1), with the server name typed.
  * Destructive steps inside them (the final database restore) still need their own approval.
  */
 export const approvalGroups = {
-  cutover: { title: 'Cut over to the new server', server: 'target' },
+  cutover: { title: 'Go live on the new server', server: 'target' },
   rollback: { title: 'Roll back to the old server', server: 'source' },
 } as const;
 export type ApprovalGroup = keyof typeof approvalGroups;

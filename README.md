@@ -18,13 +18,13 @@ PHP-FPM servers.
   scheduler and deploy pipeline. Drift rules and the PHP policy (patch floors, end-of-life branches) turn
   that into findings with evidence. Secrets are redacted before anything is stored.
 - **Migrations** — a plan generated from the source discovery and a target profile, grouped into stages
-  (Prepare target → Restore → Rehearse → Cut over → Monitor), each step with a tier and a "why".
+  (Prepare target → Restore → Rehearse → Go live → Monitor), each step with a tier and a "why".
 - **Approvals** — read-only steps need none; additive steps one approval per plan version; each
-  destructive step its own approval with the server name typed; the cutover and the rollback one each.
+  destructive step its own approval with the server name typed; the go-live and the rollback one each.
   Editing a plan invalidates its approvals. Someone other than the requester approves.
 - **Rehearsals** — real CI deploys to the new server through the app repository's pipeline (the
-  `laravel-release` kit), checked after each run. Cutover unlocks after two pass.
-- **Cutover and rollback** — maintenance mode, final backup and sync, TLS, scheduler switch (never on
+  `laravel-release` kit), checked after each run. Go-live unlocks after two pass.
+- **Go-live and rollback** — maintenance mode, final backup and sync, TLS, scheduler switch (never on
   both servers), static IP move and CI switch, with a pre-flight checklist and a Roll back button that
   stays until the owner signs off.
 - **Audit** — every operation, approval and change is an append-only audit event, exportable as CSV.
@@ -117,8 +117,8 @@ To upgrade, pull or build the new image and run `docker compose up -d`; migratio
 
 - [Install, back up and upgrade Tulia](docs/runbooks/install-and-upgrade.md)
 - [Register a real server (GATE 2)](docs/runbooks/register-a-server.md)
-- [Staging cutover (GATE 8)](docs/runbooks/staging-cutover.md)
-- [Production cutover](docs/runbooks/production-cutover.md)
+- [Staging go-live (GATE 8)](docs/runbooks/staging-go-live.md)
+- [Production go-live](docs/runbooks/production-go-live.md)
 - [Rolling back](docs/runbooks/rollback.md)
 
 ## Development

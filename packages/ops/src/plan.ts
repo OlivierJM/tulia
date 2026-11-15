@@ -1,7 +1,7 @@
 /**
  * Plan generator (Part F 3.4): source discovery + target profile + kit → an ordered list of steps
  * with tiers, each with a plain-English "why" sourced from findings and discovery facts. The order
- * follows Part G (provision, then restore in G.5 order, rehearse twice, cut over per G.9, monitor).
+ * follows Part G (provision, then restore in G.5 order, rehearse twice, go live per G.9, monitor).
  */
 import { chooseTargetPhp } from '@tulia/analyzers';
 import {
@@ -190,7 +190,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     'INSTALL_SCHEDULER',
     'target',
     { user: prof.scheduler.user, baseDirectory: base, phpExecutable: prof.runtime.phpExecutable },
-    'Installs the schedule:run cron entry commented out. It is only enabled at cutover so the scheduler never runs on both servers.',
+    'Installs the schedule:run cron entry commented out. It is only enabled at go-live so the scheduler never runs on both servers.',
   );
   add(
     'prepare',
@@ -368,7 +368,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
           database: prof.database.name,
           phpExecutable: prof.runtime.phpExecutable,
         },
-        `Real CI deploy number ${n} to the target, then checks current → newest release, FPM reload, permissions and that .env points at the target database. Two passes unlock cutover.`,
+        `Real CI deploy number ${n} to the target, then checks current → newest release, FPM reload, permissions and that .env points at the target database. Two passes unlock go-live.`,
         [],
         `rehearse.rehearsal_${n}`,
         `Rehearsal ${n}`,
@@ -376,7 +376,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     }
   }
 
-  // ---------------------------------------------------------------- cutover (G.9)
+  // ---------------------------------------------------------------- go-live (G.9)
   const ci = prof.ci?.repo ?? null;
   add(
     'cutover',
@@ -623,7 +623,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     'CHECK_NEW_WRITES',
     'target',
     { database: prof.database.name, baseDirectory: base, mode: 'compare' },
-    'Records whether the app wrote to the new database after cutover. If it did, reconcile that data before declaring the rollback done.',
+    'Records whether the app wrote to the new database after go-live. If it did, reconcile that data before declaring the rollback done.',
     [],
     'rollback.check_new_writes',
   );
@@ -720,7 +720,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
 
 /**
  * What a plan needs approved: one plan-wide approval for additive steps, one approval for each
- * destructive step, and one per group (cutover, rollback) for their cutover-tier steps (ADR 0011).
+ * destructive step, and one per group (go-live, rollback) for their cutover-tier steps (ADR 0011).
  */
 export function approvalsNeeded(steps: PlanStep[]): { planWide: boolean; individual: PlanStep[] } {
   const individual: PlanStep[] = [];

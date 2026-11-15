@@ -13,7 +13,7 @@ test('policies page shows the PHP floors and compliance', async ({ page }) => {
 });
 
 test('new migration wizard → plan review → request approval → approve', async ({ page }) => {
-  // Runs the whole migration (prepare → restore → rehearse → cutover → rollback) in one test.
+  // Runs the whole migration (prepare → restore → rehearse → go-live → rollback) in one test.
   test.setTimeout(180_000);
   await page.goto('/migrations');
   await expectAccessible(page);
@@ -106,15 +106,15 @@ test('new migration wizard → plan review → request approval → approve', as
   await expect(page.getByText('Succeeded').first()).toBeVisible({ timeout: 60_000 });
   await page.goBack();
   await expect(page.getByText('2 of 2 passed', { exact: false })).toBeVisible();
-  await expect(page.getByText('cutover is unlocked', { exact: false })).toBeVisible();
+  await expect(page.getByText('go-live is unlocked', { exact: false })).toBeVisible();
   await expect(page.getByText('Rehearsal 2', { exact: true })).toBeVisible();
   await expectAccessible(page);
 
-  // Cutover: the pre-flight checklist must be green; the cutover and rollback approvals are missing.
-  await expect(page.getByRole('heading', { name: 'Next: Cut over' })).toBeVisible();
+  // Go live: the pre-flight checklist must be green; the go-live and rollback approvals are missing.
+  await expect(page.getByRole('heading', { name: 'Next: Go live' })).toBeVisible();
   const preflight = page.getByRole('list', { name: 'Pre-flight checklist' });
   await expect(preflight.getByText('(not ready)')).toHaveCount(2);
-  await expect(page.getByRole('button', { name: 'Start cutover' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Go live' })).toBeDisabled();
   const approvals: [RegExp, string][] = [
     [/Cut over to the new server.*sekela-staging-e2e/, 'sekela-staging-e2e'],
     [/Restore the final dump.*sekela-staging-e2e/, 'sekela-staging-e2e'],
@@ -135,8 +135,8 @@ test('new migration wizard → plan review → request approval → approve', as
   }
   await page.goto(migrationUrl);
   await expect(preflight.getByText('(ready)')).toHaveCount(7);
-  await page.getByRole('button', { name: 'Start cutover' }).click();
-  const startCutover = page.getByRole('dialog').getByRole('button', { name: 'Start cutover' });
+  await page.getByRole('button', { name: 'Go live' }).click();
+  const startCutover = page.getByRole('dialog').getByRole('button', { name: 'Go live now' });
   await expect(startCutover).toBeDisabled();
   await page.getByLabel(/Type the new server's name/).fill('sekela-staging-e2e');
   await expectAccessible(page);
@@ -158,7 +158,7 @@ test('new migration wizard → plan review → request approval → approve', as
   await expect(page.getByText('Succeeded').first()).toBeVisible({ timeout: 60_000 });
   await page.goto(migrationUrl);
   await expect(page.getByText('Rolled back to sekela-staging-bitnami')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Next: Cut over' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Next: Go live' })).toBeVisible();
   await expectAccessible(page);
 });
 

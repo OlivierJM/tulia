@@ -205,7 +205,7 @@ export class IntegrationProvider {
     });
   }
 
-  /** Where cutover notifications go (pre-flight shows them). */
+  /** Where go-live notifications go (pre-flight shows them). */
   async notificationChannels(workspaceId: string): Promise<string[]> {
     if (this.fake) return ['demo notifier'];
     const out: string[] = [];

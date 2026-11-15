@@ -1,5 +1,5 @@
 /**
- * Runs a stage of an approved plan as one workflow run (Prepare target, Restore, Rehearse, Cut over,
+ * Runs a stage of an approved plan as one workflow run (Prepare target, Restore, Rehearse, Go live,
  * Monitor). Stages run in order; each needs the previous one to have succeeded on the same plan version.
  */
 import { approvals, backups, migrations, rehearsals, runSteps, runs, servers } from '@tulia/db';
@@ -23,7 +23,7 @@ const previous: Record<RunnableStage, RunnableStage | null> = {
   monitor: 'cutover',
 };
 
-/** Cutover unlocks after two successful rehearsals on the current plan version (Part F 7.3). */
+/** Go-live unlocks after two successful rehearsals on the current plan version (Part F 7.3). */
 export const REQUIRED_REHEARSALS = 2;
 
 export async function passedRehearsals(ctx: AppContext, migrationId: string, planVersion: number) {
@@ -65,7 +65,7 @@ async function liveApproval(ctx: AppContext, planId: string, stepKey: string) {
   return a ?? null;
 }
 
-/** The cutover pre-flight checklist (Part G.9): every item must be green before cutover starts. */
+/** The go-live pre-flight checklist (Part G.9): every item must be green before go-live starts. */
 export async function cutoverPreflight(
   ctx: AppContext,
   m: typeof migrations.$inferSelect,
@@ -136,12 +136,12 @@ export async function cutoverPreflight(
     },
     {
       key: 'cutover_approved',
-      label: 'Cutover approved',
+      label: 'Go-live approved',
       ok: Boolean(cutover && finalRestore),
       detail:
         cutover && finalRestore
-          ? 'The cutover and the final database restore are approved.'
-          : 'Approve the cutover and the final database restore in Approvals.',
+          ? 'The go-live and the final database restore are approved.'
+          : 'Approve the go-live and the final database restore in Approvals.',
     },
     {
       key: 'rollback_approved',
@@ -149,14 +149,14 @@ export async function cutoverPreflight(
       ok: Boolean(rollback),
       detail: rollback
         ? 'Roll back can start at once if needed.'
-        : 'Approve the rollback before cutting over, so it can start at once.',
+        : 'Approve the rollback before going live, so it can start at once.',
     },
     {
       key: 'notify',
       label: 'The team is notified',
       ok: channels.length > 0,
       detail: channels.length
-        ? `Cutover start and finish go to ${channels.join(' and ')}.`
+        ? `Go-live start and finish go to ${channels.join(' and ')}.`
         : 'Connect Slack or configure email in Settings.',
     },
   ];
@@ -176,7 +176,7 @@ export const stageGates: Partial<
   cutover: async (ctx, m, plan) => {
     const n = await passedRehearsals(ctx, m.id, plan.version);
     if (n < REQUIRED_REHEARSALS)
-      return `Cutover unlocks after ${REQUIRED_REHEARSALS} successful rehearsals on plan version ${plan.version}; ${n} so far.`;
+      return `Go-live unlocks after ${REQUIRED_REHEARSALS} successful rehearsals on plan version ${plan.version}; ${n} so far.`;
     const red = (await cutoverPreflight(ctx, m, plan)).filter((i) => !i.ok);
     return red.length
       ? `Pre-flight is not green: ${red.map((i) => `${i.label} (${i.detail})`).join('; ')}`
@@ -263,7 +263,7 @@ export async function startStage(
       throw new ApiError(
         400,
         'confirmation_mismatch',
-        `Type the new server's name "${target?.name ?? ''}" to start the cutover.`,
+        `Type the new server's name "${target?.name ?? ''}" to start the go-live.`,
       );
     const rolledBack = await latestStageRun(ctx, m.id, 'rollback', plan.version);
     if (rolledBack && ['queued', 'running', 'waiting_approval'].includes(rolledBack.state))
@@ -303,8 +303,8 @@ export async function startStage(
   if (stage === 'cutover')
     await ctx.integrations.notify(workspaceId, {
       event: 'cutover.started',
-      title: `Cutover started: ${m.name}`,
-      body: `${actor.label} started the cutover. Roll back is available on the migration page.`,
+      title: `Go-live started: ${m.name}`,
+      body: `${actor.label} started the go-live. Roll back is available on the migration page.`,
       link: `/migrations/${m.id}`,
       severity: 'warning',
     });
@@ -314,7 +314,7 @@ export async function startStage(
 const ACTIVE = ['queued', 'running', 'waiting_approval'];
 
 /**
- * Starts the approved rollback workflow (G.9). A cutover still in progress is cancelled first; if a
+ * Starts the approved rollback workflow (G.9). A go-live still in progress is cancelled first; if a
  * step is mid-flight, the caller tries again once it stops.
  */
 export async function startRollback(
@@ -342,12 +342,12 @@ export async function startRollback(
   const cut = await latestStageRun(ctx, m.id, 'cutover', plan.version);
   if (!cut)
     throw conflict(
-      `Nothing to roll back: cutover has not started on plan version ${plan.version}.`,
+      `Nothing to roll back: go-live has not started on plan version ${plan.version}.`,
     );
   const prev = await latestStageRun(ctx, m.id, 'rollback', plan.version);
   if (prev && ACTIVE.includes(prev.state)) throw conflict('A rollback is already running.');
   if (prev && prev.createdAt > cut.createdAt && prev.state === 'succeeded')
-    throw conflict('Already rolled back. Cut over again from the Cut over stage.');
+    throw conflict('Already rolled back. Go live again from the Go live stage.');
   if (ACTIVE.includes(cut.state)) {
     await ctx.engine.cancel(cut.id);
     if (cut.state !== 'running') {
@@ -362,7 +362,7 @@ export async function startRollback(
         if (r && !ACTIVE.includes(r.state)) break;
         if (i === 29)
           throw conflict(
-            'Cutover is stopping after its current step. Press Roll back again in a moment.',
+            'Go-live is stopping after its current step. Press Roll back again in a moment.',
           );
         await new Promise((res) => setTimeout(res, 1000));
       }
@@ -427,10 +427,10 @@ export async function signOff(
   const cut = await latestStageRun(ctx, m.id, 'cutover', plan.version);
   const mon = await latestStageRun(ctx, m.id, 'monitor', plan.version);
   const rb = await latestStageRun(ctx, m.id, 'rollback', plan.version);
-  if (cut?.state !== 'succeeded') throw conflict('Cutover has not succeeded.');
+  if (cut?.state !== 'succeeded') throw conflict('Go-live has not succeeded.');
   if (rb && rb.createdAt > cut.createdAt) throw conflict('The last action was a rollback.');
   if (mon?.state !== 'succeeded' || mon.createdAt < cut.createdAt)
-    throw conflict('Run the Monitor stage after cutover first.');
+    throw conflict('Run the Monitor stage after go-live first.');
   await ctx.db
     .update(migrations)
     .set({ signedOffAt: new Date(), stage: 'done', status: 'healthy' })

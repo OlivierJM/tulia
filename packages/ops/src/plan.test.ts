@@ -61,7 +61,7 @@ describe('plan generator (Sekela staging)', () => {
     expect(a.individual.find((s) => s.key === 'cutover')?.why).toContain('Move the static IP');
   });
 
-  it('never has the scheduler enabled on both servers through cutover and rollback', () => {
+  it('never has the scheduler enabled on both servers through go-live and rollback', () => {
     const on = { source: true, target: false };
     for (const s of plan.steps.filter((x) => x.stage === 'cutover' || x.stage === 'rollback')) {
       if (s.operationId === 'ENABLE_SCHEDULER') on[s.server as 'source' | 'target'] = true;

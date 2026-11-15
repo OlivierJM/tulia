@@ -12,7 +12,7 @@ import type { MigrationDetail } from '../lib/migrations';
 
 const REQUIRED = 2;
 
-/** Rehearsals (Part D.4 #4): GitHub run status, verification checklist, and the cutover unlock. */
+/** Rehearsals (Part D.4 #4): GitHub run status, verification checklist, and the go-live unlock. */
 export function RehearsalPanel({ migration: m }: { migration: MigrationDetail }) {
   const version = m.plan?.version;
   const items = m.rehearsals
@@ -27,7 +27,7 @@ export function RehearsalPanel({ migration: m }: { migration: MigrationDetail })
         <CardDescription>
           Real CI deploys to the new server. {Math.min(passed, REQUIRED)} of {REQUIRED} passed on
           plan version {version ?? '–'}
-          {passed >= REQUIRED ? ': cutover is unlocked.' : '. Cutover unlocks after two.'}
+          {passed >= REQUIRED ? ': go-live is unlocked.' : '. Go-live unlocks after two.'}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">

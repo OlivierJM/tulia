@@ -635,7 +635,7 @@ export const migrationRoutes = (ctx: AppContext) =>
                   (group === 'cutover'
                     ? 'Roll back moves traffic to the old server again; it has its own approval.'
                     : group === 'rollback'
-                      ? 'Cut over again from the Cut over stage once the cause is fixed.'
+                      ? 'Go live again from the Go live stage once the cause is fixed.'
                       : null) ??
                   operationMeta[a.operationId ?? '']?.undo ??
                   'Each additive step can be undone on the target; the source is not changed.',

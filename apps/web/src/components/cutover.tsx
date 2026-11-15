@@ -22,7 +22,7 @@ import { FormError } from './common';
 
 const ACTIVE = ['queued', 'running', 'waiting_approval'];
 
-/** Cutover has started on this plan version and the owner has not signed off. */
+/** Go-live has started on this plan version and the owner has not signed off. */
 export function rollbackAvailable(m: MigrationDetail): boolean {
   return Boolean(m.stageRuns.cutover) && !m.signedOffAt;
 }
@@ -34,7 +34,7 @@ export function rolledBack(m: MigrationDetail): boolean {
   return Boolean(c && r && r.createdAt > c.createdAt && r.state === 'succeeded');
 }
 
-/** The pre-flight checklist (G.9): all green before Start cutover is enabled. */
+/** The pre-flight checklist (G.9): all green before Go live is enabled. */
 export function PreflightList({ items }: { items: MigrationDetail['preflight'] }) {
   return (
     <ul className="flex flex-col gap-2" aria-label="Pre-flight checklist">
@@ -112,7 +112,7 @@ function TypedConfirm({
   );
 }
 
-/** "Start cutover": countdown-free, with the new server's name typed (D.4 #5). */
+/** "Go live": countdown-free, with the new server's name typed (D.4 #5). */
 export function StartCutover({
   migration: m,
   disabled,
@@ -136,15 +136,15 @@ export function StartCutover({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <Button onClick={() => setOpen(true)} disabled={disabled}>
-        {m.stageRuns.cutover ? 'Start cutover again' : 'Start cutover'}
+        {m.stageRuns.cutover ? 'Go live again' : 'Go live'}
       </Button>
       {open ? (
         <TypedConfirm
-          title="Start cutover"
+          title="Go live"
           description={`Puts ${m.source?.name ?? 'the old server'} in maintenance, copies the final data, moves the static IP to ${target} and points deploys at it. Roll back stays available until sign-off.`}
           expected={target}
           label="Type the new server's name"
-          action="Start cutover"
+          action="Go live now"
           onConfirm={() => start.mutate(target)}
           pending={start.isPending}
           error={start.error}
@@ -154,7 +154,7 @@ export function StartCutover({
   );
 }
 
-/** The large, always-visible Roll back control from cutover start until sign-off (D.4 #5). */
+/** The large, always-visible Roll back control from go-live start until sign-off (D.4 #5). */
 export function RollbackBar({ migration: m }: { migration: MigrationDetail }) {
   const [open, setOpen] = useState(false);
   const qc = useQueryClient();
@@ -190,20 +190,20 @@ export function RollbackBar({ migration: m }: { migration: MigrationDetail }) {
             : rollbackRunning
               ? 'Rolling back…'
               : ACTIVE.includes(cut.state)
-                ? 'Cutover in progress'
+                ? 'Going live'
                 : cut.state === 'succeeded'
                   ? `Live on ${m.target?.name ?? 'the new server'}`
-                  : `Cutover ${cut.state.replace('_', ' ')}`}
+                  : `Go-live ${cut.state.replace('_', ' ')}`}
         </span>
         <span className="text-muted-foreground">
           {back
-            ? 'Traffic, the scheduler and deploys are on the old server again. Cut over again once the cause is fixed.'
+            ? 'Traffic, the scheduler and deploys are on the old server again. Go live again once the cause is fixed.'
             : `Roll back moves the static IP, the scheduler and deploys back to ${source}. It stays here until the owner signs off.`}
         </span>
         {m.rollbackWrites?.newWrites ? (
           <span className="flex items-start gap-1.5 text-attention" role="alert">
             <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            The new server received writes after cutover (
+            The new server received writes after go-live (
             {m.rollbackWrites.changedTables.join(', ')}). Reconcile this data before declaring the
             rollback done.
           </span>
@@ -224,7 +224,7 @@ export function RollbackBar({ migration: m }: { migration: MigrationDetail }) {
           {open ? (
             <TypedConfirm
               title={`Roll back to ${source}`}
-              description={`${steps.length} steps: ${steps.map((s) => s.title.toLowerCase()).join(', ')}. ${approved ? 'The rollback is approved.' : 'It will wait for its approval.'}${ACTIVE.includes(cut.state) ? ' The running cutover is stopped first.' : ''}`}
+              description={`${steps.length} steps: ${steps.map((s) => s.title.toLowerCase()).join(', ')}. ${approved ? 'The rollback is approved.' : 'It will wait for its approval.'}${ACTIVE.includes(cut.state) ? ' The running go-live is stopped first.' : ''}`}
               expected={source}
               label="Type the old server's name"
               action="Roll back now"

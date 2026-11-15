@@ -32,6 +32,6 @@ export const roleDescriptions: Record<Role, string> = {
   owner: 'Full access, including members and connections.',
   admin: 'Full access, including members and connections.',
   operator: 'Adds servers, runs operations and prepares migrations. Cannot approve.',
-  approver: 'Reviews and approves plans, destructive steps and cutovers.',
+  approver: 'Reviews and approves plans, destructive steps and go-lives.',
   auditor: 'Read-only access plus audit log export.',
 };

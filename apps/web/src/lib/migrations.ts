@@ -41,7 +41,7 @@ export interface InboxApproval extends Approval {
   migrationName: string;
   serverName: string | null;
   step: PlanStep | null;
-  /** For a cutover or rollback group approval: the steps it covers. */
+  /** For a go-live or rollback group approval: the steps it covers. */
   groupSteps: Pick<PlanStep, 'key' | 'title' | 'server' | 'why'>[] | null;
   planSummary: {
     additiveSteps: Pick<PlanStep, 'key' | 'title' | 'stage' | 'server' | 'why'>[];

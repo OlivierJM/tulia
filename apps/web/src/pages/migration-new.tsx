@@ -332,7 +332,7 @@ export default function NewMigrationPage() {
                   A deploy-rehearsal.yml workflow deploys to the target without touching production.
                 </li>
                 <li>
-                  Server values move to repository variables, so cutover is a variable change, not a
+                  Server values move to repository variables, so go-live is a variable change, not a
                   commit.
                 </li>
               </ul>
@@ -356,7 +356,7 @@ export default function NewMigrationPage() {
                   ? 'one approval for its additive steps'
                   : 'no plan-wide approval'}
                 {migration.data.plan.approvalsNeeded.individual
-                  ? ` and ${migration.data.plan.approvalsNeeded.individual} individual approvals for destructive and cutover steps, each with the server name typed`
+                  ? ` and ${migration.data.plan.approvalsNeeded.individual} individual approvals for destructive and go-live steps, each with the server name typed`
                   : ''}
                 . Approvers are notified; approvals expire after the workspace's set time.
               </p>

@@ -1,6 +1,6 @@
 /**
  * Approval tiers (Part B.3 #5): read needs none; additive needs one approval per plan version;
- * destructive and cutover need an individual approval per step, used once. Approvals expire and are
+ * destructive and go-live need an individual approval per step, used once. Approvals expire and are
  * invalidated when the plan changes.
  */
 import { approvals, type Db, type runSteps, type runs } from '@tulia/db';
@@ -38,7 +38,7 @@ export async function checkApproval(
   }
   const key = approvalKeyFor(step.stepKey, step.tier);
   if (key !== step.stepKey) {
-    // A group approval (cutover, rollback) covers every step of the run that first used it.
+    // A group approval (go-live, rollback) covers every step of the run that first used it.
     const [g] = await db
       .select()
       .from(approvals)

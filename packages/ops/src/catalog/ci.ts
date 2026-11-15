@@ -143,7 +143,7 @@ function freezeOp(id: 'FREEZE_DEPLOYS' | 'UNFREEZE_DEPLOYS', frozen: boolean) {
     id,
     title: frozen ? 'Freeze deploys' : 'Unfreeze deploys',
     description: frozen
-      ? 'Sets the repository variable DEPLOY_FROZEN to true; the kit makes the deploy job skip while it is set, so nothing ships during cutover.'
+      ? 'Sets the repository variable DEPLOY_FROZEN to true; the kit makes the deploy job skip while it is set, so nothing ships during go-live.'
       : 'Sets DEPLOY_FROZEN back to false so deploys run again.',
     tier: 'cutover',
     kind: 'api',
@@ -178,7 +178,7 @@ export const DISPATCH_REHEARSAL = defineOperation({
   id: 'DISPATCH_REHEARSAL',
   title: 'Rehearse a deploy',
   description:
-    "Dispatches the app's rehearsal workflow, follows the GitHub run, then checks the target: current points to the new release, PHP-FPM was reloaded, the release count, permissions, and that the .env database is the target's. Two passes on the current plan version unlock cutover.",
+    "Dispatches the app's rehearsal workflow, follows the GitHub run, then checks the target: current points to the new release, PHP-FPM was reloaded, the release count, permissions, and that the .env database is the target's. Two passes on the current plan version unlock go-live.",
   tier: 'additive',
   kind: 'api',
   input: z.object({

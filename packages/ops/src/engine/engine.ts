@@ -37,7 +37,7 @@ export interface EngineDeps {
   /** TULIA_ALLOW_REMOTE=1 */
   allowRemote: boolean;
   notify?: (workspaceId: string, n: Notification) => Promise<void>;
-  /** Called once a run reaches a final state (migration status, cutover notifications). */
+  /** Called once a run reaches a final state (migration status, go-live notifications). */
   onFinish?: (run: typeof runs.$inferSelect) => Promise<void>;
   logger?: { info: (o: object, m: string) => void; error: (o: object, m: string) => void };
 }
@@ -103,7 +103,7 @@ export class Engine {
         if (fresh?.cancelRequested)
           return this.finish(run.workspaceId, runId, 'cancelled', 'Cancelled by a user.');
 
-        // A destructive or cutover step found mid-flight after a restart is not repeated blindly.
+        // A destructive or go-live step found mid-flight after a restart is not repeated blindly.
         if (step.status === 'running' && (step.tier === 'destructive' || step.tier === 'cutover')) {
           await db
             .update(runSteps)

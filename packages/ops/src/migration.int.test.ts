@@ -514,7 +514,7 @@ describe('rehearsals with the real deploy scripts (Phase 7 acceptance)', () => {
     expect(step!.output).toContain('PHP-FPM was reloaded');
   });
 
-  it('keeps cutover locked after one rehearsal', async () => {
+  it('keeps go-live locked after one rehearsal', async () => {
     const passed = await h.t.db.select().from(rehearsals);
     expect(passed.filter((x) => x.status === 'passed')).toHaveLength(1);
   });
@@ -570,7 +570,7 @@ describe('rehearsals with the real deploy scripts (Phase 7 acceptance)', () => {
   });
 });
 
-describe('cutover and rollback (Phase 8 acceptance)', () => {
+describe('go-live and rollback (Phase 8 acceptance)', () => {
   const srcBase = '/opt/bitnami/nginx/html';
   const srcEnv = `${srcBase}/.env`;
   const base = '/var/www/sekela';
@@ -744,7 +744,7 @@ describe('cutover and rollback (Phase 8 acceptance)', () => {
     monitor = await describeRun(mon.id, mon.state);
   }, 1_800_000);
 
-  it('runs every cutover step', () => {
+  it('runs every go-live step', () => {
     expect(cutover, cutover).toMatch(/^succeeded/);
   });
 
