@@ -27,7 +27,7 @@ gone live, rolled back once, gone live again and signed off.
    Size the bundle for at least 7 days of app backups until they move to object storage (open item H.3).
 3. New migration → source: the production server, target: a new server from the production profile.
    Review the plan, request approvals.
-4. Prepare target, Restore, then two rehearsals with the production pipeline.
+4. Set up new server, Restore, then two rehearsals with the production pipeline.
 5. Announce the window, then follow the staging runbook from **Approvals** onwards.
 6. Keep the old server stopped-but-intact (snapshot first) until the owner signs off.
 

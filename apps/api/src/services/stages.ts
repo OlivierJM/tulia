@@ -1,5 +1,5 @@
 /**
- * Runs a stage of an approved plan as one workflow run (Prepare target, Restore, Rehearse, Go live,
+ * Runs a stage of an approved plan as one workflow run (Set up new server, Restore, Rehearse, Go live,
  * Monitor). Stages run in order; each needs the previous one to have succeeded on the same plan version.
  */
 import { approvals, backups, migrations, rehearsals, runSteps, runs, servers } from '@tulia/db';

@@ -258,7 +258,7 @@ export default function NewMigrationPage() {
               {targetMode === 'create' ? (
                 <Field
                   label="New server name"
-                  hint="Lowercase letters, numbers and dashes. Tulia creates it in Lightsail during Prepare target."
+                  hint="Lowercase letters, numbers and dashes. Tulia creates it in Lightsail while it sets up the new server."
                 >
                   {(p) => (
                     <Input

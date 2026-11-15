@@ -18,7 +18,7 @@ export type Stage = (typeof stages)[number];
 export const stageLabels: Record<Stage, string> = {
   discover: 'Discover',
   plan: 'Plan',
-  prepare: 'Prepare target',
+  prepare: 'Set up new server',
   restore: 'Restore',
   rehearse: 'Rehearse',
   cutover: 'Go live',

@@ -32,6 +32,15 @@ const purpose: Record<(typeof runnable)[number], string> = {
   monitor: 'Watches the new server for the agreed window before the old one is stopped.',
 };
 
+/** What the start button says for each stage. */
+const startLabel: Record<(typeof runnable)[number], string> = {
+  prepare: 'Set up the new server',
+  restore: 'Start Restore',
+  rehearse: 'Start Rehearse',
+  cutover: 'Go live',
+  monitor: 'Start Monitor',
+};
+
 /** The stage that needs attention next: the first runnable stage that has not succeeded. */
 export function focusStage(m: MigrationDetail): (typeof runnable)[number] | null {
   if (!m.plan || m.signedOffAt) return null;
@@ -105,9 +114,7 @@ export function StagePanel({ migration: m }: { migration: MigrationDetail }) {
           ) : (
             <Button onClick={() => start.mutate(stage)} disabled={start.isPending || !planApproved}>
               <Play aria-hidden="true" />
-              {run?.state === 'failed'
-                ? `Run ${stageLabels[stage as Stage]} again`
-                : `Start ${stageLabels[stage as Stage]}`}
+              {run?.state === 'failed' ? `${startLabel[stage]} again` : startLabel[stage]}
             </Button>
           )
         ) : null}

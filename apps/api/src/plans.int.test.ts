@@ -183,7 +183,7 @@ describe('migration plans and approvals (Phase 3 acceptance)', () => {
 });
 
 describe('stage runs (fake executor)', () => {
-  it('runs Prepare target, which creates and registers the new instance, then gates Restore', async () => {
+  it('runs Set up new server, which creates and registers the new instance, then gates Restore', async () => {
     const servers = (await owner.get('/api/v1/servers')).body.items as {
       id: string;
       name: string;

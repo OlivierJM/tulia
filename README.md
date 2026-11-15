@@ -18,7 +18,7 @@ PHP-FPM servers.
   scheduler and deploy pipeline. Drift rules and the PHP policy (patch floors, end-of-life branches) turn
   that into findings with evidence. Secrets are redacted before anything is stored.
 - **Migrations** — a plan generated from the source discovery and a target profile, grouped into stages
-  (Prepare target → Restore → Rehearse → Go live → Monitor), each step with a tier and a "why".
+  (Set up new server → Restore → Rehearse → Go live → Monitor), each step with a tier and a "why".
 - **Approvals** — read-only steps need none; additive steps one approval per plan version; each
   destructive step its own approval with the server name typed; the go-live and the rollback one each.
   Editing a plan invalidates its approvals. Someone other than the requester approves.

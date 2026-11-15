@@ -171,7 +171,7 @@ export async function seedDemoMigration(ctx: DemoContext): Promise<void> {
     });
   }
 
-  // A finished "Prepare target" run and a restore run waiting for approval.
+  // A finished "Set up new server" run and a restore run waiting for approval.
   const now = Date.now();
   const mkRun = async (
     title: string,

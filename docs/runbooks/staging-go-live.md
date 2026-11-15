@@ -5,7 +5,7 @@ not change. Follow it once, then [rehearse the rollback](rollback.md), then go l
 
 ## Before the day
 
-- The migration has passed Prepare target, Restore and two rehearsals on the **current** plan version
+- The migration has passed Set up new server, Restore and two rehearsals on the **current** plan version
   (the Rehearsals panel says "2 of 2 passed: go-live is unlocked").
 - The kit's pipeline pull request is merged in `sekela_backend` (GATE 7).
 - Agree a window with the app owner and announce it in `#devops`. Expect a few minutes of maintenance mode.
