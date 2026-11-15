@@ -354,7 +354,7 @@ export default function NewMigrationPage() {
                 Plan version {migration.data.plan.version} needs{' '}
                 {migration.data.plan.approvalsNeeded.planWide
                   ? 'one approval for its reversible steps'
-                  : 'no plan-wide approval'}
+                  : 'no plan approval'}
                 {migration.data.plan.approvalsNeeded.individual
                   ? ` and ${migration.data.plan.approvalsNeeded.individual} individual approvals for go-live and data-replacing steps, each with the server name typed`
                   : ''}

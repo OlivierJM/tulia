@@ -239,7 +239,7 @@ export default function MigrationPage() {
                           : a.stepKey
                             ? (plan?.steps.find((s) => s.key === a.stepKey)?.title ??
                               operationMeta[a.operationId ?? '']?.title)
-                            : 'The whole plan'}
+                            : 'Plan approval'}
                       </span>
                       {approvalStatus(a)}
                     </li>
