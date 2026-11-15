@@ -68,7 +68,7 @@ describe('SshExecutor against a real sshd', () => {
         { ...target, hostKeyFingerprint: '' },
         { script: 'true', args: [], timeoutMs: 5000, sudo: false },
       ),
-    ).rejects.toThrow(/not pinned/);
+    ).rejects.toThrow(/not confirmed/);
   });
 
   it('times out', async () => {

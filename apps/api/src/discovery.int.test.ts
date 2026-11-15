@@ -38,7 +38,7 @@ describe('add server, pin, discover (fake executor)', () => {
     serverId = created.body.id;
     const res = await owner.post(`/api/v1/servers/${serverId}/discover`);
     expect(res.status, JSON.stringify(res.body)).toBe(409);
-    expect(res.body.error.message).toMatch(/Pin the host key/);
+    expect(res.body.error.message).toMatch(/Confirm the identity/);
   });
 
   it('scans and pins the host key only when the fingerprint matches', async () => {
