@@ -11,9 +11,18 @@ All notable changes to Tulia are documented here. The format follows
   `TULIA_AI_MODEL` for the default, and a per-workspace model in Settings
   ([ADR 0014](docs/decisions/0014-openrouter-advisor.md)).
 - "Fleet" is now "Servers" in the navigation and at `/servers`; old `/fleet` links redirect.
+- Plainer wording across the app and docs (internal names, API routes and stored data unchanged):
+  Go live (was cutover), Old server / New server (source / target), Set up new server (Prepare target),
+  Test deploys (rehearsals), Scan (discovery), Setup issues / Setup checks (drift), Issues (findings,
+  now at `/issues`; `/findings` redirects), Reversible / Replaces data (additive / destructive),
+  Plan approval (plan-wide approval), Readiness checklist (pre-flight), Finish migration (sign off),
+  Pause / Resume deploys (freeze / unfreeze), Deploy script updates (kit), Confirm server identity
+  (pin host key), Allowed servers (remote host allowlist).
 
 ### Fixed
 - The web build no longer fails on a fresh checkout (missing `public/` folder).
+- Generated SSH deploy keys are always valid (the underlying generator produced an unparseable key
+  about 4 times in 1,000).
 
 ## [1.0.0] - 2026-11-12
 
