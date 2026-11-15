@@ -22,7 +22,13 @@ import { api, errorMessage } from '../lib/api';
 import { type MigrationDetail, useMigration } from '../lib/migrations';
 import { useServers } from '../lib/queries';
 
-const steps = ['Old server', 'New server', 'App kit', 'Review plan', 'Request approval'] as const;
+const steps = [
+  'Old server',
+  'New server',
+  'Deploy scripts',
+  'Review plan',
+  'Request approval',
+] as const;
 
 interface Profile {
   id: string;
@@ -311,10 +317,12 @@ export default function NewMigrationPage() {
           ) : null}
           {step === 2 ? (
             <>
-              <h2 className="text-base font-semibold">App kit: Laravel release pipeline</h2>
+              <h2 className="text-base font-semibold">
+                Deploy script updates (Laravel release pipeline)
+              </h2>
               <p className="text-sm">
                 Keeps the app's release layout (releases/N, current, shared .env and storage) and
-                its GitHub Actions deploy working. The kit proposes these changes to the app
+                its GitHub Actions deploy working. Tulia proposes these changes to the app
                 repository, as a pull request you approve:
               </p>
               <ul className="list-disc space-y-1 pl-5 text-sm">

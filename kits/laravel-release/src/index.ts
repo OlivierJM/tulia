@@ -274,7 +274,7 @@ export function generateKit(files: Record<string, string>, o: KitOptions): Chang
   return [
     {
       id: 'pipeline',
-      title: 'Prepare the deploy pipeline for the new server (Tulia kit)',
+      title: 'Prepare the deploy pipeline for the new server (Tulia)',
       body: [
         'Changes proposed by Tulia for the move to the new server. They keep working against the current server.',
         '',
@@ -290,7 +290,7 @@ export function generateKit(files: Record<string, string>, o: KitOptions): Chang
     },
     {
       id: 'php',
-      title: `Move CI to PHP ${o.targetPhp} (Tulia kit, merge when the new server is ready)`,
+      title: `Move CI to PHP ${o.targetPhp} (Tulia; merge when the new server is ready)`,
       body: `Moves CI to PHP ${o.targetPhp} and raises config.platform.php to match. Merge only when the new server is ready: the current server stays on PHP 8.1.`,
       files: php,
       warnings: phpWarnings,

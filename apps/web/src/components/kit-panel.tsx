@@ -53,10 +53,11 @@ export function KitPanel({ migrationId }: { migrationId: string }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>App repository changes</CardTitle>
+        <CardTitle>Deploy script updates</CardTitle>
         <CardDescription>
-          The {k.kit} kit v{k.version} for <span className="font-mono">{k.repo}</span>. Merge the
-          pipeline changes before the test deploys; they keep working against the current server.
+          Changes Tulia proposes to <span className="font-mono">{k.repo}</span> ({k.kit} v
+          {k.version}). Merge the pipeline changes before the test deploys; they keep working
+          against the current server.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">

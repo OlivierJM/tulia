@@ -150,7 +150,7 @@ export const CHECK_COMPATIBILITY = defineOperation({
         title: `config.platform.php is ${facts.platformPhp}`,
         severity: 'medium' as const,
         blocking: false,
-        message: `Composer resolves dependencies as if PHP were ${facts.platformPhp}. The release-pipeline kit raises it to ${input.targetPhp}; merge that change only when the new server is ready.`,
+        message: `Composer resolves dependencies as if PHP were ${facts.platformPhp}. The deploy script updates raise it to ${input.targetPhp}; merge that change only when the new server is ready.`,
         evidence: { platformPhp: facts.platformPhp },
       });
     }

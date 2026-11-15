@@ -143,7 +143,7 @@ function freezeOp(id: 'FREEZE_DEPLOYS' | 'UNFREEZE_DEPLOYS', frozen: boolean) {
     id,
     title: frozen ? 'Pause deploys' : 'Resume deploys',
     description: frozen
-      ? 'Sets the repository variable DEPLOY_FROZEN to true; the kit makes the deploy job skip while it is set, so nothing ships during go-live.'
+      ? 'Sets the repository variable DEPLOY_FROZEN to true; the updated deploy script skips the deploy job while it is set, so nothing ships during go-live.'
       : 'Sets DEPLOY_FROZEN back to false so deploys run again.',
     tier: 'cutover',
     kind: 'api',

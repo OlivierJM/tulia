@@ -7,7 +7,7 @@ not change. Follow it once, then [try the rollback](rollback.md), then go live a
 
 - The migration has passed Set up new server, Restore and two test deploys on the **current** plan version
   (the Test deploys panel says "2 of 2 passed: go-live is unlocked").
-- The kit's pipeline pull request is merged in `sekela_backend` (GATE 7).
+- The deploy script pull request is merged in `sekela_backend` (GATE 7).
 - Agree a window with the app owner and announce it in `#devops`. Expect a few minutes of maintenance mode.
 - Check that someone other than you can approve.
 

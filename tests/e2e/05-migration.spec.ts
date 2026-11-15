@@ -87,7 +87,7 @@ test('new migration wizard → plan review → request approval → approve', as
   await page.goto(runUrl);
   await expect(page.getByText('Succeeded').first()).toBeVisible({ timeout: 60_000 });
 
-  // Test deploys: the kit's pipeline change set opens a PR only with the repo name typed.
+  // Test deploys: the deploy script change set opens a PR only with the repo name typed.
   await page.goto(migrationUrl);
   await expect(page.getByRole('heading', { name: 'Next: Test deploys' })).toBeVisible();
   await expect(page.getByText('0 of 2 passed', { exact: false })).toBeVisible();

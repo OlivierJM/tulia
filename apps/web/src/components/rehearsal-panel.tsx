@@ -46,7 +46,7 @@ export function RehearsalPanel({ migration: m }: { migration: MigrationDetail })
         </div>
         {items.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No test deploy yet. Start the Test deploys stage once the kit's pipeline changes are
+            No test deploy yet. Start the Test deploys stage once the deploy script updates are
             merged.
           </p>
         ) : (

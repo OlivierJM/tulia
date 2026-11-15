@@ -23,7 +23,7 @@ PHP-FPM servers.
   step that replaces data its own approval with the server name typed; the go-live and the rollback one each.
   Editing a plan invalidates its approvals. Someone other than the requester approves.
 - **Test deploys** — real CI deploys to the new server through the app repository's pipeline (the
-  `laravel-release` kit), checked after each run. Go-live unlocks after two pass.
+  deploy script updates from the `laravel-release` kit), checked after each run. Go-live unlocks after two pass.
 - **Go-live and rollback** — maintenance mode, final backup and sync, TLS, scheduler switch (never on
   both servers), static IP move and CI switch, with a readiness checklist and a Roll back button that
   stays until the migration is finished.

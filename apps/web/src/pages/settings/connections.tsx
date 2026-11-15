@@ -28,7 +28,8 @@ const meta = {
   },
   github: {
     title: 'GitHub',
-    description: 'Deploy variables and secrets, test deploy dispatch, the kit pull request.',
+    description:
+      'Deploy variables and secrets, test deploy dispatch, the deploy script pull request.',
   },
   slack: {
     title: 'Slack',
