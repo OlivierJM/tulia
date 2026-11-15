@@ -110,9 +110,9 @@ test('new migration wizard → plan review → request approval → approve', as
   await expect(page.getByText('Test deploy 2', { exact: true })).toBeVisible();
   await expectAccessible(page);
 
-  // Go live: the pre-flight checklist must be green; the go-live and rollback approvals are missing.
+  // Go live: the readiness checklist must be green; the go-live and rollback approvals are missing.
   await expect(page.getByRole('heading', { name: 'Next: Go live' })).toBeVisible();
-  const preflight = page.getByRole('list', { name: 'Pre-flight checklist' });
+  const preflight = page.getByRole('list', { name: 'Readiness checklist' });
   await expect(preflight.getByText('(not ready)')).toHaveCount(2);
   await expect(page.getByRole('button', { name: 'Go live' })).toBeDisabled();
   const approvals: [RegExp, string][] = [

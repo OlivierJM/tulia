@@ -65,7 +65,7 @@ async function liveApproval(ctx: AppContext, planId: string, stepKey: string) {
   return a ?? null;
 }
 
-/** The go-live pre-flight checklist (Part G.9): every item must be green before go-live starts. */
+/** The go-live readiness checklist (Part G.9): every item must be green before go-live starts. */
 export async function cutoverPreflight(
   ctx: AppContext,
   m: typeof migrations.$inferSelect,
@@ -179,7 +179,7 @@ export const stageGates: Partial<
       return `Go-live unlocks after ${REQUIRED_REHEARSALS} successful test deploys on plan version ${plan.version}; ${n} so far.`;
     const red = (await cutoverPreflight(ctx, m, plan)).filter((i) => !i.ok);
     return red.length
-      ? `Pre-flight is not green: ${red.map((i) => `${i.label} (${i.detail})`).join('; ')}`
+      ? `Not ready to go live: ${red.map((i) => `${i.label} (${i.detail})`).join('; ')}`
       : null;
   },
 };

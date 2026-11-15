@@ -25,7 +25,7 @@ PHP-FPM servers.
 - **Test deploys** — real CI deploys to the new server through the app repository's pipeline (the
   `laravel-release` kit), checked after each run. Go-live unlocks after two pass.
 - **Go-live and rollback** — maintenance mode, final backup and sync, TLS, scheduler switch (never on
-  both servers), static IP move and CI switch, with a pre-flight checklist and a Roll back button that
+  both servers), static IP move and CI switch, with a readiness checklist and a Roll back button that
   stays until the owner signs off.
 - **Audit** — every operation, approval and change is an append-only audit event, exportable as CSV.
 

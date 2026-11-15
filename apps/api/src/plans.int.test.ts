@@ -354,7 +354,7 @@ describe('stage runs (fake executor)', () => {
       }
     };
 
-    // Pre-flight must be green: the go-live and rollback approvals are still missing.
+    // The readiness checklist must be green: the go-live and rollback approvals are still missing.
     expect(
       m.preflight.filter((i: { ok: boolean }) => !i.ok).map((i: { key: string }) => i.key),
     ).toEqual(['cutover_approved', 'rollback_approved']);

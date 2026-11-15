@@ -23,9 +23,9 @@ In Approvals, request and get approved (each needs the server name typed):
 
 If the plan was regenerated, these approvals are void and must be requested again.
 
-## Pre-flight
+## Readiness checklist
 
-On the migration page the Go live stage shows the pre-flight checklist. Every line must be green:
+On the migration page the Go live stage shows the readiness checklist. Every line must be green:
 two test deploys, PHP policy on the new server, backup verified, health check, go-live approved, rollback
 approved, and the team notified (Slack or email configured). "Go live" stays disabled until then.
 

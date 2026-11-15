@@ -34,25 +34,28 @@ export function rolledBack(m: MigrationDetail): boolean {
   return Boolean(c && r && r.createdAt > c.createdAt && r.state === 'succeeded');
 }
 
-/** The pre-flight checklist (G.9): all green before Go live is enabled. */
+/** The readiness checklist (G.9): all green before Go live is enabled. */
 export function PreflightList({ items }: { items: MigrationDetail['preflight'] }) {
   return (
-    <ul className="flex flex-col gap-2" aria-label="Pre-flight checklist">
-      {items.map((i) => (
-        <li key={i.key} className="flex items-start gap-2 text-sm">
-          {i.ok ? (
-            <CircleCheck className="mt-0.5 size-4 shrink-0 text-healthy" aria-hidden="true" />
-          ) : (
-            <CircleX className="mt-0.5 size-4 shrink-0 text-blocked" aria-hidden="true" />
-          )}
-          <span>
-            <span className="font-medium">{i.label}</span>
-            <span className="sr-only">{i.ok ? ' (ready)' : ' (not ready)'}</span>
-            <span className="block text-xs text-muted-foreground">{i.detail}</span>
-          </span>
-        </li>
-      ))}
-    </ul>
+    <div className="flex flex-col gap-2">
+      <h3 className="text-sm font-medium">Readiness checklist</h3>
+      <ul className="flex flex-col gap-2" aria-label="Readiness checklist">
+        {items.map((i) => (
+          <li key={i.key} className="flex items-start gap-2 text-sm">
+            {i.ok ? (
+              <CircleCheck className="mt-0.5 size-4 shrink-0 text-healthy" aria-hidden="true" />
+            ) : (
+              <CircleX className="mt-0.5 size-4 shrink-0 text-blocked" aria-hidden="true" />
+            )}
+            <span>
+              <span className="font-medium">{i.label}</span>
+              <span className="sr-only">{i.ok ? ' (ready)' : ' (not ready)'}</span>
+              <span className="block text-xs text-muted-foreground">{i.detail}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
