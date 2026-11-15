@@ -42,6 +42,13 @@ export function inspectPublicKeyLine(line: string): {
 
 /** Generates a new ed25519 key pair (for the deploy user, test fixtures). */
 export function generateEd25519(comment = 'tulia'): { privateKey: string; publicKey: string } {
-  const pair = ssh2.utils.generateKeyPairSync('ed25519', { comment });
-  return { privateKey: pair.private, publicKey: pair.public };
+  // ssh2's generator occasionally (about 4 in 1,000) writes a private key that its own parser
+  // rejects as malformed; such a key would be stored and then fail to connect. Keep only keys
+  // that parse.
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const pair = ssh2.utils.generateKeyPairSync('ed25519', { comment });
+    if (!(ssh2.utils.parseKey(pair.private) instanceof Error))
+      return { privateKey: pair.private, publicKey: pair.public };
+  }
+  throw new Error('Could not generate a valid Ed25519 key.');
 }
