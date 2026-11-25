@@ -57,7 +57,7 @@ test('new migration wizard → plan review → request approval → approve', as
     .first()
     .click();
   await expect(page.getByRole('heading', { name: 'Next: Set up new server' })).toBeVisible();
-  await expect(page.getByText(/estimated \$12 per month/)).toBeVisible();
+  await expect(page.getByText(/estimated \$5 per month/)).toBeVisible();
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Set up the new server' }).click();
   await expect(page).toHaveURL(/\/runs\//);
