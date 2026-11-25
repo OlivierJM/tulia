@@ -393,6 +393,8 @@ describe('stage runs (fake executor)', () => {
       }
     };
 
+    // Notifications are recommended, not required, for go-live.
+    expect(m.preflight.find((i: { key: string }) => i.key === 'notify')?.optional).toBe(true);
     // The readiness checklist must be green: the go-live and rollback approvals are still missing.
     expect(
       m.preflight.filter((i: { ok: boolean }) => !i.ok).map((i: { key: string }) => i.key),

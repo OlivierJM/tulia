@@ -51,6 +51,8 @@ All notable changes to Tulia are documented here. The format follows
 - The deploy pipeline's OPCache hook reloads the PHP-FPM matching the deploy's PHP (`php8.3` →
   `php8.3-fpm`) instead of the first one it finds, and says why when the reload is refused. "Install
   PHP" stops and disables other PHP-FPM versions (the Lightsail Nginx blueprint runs its own 8.2).
+- Go-live no longer requires Slack or email: "The team is notified" stays on the readiness checklist
+  as an optional item.
 - Step logs no longer hide results named `passed`, `passes` or `passing` as if they were passwords.
 - The "Move CI to PHP" pull request updates every workflow in `.github/workflows` (PR builds and
   extra production workflows were left on the old PHP and failed), and warns about any it cannot.

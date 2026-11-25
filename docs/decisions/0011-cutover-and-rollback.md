@@ -18,8 +18,8 @@ step (eleven for Sekela). The rollback must be able to start at once during an i
   only on demand (`POST /migrations/:id/rollback`). Starting it cancels a cutover still queued or waiting;
   a cutover mid-step is asked to stop and the user presses Roll back again once it has.
 - **Pre-flight** (two rehearsals, PHP policy on the target, verified backup, target health check, cutover
-  and rollback approved, a notification channel) gates `Start cutover`, which also needs the new server's
-  name typed.
+  and rollback approved) gates `Start cutover`, which also needs the new server's name typed. A
+  notification channel (Slack or email) is on the list as a recommendation but does not block it.
 - **New writes**: `CHECK_NEW_WRITES` records a `CHECKSUM TABLE` fingerprint per table just before the new
   server goes live and compares it during rollback, naming the changed tables. Reconciling them stays a
   human task.

@@ -59,7 +59,8 @@ export interface MigrationDetail {
   kit: string;
   draft: Record<string, unknown>;
   signedOffAt: string | null;
-  preflight: { key: string; label: string; ok: boolean; detail: string }[];
+  /** `optional` items are shown but do not block go-live. */
+  preflight: { key: string; label: string; ok: boolean; optional?: boolean; detail: string }[];
   rollbackWrites: { newWrites: boolean | null; changedTables: string[]; at: string } | null;
   source: {
     id: string;

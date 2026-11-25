@@ -129,7 +129,10 @@ export function StagePanel({ migration: m }: { migration: MigrationDetail }) {
           <CardDescription>{purpose[stage]}</CardDescription>
         </div>
         {canRun && stage === 'cutover' && !busy ? (
-          <StartCutover migration={m} disabled={!planApproved || m.preflight.some((i) => !i.ok)} />
+          <StartCutover
+            migration={m}
+            disabled={!planApproved || m.preflight.some((i) => !i.ok && !i.optional)}
+          />
         ) : canRun ? (
           busy ? (
             <Button asChild>
