@@ -24,6 +24,8 @@ export interface GitHubClient {
   listRepos(): Promise<{ fullName: string; private: boolean; defaultBranch: string }[]>;
   /** File content at the default branch (or ref), or null when it does not exist. */
   getFile(repo: string, path: string, ref?: string): Promise<string | null>;
+  /** Paths of the files directly inside `dir` (empty when it does not exist). */
+  listFiles(repo: string, dir: string, ref?: string): Promise<string[]>;
   getVariable(repo: string, name: string): Promise<string | null>;
   setVariable(repo: string, name: string, value: string): Promise<void>;
   hasSecret(repo: string, name: string): Promise<boolean>;
@@ -153,6 +155,12 @@ export class FakeGitHub implements GitHubClient {
   }
   async getFile(repo: string, path: string) {
     return this.repo(repo).files.get(path) ?? null;
+  }
+  async listFiles(repo: string, dir: string) {
+    const prefix = `${dir.replace(/\/$/, '')}/`;
+    return [...this.repo(repo).files.keys()].filter(
+      (p) => p.startsWith(prefix) && !p.slice(prefix.length).includes('/'),
+    );
   }
   async getVariable(repo: string, name: string) {
     return this.repo(repo).variables.get(name) ?? null;
@@ -311,6 +319,20 @@ export class OctokitGitHubClient implements GitHubClient {
         : null;
     } catch {
       return null;
+    }
+  }
+  async listFiles(repo: string, dir: string, ref?: string) {
+    try {
+      const res = await this.octokit.repos.getContent({
+        ...this.split(repo),
+        path: dir,
+        ...(ref ? { ref } : {}),
+      });
+      return Array.isArray(res.data)
+        ? res.data.filter((e) => e.type === 'file').map((e) => e.path)
+        : [];
+    } catch {
+      return [];
     }
   }
   async getVariable(repo: string, name: string) {

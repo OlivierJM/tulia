@@ -57,6 +57,11 @@ export async function kitFor(ctx: AppContext, workspaceId: string, migrationId: 
     '.github/workflows/deploy-rehearsal.yml',
     'composer.json',
   ];
+  // Every workflow, not only the deploy ones: a PR build or a second production workflow on the old
+  // PHP fails once composer.json requires the new version.
+  if (gh)
+    for (const p of await gh.listFiles(profile.ci.repo, '.github/workflows', profile.ci.branch))
+      if (/\.ya?ml$/.test(p) && !paths.includes(p)) paths.push(p);
   const files: Record<string, string> = {};
   for (const p of paths) {
     const content = gh ? await gh.getFile(profile.ci.repo, p, profile.ci.branch) : null;

@@ -48,6 +48,8 @@ All notable changes to Tulia are documented here. The format follows
 - The health check no longer stops silently after "www-data is in exactly one group": it reads the
   storage directory permission without `artisan tinker` (which fails as the web user). Any operation
   script that stops on an unexpected failure now names the command in the step log.
+- The "Move CI to PHP" pull request updates every workflow in `.github/workflows` (PR builds and
+  extra production workflows were left on the old PHP and failed), and warns about any it cannot.
 - A regenerated plan is no longer marked replaced the moment it is created, which made "Request
   approvals" fail with "This plan version was replaced".
 - The stage card says why it cannot start and offers "Request approvals" or "Review the approval".

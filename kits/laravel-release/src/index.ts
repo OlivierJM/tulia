@@ -269,6 +269,11 @@ export function generateKit(files: Record<string, string>, o: KitOptions): Chang
       continue;
     const after = content.replace(/(php-version:\s*["']?)8\.1(["']?)/g, `$1${o.targetPhp}$2`);
     if (after !== content) php.push({ path, before: content, after });
+    for (const m of after.matchAll(/php-version:\s*["']?([^"'\s]+)["']?/g))
+      if (m[1] !== o.targetPhp && !m[1]?.startsWith('$'))
+        phpWarnings.push(
+          `${path} sets php-version ${m[1]}; change it to ${o.targetPhp} by hand or its builds fail once composer.json requires ${o.targetPhp}.`,
+        );
   }
   if (files['composer.json'] !== undefined) {
     const before = files['composer.json'];

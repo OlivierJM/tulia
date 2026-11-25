@@ -72,6 +72,20 @@ describe('laravel-release kit', () => {
     });
   });
 
+  it('moves every workflow to the target PHP and warns about the ones it cannot', () => {
+    const withMore = {
+      ...files,
+      '.github/workflows/build.yml':
+        'name: Build PR\non: pull_request\njobs:\n  b:\n    steps:\n      - uses: shivammathur/setup-php@v2\n        with:\n          php-version: "8.1"\n',
+      '.github/workflows/legacy.yml':
+        'name: Legacy\njobs:\n  b:\n    steps:\n      - with:\n          php-version: "7.4"\n',
+    };
+    const [, p] = generateKit(withMore, options);
+    const build = p!.files.find((f) => f.path === '.github/workflows/build.yml');
+    expect(build?.after).toContain('php-version: "8.3"');
+    expect(p!.warnings.join(' ')).toContain('.github/workflows/legacy.yml sets php-version 7.4');
+  });
+
   it('runs the rehearsal workflow on pushes to a migration branch', () => {
     const [p] = generateKit(files, { ...options, branch: 'staging-migration' });
     const wf = parse(p!.files.find((x) => x.path.endsWith('deploy-rehearsal.yml'))!.after);
