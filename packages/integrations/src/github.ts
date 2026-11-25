@@ -69,6 +69,11 @@ export const githubTokenPermissions = [
     access: 'Read and write',
     why: 'Push the kit branch for that pull request.',
   },
+  {
+    permission: 'Workflows',
+    access: 'Read and write',
+    why: 'The kit pull request changes files in .github/workflows; GitHub refuses that without it.',
+  },
 ];
 
 // ------------------------------------------------------------------ fake

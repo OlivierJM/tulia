@@ -45,6 +45,9 @@ All notable changes to Tulia are documented here. The format follows
   storage directory permission without `artisan tinker` (which fails as the web user). Any operation
   script that stops on an unexpected failure now names the command in the step log.
 - "Cancel run" is shown as a red button.
+- GitHub and AWS errors say what the service refused and which token permission is missing, instead of
+  "Something went wrong on the Tulia server". The GitHub token instructions now include
+  Workflows (read and write), which the deploy pull request needs.
 - The staging profile uses the Lightsail-packaged Nginx blueprint (`nginx_ls_1_0`; the Bitnami one can no
   longer be launched) on the 512 MB `nano_3_0` bundle.
 - The web build no longer fails on a fresh checkout (missing `public/` folder).

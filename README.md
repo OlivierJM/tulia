@@ -91,7 +91,8 @@ Settings → Connections. Tulia needs:
 - **AWS**: an IAM user limited to the Lightsail actions Tulia uses. The exact policy is shown on the
   connection form and in `packages/integrations/src/lightsail.ts` (`lightsailIamPolicy`).
 - **GitHub**: a fine-grained token for the app repository with Actions (read/write), Variables and
-  Secrets (read/write), Contents and Pull requests (read/write).
+  Secrets (read/write), Contents, Pull requests and Workflows (read/write). Workflows is needed
+  because the deploy pull request changes files in `.github/workflows`.
 - **Slack**: an incoming webhook URL for your operations channel.
 
 Credentials are encrypted with the instance master key and never shown again.

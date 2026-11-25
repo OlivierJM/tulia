@@ -19,6 +19,7 @@ import { checkCsrf, resolveSession } from './auth/plugin';
 import type { AppContext } from './context';
 import { ApiError } from './errors';
 import { type RouteHooks, registerApiRoutes } from './routes';
+import { upstreamError } from './upstream-errors';
 
 export async function buildApp(ctx: AppContext, hooks: RouteHooks = {}): Promise<FastifyInstance> {
   const app = Fastify({
@@ -65,6 +66,13 @@ export async function buildApp(ctx: AppContext, hooks: RouteHooks = {}): Promise
           details: err.validation.map((v) => ({ path: v.instancePath, message: v.message })),
         },
       });
+    }
+    const upstream = upstreamError(err);
+    if (upstream) {
+      req.log.warn({ err }, upstream.code);
+      return reply
+        .code(upstream.status)
+        .send({ error: { code: upstream.code, message: upstream.message } });
     }
     const status = (err as { statusCode?: number }).statusCode ?? 500;
     if (status === 429) {
