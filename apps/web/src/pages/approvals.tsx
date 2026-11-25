@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { sectionLabels } from '@tulia/shared';
 import {
   Button,
@@ -14,34 +14,51 @@ import {
   Skeleton,
   Textarea,
 } from '@tulia/ui';
-import { ClipboardCheck, ShieldAlert } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ClipboardCheck, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { FormError } from '../components/common';
 import { TierBadge } from '../components/plan';
 import { api, errorMessage } from '../lib/api';
-import { type InboxApproval, useApprovals } from '../lib/migrations';
+import { type InboxApproval, useApprovals, useMigration } from '../lib/migrations';
 import { usePermission } from '../lib/shell-data';
 
 export default function ApprovalsPage() {
+  const { migration: fromMigration } = useSearch({ from: '/app/approvals' });
   const approvals = useApprovals('pending');
   const [selected, setSelected] = useState<string | null>(null);
-  const items = approvals.data?.items ?? [];
+  const all = approvals.data?.items ?? [];
+  // Coming from a migration: its approvals first, so the next one is picked after each decision.
+  const items = fromMigration
+    ? [
+        ...all.filter((a) => a.migrationId === fromMigration),
+        ...all.filter((a) => a.migrationId !== fromMigration),
+      ]
+    : all;
   const current = items.find((a) => a.id === selected) ?? items[0];
+  const leftForMigration = fromMigration
+    ? all.filter((a) => a.migrationId === fromMigration).length
+    : 0;
   return (
     <>
+      {fromMigration ? <BackToMigration id={fromMigration} /> : null}
       <PageHeader
         title="Approvals"
         description="Decisions waiting for you. Each one shows what will change, where, whether it can be undone and who decides."
       />
       {approvals.isLoading ? (
         <Skeleton className="h-64" />
-      ) : items.length === 0 ? (
-        <EmptyState
-          icon={ClipboardCheck}
-          title="Nothing to approve"
-          description="When someone requests approval for a migration plan or a step that replaces data, it appears here and approvers are notified."
-        />
+      ) : fromMigration && leftForMigration === 0 ? (
+        <MigrationDone id={fromMigration} othersPending={items.length} />
+      ) : null}
+      {approvals.isLoading ? null : items.length === 0 ? (
+        fromMigration ? null : (
+          <EmptyState
+            icon={ClipboardCheck}
+            title="Nothing to approve"
+            description="When someone requests approval for a migration plan or a step that replaces data, it appears here and approvers are notified."
+          />
+        )
       ) : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
           <ul className="flex flex-col gap-2" aria-label="Pending approvals">
@@ -77,8 +94,49 @@ export default function ApprovalsPage() {
   );
 }
 
+function BackToMigration({ id }: { id: string }) {
+  const m = useMigration(id);
+  return (
+    <Link
+      to="/migrations/$migrationId"
+      params={{ migrationId: id }}
+      className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+    >
+      <ChevronLeft className="size-4" aria-hidden="true" />
+      {m.data?.name ?? 'Back to the migration'}
+    </Link>
+  );
+}
+
+/** Shown once the migration the user came from has nothing left to approve. */
+function MigrationDone({ id, othersPending }: { id: string; othersPending: number }) {
+  const m = useMigration(id);
+  const name = m.data?.name ?? 'this migration';
+  return (
+    <EmptyState
+      icon={ClipboardCheck}
+      title={`Nothing left to approve for ${name}`}
+      description={
+        othersPending
+          ? `Continue the migration, or decide the ${othersPending} approval${othersPending === 1 ? '' : 's'} below for other migrations.`
+          : 'Continue the migration from where you left it.'
+      }
+      action={
+        <Button asChild>
+          <Link to="/migrations/$migrationId" params={{ migrationId: id }}>
+            Continue migration
+            <ArrowRight aria-hidden="true" />
+          </Link>
+        </Button>
+      }
+      className={othersPending ? 'mb-6' : undefined}
+    />
+  );
+}
+
 function ReviewPanel({ approval: a }: { approval: InboxApproval }) {
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const canDecide = usePermission('approvals.decide');
   const [comment, setComment] = useState('');
   const [confirmName, setConfirmName] = useState('');
@@ -99,7 +157,13 @@ function ReviewPanel({ approval: a }: { approval: InboxApproval }) {
         body: { decision, comment: comment || undefined, confirmName: confirmName || undefined },
       }),
     onSuccess: (_r, decision) => {
-      toast.success(decision === 'approved' ? 'Approved' : 'Rejected');
+      toast.success(decision === 'approved' ? 'Approved' : 'Rejected', {
+        action: {
+          label: 'Open migration',
+          onClick: () =>
+            navigate({ to: '/migrations/$migrationId', params: { migrationId: a.migrationId } }),
+        },
+      });
       qc.invalidateQueries({ queryKey: ['approvals'] });
       qc.invalidateQueries({ queryKey: ['migration', a.migrationId] });
     },

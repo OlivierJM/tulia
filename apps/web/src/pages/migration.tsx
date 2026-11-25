@@ -129,7 +129,9 @@ export default function MigrationPage() {
               {nextAction ? (
                 nextAction.to ? (
                   <Button asChild>
-                    <Link to="/approvals">{nextAction.label}</Link>
+                    <Link to="/approvals" search={{ migration: d.id }}>
+                      {nextAction.label}
+                    </Link>
                   </Button>
                 ) : (
                   <Button
