@@ -1,19 +1,20 @@
 # Bitnami-style source server (Part G.1), for integration tests. Build context: tests/fixtures.
-# Debian 11, PHP 8.1 FPM (sury) running as `daemon` behind Nginx, MariaDB with a `sekela` database
+# Debian 12, PHP 8.1 FPM (sury) running as `daemon` behind Nginx, MariaDB with a `sekela` database
 # that the app reaches as root@'%', the release layout under /opt/bitnami/nginx/html with .env and
 # storage in the base directory, a scheduler cron for `bitnami`, and the drift the plan expects.
-FROM debian:11
+# Debian 12: packages.sury.org no longer serves PHP for Debian 11 (index lists files that 404).
+FROM debian:12
 ENV DEBIAN_FRONTEND=noninteractive
-# Debian 11 mirrors drift out of sync with the image; pin apt to the snapshot the image was built from.
+# Pin apt to a snapshot so the image builds the same way every time.
 RUN printf '%s\n' \
-      'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20260824T000000Z bullseye main' \
-      'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/20260824T000000Z bullseye-security main' \
-      'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20260824T000000Z bullseye-updates main' \
+      'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20260824T000000Z bookworm main' \
+      'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/20260824T000000Z bookworm-security main' \
+      'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20260824T000000Z bookworm-updates main' \
       > /etc/apt/sources.list \
  && apt-get update \
  && apt-get install -y -q --no-install-recommends ca-certificates curl \
  && curl -fsSLo /usr/share/keyrings/deb.sury.org-php.gpg https://packages.sury.org/php/apt.gpg \
- && echo "deb [signed-by=/usr/share/keyrings/deb.sury.org-php.gpg] https://packages.sury.org/php/ bullseye main" > /etc/apt/sources.list.d/php.list \
+ && echo "deb [signed-by=/usr/share/keyrings/deb.sury.org-php.gpg] https://packages.sury.org/php/ bookworm main" > /etc/apt/sources.list.d/php.list \
  && apt-get update \
  && apt-get install -y -q --no-install-recommends \
       openssh-server sudo acl cron rsync procps iproute2 tar gzip less openssl \

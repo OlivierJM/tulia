@@ -11,6 +11,10 @@ RUN apt-get update \
  && sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication no/' /etc/ssh/sshd_config \
  && ssh-keygen -A
 COPY ubuntu-target/entrypoint.sh /usr/local/bin/entrypoint.sh
+# The stand-in systemctl is diverted, so installing the systemd package later (Tulia's setup pulls it
+# in through software-properties-common and PHP) puts the real binary at /usr/bin/systemctl.distrib
+# instead of overwriting the stand-in.
+RUN dpkg-divert --local --rename --add /usr/bin/systemctl
 COPY ubuntu-target/systemctl-shim.sh /usr/bin/systemctl
 RUN chmod 755 /usr/local/bin/entrypoint.sh /usr/bin/systemctl
 EXPOSE 22
