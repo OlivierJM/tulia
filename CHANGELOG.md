@@ -42,6 +42,8 @@ All notable changes to Tulia are documented here. The format follows
   10 minutes for Lightsail to report the key once the instance has booted.
 - Package installs on a new instance wait for first-boot setup (cloud-init) and for Ubuntu's automatic
   updates to release the dpkg lock instead of failing, say so in the step log, and retry downloads.
+- "Install TLS" finds the site in `conf.d/` as well as `sites-available/`, so go-live no longer stops
+  with "No Nginx site for … in /etc/nginx/sites-available" on the Lightsail Nginx blueprint.
 - "Write the Nginx site" works on Nginx builds that load only `conf.d/` (the Lightsail Nginx blueprint,
   nginx.org packages): the site goes where `nginx.conf` looks, and a packaged `conf.d/default.conf` is
   set aside. Failed file writes in operation scripts now stop the step instead of being ignored.

@@ -138,7 +138,12 @@ export const INSTALL_TLS = defineOperation({
     issuer: z.string().nullable(),
   }),
   timeoutMs: 600_000,
-  allowedPaths: ['/etc/nginx/ssl', '/etc/nginx/sites-available', '/etc/letsencrypt'],
+  allowedPaths: [
+    '/etc/nginx/ssl',
+    '/etc/nginx/sites-available',
+    '/etc/nginx/conf.d',
+    '/etc/letsencrypt',
+  ],
   privilege: 'root',
   retries: 1,
   idempotencyKey: (i, s) => `tls:${s?.id}:${i.domain}:${i.mode}`,
