@@ -10,7 +10,8 @@ const patterns: [RegExp, string][] = [
   ],
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*$/g, '[REDACTED PRIVATE KEY BLOCK]'],
   [
-    /((?:pass(?:word)?|passwd|pwd|secret|token|[a-z0-9_]*key)[A-Za-z0-9_]*[ \t]*[=:][ \t]*)(?!\[REDACTED\]|<hidden>|<empty>)[^\s,;]+/gi,
+    // `pass` but not the English words passed/passes/passing (e.g. a check's `passed=0`).
+    /((?:pass(?!(?:ed|es|ing)\b)(?:word)?|passwd|pwd|secret|token|[a-z0-9_]*key)[A-Za-z0-9_]*[ \t]*[=:][ \t]*)(?!\[REDACTED\]|<hidden>|<empty>)[^\s,;]+/gi,
     '$1[REDACTED]',
   ],
   [/(IDENTIFIED BY(?: PASSWORD)? )'[^']*'/gi, "$1'[REDACTED]'"],

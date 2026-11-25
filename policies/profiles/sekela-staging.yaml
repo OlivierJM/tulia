@@ -1,7 +1,7 @@
 # Target server profile for Sekela staging (Part G.2). Seeded into the demo workspace and offered as a
 # template when creating profiles.
 name: sekela-staging
-osFamily: ubuntu # confirm at GATE 5 (open item H.1)
+osFamily: debian # the Lightsail Nginx blueprint (nginx_ls_1_0) is Debian; default user admin
 instance:
   region: eu-central-1
   availabilityZone: eu-central-1a

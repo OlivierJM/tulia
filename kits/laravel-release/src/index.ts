@@ -56,9 +56,23 @@ else
 fi`;
 
 const FLUSH_PATCHED = `# Reload PHP-FPM through the sudo allowlist when possible; fall back to the HTTP flush (Tulia kit).
-fpm_service=$(systemctl list-units --type=service --no-legend 'php*-fpm.service' 2>/dev/null \\
-  | awk '{sub(/\\.service$/,"",$1); print $1}' | head -n1)
-if [[ -n "$fpm_service" ]] && sudo -n systemctl reload "$fpm_service" 2>/dev/null; then
+# The FPM to reload is the one matching the deploy's PHP (php8.3 -> php8.3-fpm); a server can run
+# several, and the sudo allowlist names only that one.
+php_branch=$("$php_executable" -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;' 2>/dev/null)
+fpm_service="php\${php_branch}-fpm"
+if [[ -z "$php_branch" ]] || ! systemctl cat "$fpm_service" >/dev/null 2>&1; then
+    fpm_service=$(systemctl list-units --type=service --no-legend 'php*-fpm.service' 2>/dev/null \\
+      | awk '{sub(/\\.service$/,"",$1); print $1}' | head -n1)
+fi
+reloaded=false
+if [[ -n "$fpm_service" ]]; then
+    if reload_error=$(sudo -n systemctl reload "$fpm_service" 2>&1); then
+        reloaded=true
+    else
+        echo "::warning::Could not reload $fpm_service: \${reload_error:-sudo refused}"
+    fi
+fi
+if [[ "$reloaded" == true ]]; then
     echo "✅ Reloaded $fpm_service to flush OPCache."
     has_flushed_opcache=true
 elif curl "$app_url/$opcache_reset_script_file_name" --silent --show-error --fail --retry 5 --max-time 5 --retry-max-time 60; then

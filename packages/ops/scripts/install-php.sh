@@ -62,5 +62,15 @@ done
 "php-fpm$v" -t 2>&1 || fail "php-fpm -t failed; FPM was not restarted."
 svc enable "php$v-fpm" >/dev/null 2>&1 || true
 svc restart "php$v-fpm"
+# Only this branch serves the app. Other FPMs (a blueprint's bundled PHP) waste memory, may be out of
+# support, and confuse deploy hooks that pick "the" PHP-FPM service.
+if [[ -d /run/systemd/system ]]; then
+    for unit in $(systemctl list-unit-files --type=service --no-legend 'php*-fpm.service' 2>/dev/null | awk '{print $1}'); do
+        [[ "$unit" == "php$v-fpm.service" ]] && continue
+        if systemctl is-enabled --quiet "$unit" 2>/dev/null || systemctl is-active --quiet "$unit" 2>/dev/null; then
+            systemctl disable --now "$unit" >/dev/null 2>&1 && change "Stopped and disabled $unit; only php$v-fpm serves the app"
+        fi
+    done
+fi
 result version "$("php$v" -r 'echo PHP_VERSION;')"
 result fpm_running "$(pgrep -fc "php-fpm: master process" || true)"

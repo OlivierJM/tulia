@@ -48,6 +48,10 @@ All notable changes to Tulia are documented here. The format follows
 - The health check no longer stops silently after "www-data is in exactly one group": it reads the
   storage directory permission without `artisan tinker` (which fails as the web user). Any operation
   script that stops on an unexpected failure now names the command in the step log.
+- The deploy pipeline's OPCache hook reloads the PHP-FPM matching the deploy's PHP (`php8.3` →
+  `php8.3-fpm`) instead of the first one it finds, and says why when the reload is refused. "Install
+  PHP" stops and disables other PHP-FPM versions (the Lightsail Nginx blueprint runs its own 8.2).
+- Step logs no longer hide results named `passed`, `passes` or `passing` as if they were passwords.
 - The "Move CI to PHP" pull request updates every workflow in `.github/workflows` (PR builds and
   extra production workflows were left on the old PHP and failed), and warns about any it cannot.
 - A regenerated plan is no longer marked replaced the moment it is created, which made "Request
