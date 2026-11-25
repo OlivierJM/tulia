@@ -29,8 +29,12 @@ if (cd "$base/current" && sudo -u "$web" "$php" artisan migrate:status >/dev/nul
 command -v setfacl >/dev/null && ok "acl is installed" acl || bad "acl is not installed" acl
 id -nG "$deployer" | tr ' ' '\n' | grep -qx "$(id -gn "$web")" && ok "$deployer is in $web's group" deploy_group || bad "$deployer is not in $web's group" deploy_group
 [[ "$(id -G "$web" | wc -w)" -eq 1 ]] && ok "$web is in exactly one group" web_groups || bad "$web is in more than one group" web_groups
-perm=$(cd "$base/current" && sudo -u "$web" "$php" artisan tinker --execute "echo decoct(config('filesystems.disks.local.permissions.dir.public'))" 2>/dev/null | tail -n1)
-[[ "$perm" == 775 ]] && ok "filesystems.php sets 0775 directories" fs_perms || bad "filesystems.php directory permission is ${perm:-unknown}, expected 775" fs_perms
+# Boots the app directly: tinker is a dev dependency and is missing after composer install --no-dev.
+read_perm='require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo decoct((int) config("filesystems.disks.local.permissions.dir.public"));'
+perm=$(cd "$base/current" && sudo -u "$web" "$php" -r "$read_perm" 2>/dev/null | tail -n1) || perm=""
+if [[ "$perm" == 775 ]]; then ok "filesystems.php sets 0775 directories" fs_perms
+elif [[ -z "$perm" ]]; then bad "Could not read the directory permission from config/filesystems.php" fs_perms
+else bad "filesystems.php directory permission is $perm, expected 775" fs_perms; fi
 [[ ! -e "$base/deployment-currently-running" ]] && ok "No deploy lock" no_lock || bad "A deploy lock exists" no_lock
 touch_test() { sudo -u "$1" bash -c "touch '$base/storage/logs/.tulia-$1' && rm -f '$base/storage/logs/.tulia-$1'"; }
 touch_test "$web" && touch_test "$deployer" && ok "storage is writable by $web and $deployer" storage_writable || bad "storage is not writable by both $web and $deployer" storage_writable

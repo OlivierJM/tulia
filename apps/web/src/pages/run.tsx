@@ -126,7 +126,7 @@ export default function RunPage() {
             <>
               {!finished ? (
                 <Button
-                  variant="secondary"
+                  variant="danger"
                   onClick={() => cancel.mutate()}
                   disabled={cancel.isPending}
                 >

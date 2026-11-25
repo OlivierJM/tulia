@@ -6,6 +6,8 @@
 #   - `change "text"` reports a change by name; `result key value` reports structured output.
 #   - Exit non-zero on failure with a plain-English message on stderr.
 set -euo pipefail
+# With errexit an unexpected failure ends the script silently; name the command so the step log says why.
+trap 'printf "Stopped because this command failed (exit %s): %s\n" "$?" "$BASH_COMMAND" >&2' ERR
 export LC_ALL=C
 umask 022
 
