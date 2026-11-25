@@ -5,6 +5,17 @@ All notable changes to Tulia are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Go-live checks the new server before the static IP moves: the old server's row counts are recorded
+  after the final backup (`CHECK_ROW_COUNTS`), the restored database must have the same tables and the
+  same number of rows in each, and a health check (services, artisan, database, HTTPS) runs once the
+  new server is out of maintenance. If either fails, go-live stops with the IP still on the old server.
+- Approvals opened from a migration link back to it, and once nothing is left to approve for that
+  migration a "Continue migration" button takes you back. Approving or rejecting shows an
+  "Open migration" link.
+- "Create the new server" adds the new instance's address to Allowed servers (audited as
+  `workspace.allowlist_added`), so the following steps can reach it.
+
 ### Changed
 - Renamed the product from Keelson to Tulia (packages, CLI, `TULIA_*` settings, paths and markers).
 - The AI advisor uses OpenRouter, so any model it offers can be chosen: `OPENROUTER_API_KEY`,
@@ -20,6 +31,12 @@ All notable changes to Tulia are documented here. The format follows
   (pin host key), Allowed servers (remote host allowlist).
 
 ### Fixed
+- "Create the new server" no longer fails with "Lightsail did not report a host key": it waits up to
+  10 minutes for Lightsail to report the key once the instance has booted.
+- Package installs on a new instance wait for first-boot setup (cloud-init) and for Ubuntu's automatic
+  updates to release the dpkg lock instead of failing, say so in the step log, and retry downloads.
+- The staging profile uses the Lightsail-packaged Nginx blueprint (`nginx_ls_1_0`; the Bitnami one can no
+  longer be launched) on the 512 MB `nano_3_0` bundle.
 - The web build no longer fails on a fresh checkout (missing `public/` folder).
 - Generated SSH deploy keys are always valid (the underlying generator produced an unparseable key
   about 4 times in 1,000).
