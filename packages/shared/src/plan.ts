@@ -190,6 +190,11 @@ export const operationMeta: Record<string, OperationMeta> = {
     tier: 'read',
     undo: 'Nothing to undo; reads only.',
   },
+  CHECK_ROW_COUNTS: {
+    title: 'Compare database row counts',
+    tier: 'read',
+    undo: 'Nothing to undo; reads only.',
+  },
   FREEZE_DEPLOYS: {
     title: 'Pause deploys',
     tier: 'cutover',

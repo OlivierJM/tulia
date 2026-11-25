@@ -5,7 +5,7 @@
 import { migrations, servers } from '@tulia/db';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { backupDir, readSmallFile, streamFile } from './backup';
+import { backupDir, envFileFor, readSmallFile, streamFile } from './backup';
 import { runScript } from './remote';
 import { results } from './results';
 import { type AnyOperation, defineOperation, type OpContext, type ServerRow } from './types';
@@ -410,6 +410,117 @@ export const CHECK_NEW_WRITES = defineOperation({
   },
 });
 
+// ------------------------------------------------------------------ row counts
+
+interface RowCounts {
+  counts: Record<string, number>;
+  serverId: string;
+  runId: string | null;
+  at: string;
+}
+
+function parseCounts(b64: string | undefined): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [table, n] of Object.entries(parseSums(b64))) out[table] = Number(n);
+  return out;
+}
+
+/** Tables missing on the new server, extra on it, or with a different number of rows. */
+export function compareRowCounts(
+  source: Record<string, number>,
+  target: Record<string, number>,
+): {
+  missing: string[];
+  extra: string[];
+  different: { table: string; source: number; target: number }[];
+} {
+  const missing = Object.keys(source)
+    .filter((t) => !(t in target))
+    .sort();
+  const extra = Object.keys(target)
+    .filter((t) => !(t in source))
+    .sort();
+  const different = Object.keys(source)
+    .filter((t) => t in target && source[t] !== target[t])
+    .sort()
+    .map((t) => ({ table: t, source: source[t]!, target: target[t]! }));
+  return { missing, extra, different };
+}
+
+export const CHECK_ROW_COUNTS = defineOperation({
+  id: 'CHECK_ROW_COUNTS',
+  title: 'Compare database row counts',
+  description:
+    'Counts the rows of every table of the app database. record: on the old server, after the final backup while it is in maintenance. compare: on the new server after the restore; fails, before the static IP moves, if a table is missing or has a different number of rows. Reads only.',
+  tier: 'read',
+  kind: 'ssh',
+  script: 'db-row-counts.sh',
+  input: z.object({
+    database: z.string().regex(/^[A-Za-z0-9_]{1,64}$/),
+    envFile: absPath.optional(),
+    mode: z.enum(['record', 'compare']),
+  }),
+  output: z.object({
+    tables: z.number(),
+    rows: z.number(),
+    matches: z.boolean().nullable(),
+  }),
+  timeoutMs: 1_800_000,
+  allowedPaths: [],
+  privilege: 'root',
+  retries: 1,
+  idempotencyKey: (i, s) => `row-counts:${s?.id}:${i.database}:${i.mode}`,
+  args: async (i, ctx) => [i.database, i.envFile ?? (await envFileFor(ctx.db, ctx.server!))],
+  parse: async (stdout, input, ctx) => {
+    const r = results(stdout);
+    const counts = parseCounts(r.counts);
+    const tables = Number(r.tables ?? 0);
+    const rows = Number(r.rows ?? 0);
+    if (input.mode === 'record') {
+      ctx.runState.lastRowCounts = counts;
+      ctx.log(`${tables} tables, ${rows} rows on ${ctx.server?.name ?? 'the old server'}.`);
+      return { tables, rows, matches: null };
+    }
+    const rec = (await migrationRow(ctx))?.draft.sourceRowCounts as RowCounts | undefined;
+    if (!rec || rec.runId !== ctx.runId)
+      throw new Error(
+        "The old server's row counts were not recorded in this go-live run, so the restored database cannot be checked. Nothing was changed.",
+      );
+    const { missing, extra, different } = compareRowCounts(rec.counts, counts);
+    const problems = [
+      ...missing.map((t) => `${t} is missing`),
+      ...extra.map((t) => `${t} exists only on the new server`),
+      ...different.map((d) => `${d.table} has ${d.target} rows, the old server ${d.source}`),
+    ];
+    if (problems.length) {
+      const shown = problems.slice(0, 10).join('; ');
+      const more = problems.length > 10 ? ` and ${problems.length - 10} more` : '';
+      throw new Error(
+        `The new server's database does not match the old one: ${shown}${more}. The static IP was not moved; roll back or restore the final dump again.`,
+      );
+    }
+    ctx.log(`All ${tables} tables match the old server (${rows} rows).`);
+    return { tables, rows, matches: true };
+  },
+  persist: async (_out, input, ctx) => {
+    const counts = ctx.runState.lastRowCounts as Record<string, number> | undefined;
+    delete ctx.runState.lastRowCounts;
+    if (input.mode !== 'record' || !counts) return;
+    const m = await migrationRow(ctx);
+    if (!m) return;
+    const rec: RowCounts = {
+      counts,
+      serverId: ctx.server?.id ?? '',
+      runId: ctx.runId,
+      at: new Date().toISOString(),
+    };
+    await ctx.db
+      .update(migrations)
+      .set({ draft: { ...m.draft, sourceRowCounts: rec } })
+      .where(eq(migrations.id, m.id));
+  },
+});
+
 export const cutoverOperations: AnyOperation[] = [
   MAINTENANCE_ON,
   MAINTENANCE_OFF,
@@ -417,4 +528,5 @@ export const cutoverOperations: AnyOperation[] = [
   INSTALL_TLS,
   MOVE_STATIC_IP,
   CHECK_NEW_WRITES,
+  CHECK_ROW_COUNTS,
 ];

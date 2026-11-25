@@ -678,9 +678,21 @@ describe('go-live and rollback (Phase 8 acceptance)', () => {
           'source',
           { database: 'sekela', envFile: srcEnv },
         ],
+        [
+          'cutover.count_rows_source',
+          'CHECK_ROW_COUNTS',
+          'source',
+          { database: 'sekela', envFile: srcEnv, mode: 'record' },
+        ],
         ['cutover.verify_backup', 'VERIFY_BACKUP', 'source', { envFile: srcEnv }],
         ['cutover.transfer', 'TRANSFER_ARTIFACT', 'target', { kinds: ['database'] }],
         ['cutover.restore_database', 'RESTORE_DATABASE', 'target', { database: 'sekela' }],
+        [
+          'cutover.compare_rows',
+          'CHECK_ROW_COUNTS',
+          'target',
+          { database: 'sekela', envFile: `${base}/.env`, mode: 'compare' },
+        ],
         [
           'cutover.final_sync',
           'FINAL_SYNC',
@@ -700,6 +712,18 @@ describe('go-live and rollback (Phase 8 acceptance)', () => {
           'MAINTENANCE_OFF',
           'target',
           { baseDirectory: base, phpExecutable: 'php8.3' },
+        ],
+        [
+          'cutover.health_check_target',
+          'HEALTH_CHECK',
+          'target',
+          {
+            domain,
+            phpExecutable: 'php8.3',
+            baseDirectory: base,
+            webUser: 'www-data',
+            deployUser: 'deploy',
+          },
         ],
         [
           'cutover.move_static_ip',

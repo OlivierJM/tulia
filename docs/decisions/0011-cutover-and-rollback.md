@@ -23,6 +23,13 @@ step (eleven for Sekela). The rollback must be able to start at once during an i
 - **New writes**: `CHECK_NEW_WRITES` records a `CHECKSUM TABLE` fingerprint per table just before the new
   server goes live and compares it during rollback, naming the changed tables. Reconciling them stays a
   human task.
+- **Checks before the IP moves**: `CHECK_ROW_COUNTS` records an exact `COUNT(*)` per table on the old
+  server right after the final dump (it is in maintenance, scheduler off) and, after the restore,
+  fails go-live if a table is missing, extra or has a different count on the new server. Row counts
+  are used instead of `CHECKSUM TABLE` because checksums differ between MariaDB/MySQL versions and row
+  formats, which would stop a correct migration. A `HEALTH_CHECK` (scope `full`) then runs after
+  `MAINTENANCE_OFF` on the new server and before `MOVE_STATIC_IP`; a failure leaves the IP on the old
+  server, and a rollback puts the old server back in service.
 - **Scheduler**: `ENABLE_SCHEDULER` refuses to run while the other server of the migration has an active
   `schedule:run` entry, so the order in the plan is enforced on the servers too.
 - **Static IP**: servers addressed by their public IP follow the IP when it moves; the pinned host key
