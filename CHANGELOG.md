@@ -13,6 +13,9 @@ All notable changes to Tulia are documented here. The format follows
 - Approvals opened from a migration link back to it, and once nothing is left to approve for that
   migration a "Continue migration" button takes you back. Approving or rejecting shows an
   "Open migration" link.
+- Run pages link back to their migration (or server), and a finished migration run offers
+  "Continue migration" and "All migrations"; a run waiting on an approval links to it. The new
+  migration wizard links back to Migrations from every step.
 - "Create the new server" adds the new instance's address to Allowed servers (audited as
   `workspace.allowlist_added`), so the following steps can reach it.
 

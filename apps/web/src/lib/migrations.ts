@@ -127,10 +127,11 @@ export function useMigrations() {
   });
 }
 
-export function useMigration(id: string) {
+export function useMigration(id: string | undefined) {
   return useQuery({
     queryKey: ['migration', id],
     queryFn: () => api<MigrationDetail>(`/migrations/${id}`),
+    enabled: Boolean(id),
     staleTime: 0,
     refetchOnMount: 'always',
     // Follow live stages (test deploys report their GitHub run as it progresses).

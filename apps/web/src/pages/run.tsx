@@ -15,8 +15,12 @@ import {
   Tooltip,
 } from '@tulia/ui';
 import {
+  ArrowRight,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
+  CircleCheck,
+  ClipboardCheck,
   Copy,
   RotateCcw,
   Search,
@@ -28,7 +32,8 @@ import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { duration, RunStateBadge, StepStatusBadge } from '../components/run-status';
 import { api, errorMessage } from '../lib/api';
-import { type RunStep, TERMINAL, useLiveRun } from '../lib/runs';
+import { useMigration } from '../lib/migrations';
+import { type RunDetail, type RunStep, TERMINAL, useLiveRun } from '../lib/runs';
 import { usePermission } from '../lib/shell-data';
 
 const tierVariant = {
@@ -90,6 +95,7 @@ export default function RunPage() {
 
   return (
     <>
+      <RunBackLink run={r} />
       <PageHeader
         title={
           <span className="flex flex-wrap items-center gap-3">
@@ -138,6 +144,7 @@ export default function RunPage() {
           ) : null
         }
       />
+      <RunNextStep run={r} />
       {r.state === 'failed' && r.error ? (
         <div className="mb-6">
           <ErrorNotice
@@ -306,6 +313,86 @@ function StepPanel({
             <div>attempt {step.attempt}</div>
           </dl>
         ) : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+const backLinkClass =
+  'mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground';
+
+/** Back to where the run came from: its migration, its server, or the runs list. */
+function RunBackLink({ run: r }: { run: RunDetail }) {
+  if (r.migrationId) return <MigrationBackLink id={r.migrationId} />;
+  if (r.serverId)
+    return (
+      <Link
+        to="/servers/$serverId"
+        params={{ serverId: r.serverId }}
+        search={{ tab: undefined }}
+        className={backLinkClass}
+      >
+        <ChevronLeft className="size-4" aria-hidden="true" />
+        {r.serverName ?? 'Server'}
+      </Link>
+    );
+  return (
+    <Link to="/runs" className={backLinkClass}>
+      <ChevronLeft className="size-4" aria-hidden="true" />
+      Runs
+    </Link>
+  );
+}
+
+function MigrationBackLink({ id }: { id: string }) {
+  const m = useMigration(id);
+  return (
+    <Link to="/migrations/$migrationId" params={{ migrationId: id }} className={backLinkClass}>
+      <ChevronLeft className="size-4" aria-hidden="true" />
+      {m.data?.name ?? 'Migration'}
+    </Link>
+  );
+}
+
+/** What to do next once a migration run has finished or is waiting on an approval. */
+function RunNextStep({ run: r }: { run: RunDetail }) {
+  if (!r.migrationId) return null;
+  const toMigration = (
+    <Link to="/migrations/$migrationId" params={{ migrationId: r.migrationId }}>
+      Continue migration
+      <ArrowRight aria-hidden="true" />
+    </Link>
+  );
+  if (r.state === 'waiting_approval')
+    return (
+      <Card className="mb-6">
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+          <p className="flex items-center gap-2 text-sm">
+            <ClipboardCheck className="size-4 text-muted-foreground" aria-hidden="true" />A step is
+            waiting for an approval. The run continues once it is approved.
+          </p>
+          <Button asChild>
+            <Link to="/approvals" search={{ migration: r.migrationId }}>
+              Review the approval
+            </Link>
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  if (r.state !== 'succeeded') return null;
+  return (
+    <Card className="mb-6">
+      <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+        <p className="flex items-center gap-2 text-sm">
+          <CircleCheck className="size-4 text-healthy" aria-hidden="true" />
+          {r.title} finished. The migration page shows what comes next.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" asChild>
+            <Link to="/migrations">All migrations</Link>
+          </Button>
+          <Button asChild>{toMigration}</Button>
+        </div>
       </CardContent>
     </Card>
   );
