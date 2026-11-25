@@ -46,6 +46,7 @@ export async function kitFor(ctx: AppContext, workspaceId: string, migrationId: 
     },
     targetPhp: profile.runtime.phpVersion,
     ...(profile.ci.slackChannel ? { slackChannel: profile.ci.slackChannel } : {}),
+    ...(profile.ci.branch ? { branch: profile.ci.branch } : {}),
   };
   const gh = await ctx.integrations.github(workspaceId);
   const paths = [
@@ -58,7 +59,7 @@ export async function kitFor(ctx: AppContext, workspaceId: string, migrationId: 
   ];
   const files: Record<string, string> = {};
   for (const p of paths) {
-    const content = gh ? await gh.getFile(profile.ci.repo, p) : null;
+    const content = gh ? await gh.getFile(profile.ci.repo, p, profile.ci.branch) : null;
     if (content !== null) files[p] = content;
   }
   // Without GitHub, the deploy scripts scanned on the server are byte-for-byte the repository's.
@@ -165,6 +166,7 @@ export const kitRoutes = (ctx: AppContext) =>
           title: c.title,
           body: c.body,
           branch: `tulia/kit-${c.id}-${k.m.id.slice(0, 8)}`,
+          ...(k.profile.ci!.branch ? { base: k.profile.ci!.branch } : {}),
           files,
         });
         const kit = {

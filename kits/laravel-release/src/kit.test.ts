@@ -72,6 +72,15 @@ describe('laravel-release kit', () => {
     });
   });
 
+  it('runs the rehearsal workflow on pushes to a migration branch', () => {
+    const [p] = generateKit(files, { ...options, branch: 'staging-migration' });
+    const wf = parse(p!.files.find((x) => x.path.endsWith('deploy-rehearsal.yml'))!.after);
+    expect(wf.on).toEqual({ workflow_dispatch: null, push: { branches: ['staging-migration'] } });
+    // The normal deploy workflow keeps its own triggers.
+    const staging = parse(p!.files.find((x) => x.path.endsWith('staging.yml'))!.after);
+    expect(staging.on).toEqual(parse(files['.github/workflows/staging.yml']).on);
+  });
+
   it('adds a rehearsal workflow that deploys to the new server', () => {
     const wf = parse(pipeline!.files.find((x) => x.path.endsWith('deploy-rehearsal.yml'))!.after);
     expect(Object.keys(wf.on)).toEqual(['workflow_dispatch']);

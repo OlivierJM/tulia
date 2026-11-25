@@ -360,6 +360,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
         {
           repo: prof.ci.repo,
           workflow: 'deploy-rehearsal.yml',
+          ...(prof.ci.branch ? { ref: prof.ci.branch } : {}),
           attempt: n,
           baseDirectory: base,
           keepReleases: prof.layout.keepReleases,

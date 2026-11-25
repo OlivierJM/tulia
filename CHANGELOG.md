@@ -16,6 +16,10 @@ All notable changes to Tulia are documented here. The format follows
 - Run pages link back to their migration (or server), and a finished migration run offers
   "Continue migration" and "All migrations"; a run waiting on an approval links to it. The new
   migration wizard links back to Migrations from every step.
+- A profile can name a deploy branch (`ci.branch`): the deploy pipeline pull requests target it, the
+  pipeline files are read from it, and test deploys run from it. Because GitHub only starts a workflow
+  on demand from the default branch, the test deploy workflow also runs on pushes to that branch, and
+  Tulia follows the run a push starts when the on-demand start is refused.
 - "Create the new server" adds the new instance's address to Allowed servers (audited as
   `workspace.allowlist_added`), so the following steps can reach it.
 

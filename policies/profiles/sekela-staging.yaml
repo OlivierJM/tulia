@@ -29,6 +29,7 @@ sudoAllowlist:
   - /usr/bin/systemctl reload nginx
 ci:
   repo: Support-Education/sekela_backend
+  branch: staging-migration # pipeline PRs and test deploys use this branch; production stays on main
   hostVariable: STAGING_HOST
   knownHostsSecret: TEST_SSH_KNOWN_HOSTS
   sshKeySecret: TEST_SSH_KEY

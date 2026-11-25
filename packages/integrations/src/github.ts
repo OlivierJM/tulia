@@ -35,6 +35,16 @@ export interface GitHubClient {
     inputs?: Record<string, string>,
   ): Promise<WorkflowRun>;
   getRun(repo: string, runId: string): Promise<WorkflowRun>;
+  /**
+   * The newest run of a workflow started by a push to `branch` since `since` (ISO time), or null.
+   * Used when GitHub will not start the workflow on demand (not on the default branch).
+   */
+  findPushRun(
+    repo: string,
+    workflowFile: string,
+    branch: string,
+    since: string,
+  ): Promise<WorkflowRun | null>;
   setWorkflowEnabled(repo: string, workflowFile: string, enabled: boolean): Promise<void>;
   createPullRequest(
     repo: string,
@@ -103,6 +113,10 @@ export class FakeGitHub implements GitHubClient {
   nextOutcome: 'success' | 'failure' = 'success';
   /** Optional handler that actually performs the run (container tests run the real deploy scripts). */
   onDispatch: FakeRunHandler | undefined;
+  /** Like GitHub: refuse on-demand runs on any ref but the default branch (404). */
+  dispatchOnlyOnDefaultBranch = false;
+  /** Runs started by pushes, as findPushRun sees them. */
+  readonly pushRuns: (WorkflowRun & { repo: string; workflow: string; branch: string })[] = [];
   private runCounter = 1000;
 
   addRepo(
@@ -155,10 +169,17 @@ export class FakeGitHub implements GitHubClient {
   async dispatchWorkflow(
     repo: string,
     workflowFile: string,
-    _ref: string,
+    ref: string,
     inputs: Record<string, string> = {},
   ) {
     const r = this.repo(repo);
+    if (this.dispatchOnlyOnDefaultBranch && ref !== r.defaultBranch)
+      throw Object.assign(new Error('Not Found'), {
+        status: 404,
+        request: {
+          url: `https://api.github.com/repos/${repo}/actions/workflows/${workflowFile}/dispatches`,
+        },
+      });
     const wf = r.workflows.get(workflowFile);
     if (!wf) throw new Error(`Workflow ${workflowFile} not found in ${repo}`);
     if (!wf.enabled) throw new Error(`Workflow ${workflowFile} is disabled`);
@@ -184,8 +205,49 @@ export class FakeGitHub implements GitHubClient {
       });
     return { ...run };
   }
+  /** Simulates a push to `branch` that starts `workflowFile`, completing with `outcome`. */
+  simulatePush(
+    repo: string,
+    workflowFile: string,
+    branch: string,
+    outcome: 'success' | 'failure' = 'success',
+  ): WorkflowRun {
+    const id = String(this.runCounter++);
+    const run = {
+      id,
+      status: 'completed' as WorkflowRun['status'],
+      conclusion: outcome as WorkflowRun['conclusion'],
+      url: `https://github.com/${repo}/actions/runs/${id}`,
+      createdAt: new Date().toISOString(),
+      repo,
+      workflow: workflowFile,
+      branch,
+    };
+    this.pushRuns.push(run);
+    return run;
+  }
+  async findPushRun(repo: string, workflowFile: string, branch: string, since: string) {
+    const run = this.pushRuns
+      .filter(
+        (r) =>
+          r.repo === repo &&
+          r.workflow === workflowFile &&
+          r.branch === branch &&
+          r.createdAt >= since,
+      )
+      .at(-1);
+    return run
+      ? {
+          id: run.id,
+          status: run.status,
+          conclusion: run.conclusion,
+          url: run.url,
+          createdAt: run.createdAt,
+        }
+      : null;
+  }
   async getRun(repo: string, runId: string) {
-    const run = this.repo(repo).runs.get(runId);
+    const run = this.repo(repo).runs.get(runId) ?? this.pushRuns.find((r) => r.id === runId);
     if (!run) throw new Error(`Run ${runId} not found`);
     return {
       id: run.id,
@@ -313,6 +375,17 @@ export class OctokitGitHubClient implements GitHubClient {
       await new Promise((res) => setTimeout(res, 2000));
     }
     throw new Error('The dispatched run did not appear within 60 seconds');
+  }
+  async findPushRun(repo: string, workflowFile: string, branch: string, since: string) {
+    const { data } = await this.octokit.actions.listWorkflowRunsForRepo({
+      ...this.split(repo),
+      branch,
+      event: 'push',
+      created: `>=${since}`,
+      per_page: 20,
+    });
+    const run = data.workflow_runs.find((x) => x.path?.split('@')[0]?.endsWith(`/${workflowFile}`));
+    return run ? this.mapRun(run) : null;
   }
   // biome-ignore lint/suspicious/noExplicitAny: Octokit run shape
   private mapRun(run: any): WorkflowRun {

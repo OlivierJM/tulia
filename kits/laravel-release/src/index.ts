@@ -22,6 +22,11 @@ export interface KitOptions {
   rehearsal: { baseDirectory: string; sshUser: string; phpExecutable: string };
   targetPhp: string;
   slackChannel?: string;
+  /**
+   * A non-default branch the changes go to. The test deploy workflow then also runs on pushes to it:
+   * GitHub only starts a workflow on demand when the file is on the default branch.
+   */
+  branch?: string;
 }
 
 export interface FileChange {
@@ -133,7 +138,14 @@ function deployWorkflowChanges(
   // The rehearsal workflow: same build, deploy to the rehearsal target, its own Slack message.
   const r = parseDocument(text) as Document;
   r.set('name', 'DEPLOY REHEARSAL');
-  r.set('on', r.createNode({ workflow_dispatch: null }));
+  r.set(
+    'on',
+    r.createNode(
+      o.branch
+        ? { workflow_dispatch: null, push: { branches: [o.branch] } }
+        : { workflow_dispatch: null },
+    ),
+  );
   const jobs = r.get('jobs') as YAMLMap;
   for (const pair of [...jobs.items]) {
     const id = String((pair.key as { value?: unknown })?.value ?? pair.key);
