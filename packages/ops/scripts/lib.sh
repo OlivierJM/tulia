@@ -18,15 +18,19 @@ section() { printf '\n\n==================== %s ====================\n' "$1"; }
 run() { printf '\n$ %s\n' "$1"; timeout 120 bash -c "$1" 2>&1 || printf '(exit %s)\n' "$?"; }
 
 # Writes stdin to a file atomically with mode and owner; keeps a .tulia-bak copy of the previous file.
+# Returns 1 only when the file is unchanged. Any write error stops the whole script: install_file
+# usually runs in a pipeline or an `if`, where errexit does not apply, so it signals the main shell.
 install_file() {   # path mode owner:group
     local path=$1 mode=$2 owner=$3 tmp
-    tmp=$(mktemp "${path}.tulia-XXXXXX")
-    cat > "$tmp"
-    chmod "$mode" "$tmp"
-    chown "$owner" "$tmp"
+    _install_failed() { printf 'Could not write %s: %s\n' "$path" "$1" >&2; [[ -n "$tmp" ]] && rm -f "$tmp"; kill -s TERM $$; exit 1; }
+    [[ -d "$(dirname "$path")" ]] || { tmp=""; _install_failed "the folder $(dirname "$path") does not exist"; }
+    tmp=$(mktemp "${path}.tulia-XXXXXX") || { tmp=""; _install_failed "mktemp failed"; }
+    cat > "$tmp" || _install_failed "write failed"
+    chmod "$mode" "$tmp" || _install_failed "chmod failed"
+    chown "$owner" "$tmp" || _install_failed "chown failed"
     if [[ -f "$path" ]] && cmp -s "$tmp" "$path"; then rm -f "$tmp"; return 1; fi
-    [[ -f "$path" ]] && cp -p "$path" "${path}.tulia-bak"
-    mv -f "$tmp" "$path"
+    if [[ -f "$path" ]]; then cp -p "$path" "${path}.tulia-bak" || _install_failed "backup failed"; fi
+    mv -f "$tmp" "$path" || _install_failed "move failed"
 }
 
 # apt-get that waits for the dpkg lock instead of failing. A new instance runs cloud-init and

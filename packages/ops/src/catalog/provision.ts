@@ -402,7 +402,12 @@ export const WRITE_NGINX_SITE = defineOperation({
   }),
   output: z.object({ ok: z.boolean() }),
   timeoutMs: 600_000,
-  allowedPaths: ['/etc/nginx/sites-available', '/etc/nginx/sites-enabled', '/var/www/letsencrypt'],
+  allowedPaths: [
+    '/etc/nginx/sites-available',
+    '/etc/nginx/sites-enabled',
+    '/etc/nginx/conf.d',
+    '/var/www/letsencrypt',
+  ],
   privilege: 'root',
   idempotencyKey: (i, s) => `nginx:${s?.id}:${i.domain}`,
   args: (i) => [

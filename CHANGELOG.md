@@ -35,6 +35,9 @@ All notable changes to Tulia are documented here. The format follows
   10 minutes for Lightsail to report the key once the instance has booted.
 - Package installs on a new instance wait for first-boot setup (cloud-init) and for Ubuntu's automatic
   updates to release the dpkg lock instead of failing, say so in the step log, and retry downloads.
+- "Write the Nginx site" works on Nginx builds that load only `conf.d/` (the Lightsail Nginx blueprint,
+  nginx.org packages): the site goes where `nginx.conf` looks, and a packaged `conf.d/default.conf` is
+  set aside. Failed file writes in operation scripts now stop the step instead of being ignored.
 - The staging profile uses the Lightsail-packaged Nginx blueprint (`nginx_ls_1_0`; the Bitnami one can no
   longer be launched) on the 512 MB `nano_3_0` bundle.
 - The web build no longer fails on a fresh checkout (missing `public/` folder).
