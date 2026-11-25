@@ -212,6 +212,8 @@ export interface FakeLightsailState {
   /** Per-instance rules opened for one address (IPsec peers). */
   peerRules: Map<string, { protocol: string; port: number; cidr: string }[]>;
   calls: { method: string; args: unknown[] }[];
+  /** Calls of getHostKeys that report no key yet, like a real instance that is still booting. */
+  hostKeysPendingCalls: number;
 }
 
 export class FakeLightsail implements LightsailClient {
@@ -222,6 +224,7 @@ export class FakeLightsail implements LightsailClient {
     snapshots: [],
     peerRules: new Map(),
     calls: [],
+    hostKeysPendingCalls: 0,
   };
   private ipCounter = 10;
 
@@ -356,6 +359,10 @@ export class FakeLightsail implements LightsailClient {
   }
   async getHostKeys(_region: string, instanceName: string) {
     const inst = this.must(instanceName);
+    if (this.state.hostKeysPendingCalls > 0) {
+      this.state.hostKeysPendingCalls--;
+      return [];
+    }
     const k = fakeHostKey(inst.publicIp ?? instanceName);
     return [{ algorithm: k.keyType, publicKey: k.publicKey, fingerprint: k.fingerprint }];
   }

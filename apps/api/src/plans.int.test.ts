@@ -218,6 +218,10 @@ describe('stage runs (fake executor)', () => {
     const restoreFirst = await owner.post(`/api/v1/migrations/${id}/stages/restore/run`);
     expect(restoreFirst.status).toBe(409);
 
+    // A real instance reports its host key a few minutes after it is running.
+    const session = (await owner.get('/api/v1/auth/session')).body;
+    const ls = (await t.ctx.integrations.fakesFor(session.workspace.id)).lightsail;
+    ls.state.hostKeysPendingCalls = 3;
     const run = await owner.post(`/api/v1/migrations/${id}/stages/prepare/run`);
     expect(run.status).toBe(200);
     await (t.ctx.runner as unknown as { idle: () => Promise<void> }).idle();
@@ -232,6 +236,9 @@ describe('stage runs (fake executor)', () => {
     expect(after.body.stage).toBe('prepare');
     const target = (await owner.get(`/api/v1/servers/${after.body.target.id}`)).body;
     expect(target.hostKeyPinnedAt).toBeTruthy();
+    expect(ls.state.hostKeysPendingCalls).toBe(0);
+    const ws = (await owner.get('/api/v1/workspace')).body;
+    expect(ws.settings.remoteAllowlist).toContain(target.host);
     expect(target.phpVersion).toBe('8.3.36');
 
     // Restore waits for the individual approval of RESTORE_DATABASE, then resumes.
