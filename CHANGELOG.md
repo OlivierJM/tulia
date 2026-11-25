@@ -48,6 +48,9 @@ All notable changes to Tulia are documented here. The format follows
 - The health check no longer stops silently after "www-data is in exactly one group": it reads the
   storage directory permission without `artisan tinker` (which fails as the web user). Any operation
   script that stops on an unexpected failure now names the command in the step log.
+- A regenerated plan is no longer marked replaced the moment it is created, which made "Request
+  approvals" fail with "This plan version was replaced".
+- The stage card says why it cannot start and offers "Request approvals" or "Review the approval".
 - "Cancel run" is shown as a red button.
 - GitHub and AWS errors say what the service refused and which token permission is missing, instead of
   "Something went wrong on the Tulia server". The GitHub token instructions now include

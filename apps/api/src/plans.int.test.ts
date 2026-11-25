@@ -168,6 +168,18 @@ describe('migration plans and approvals (Phase 3 acceptance)', () => {
     ]);
   });
 
+  it('keeps a regenerated plan current so its approvals can be requested', async () => {
+    const before = await owner.get(`/api/v1/migrations/${migrationId}`);
+    const regenerated = await owner.post(`/api/v1/migrations/${migrationId}/plans`);
+    expect(regenerated.status, JSON.stringify(regenerated.body)).toBeLessThan(300);
+    const m = await owner.get(`/api/v1/migrations/${migrationId}`);
+    expect(m.body.plan.version).toBe(before.body.plan.version + 1);
+    expect(m.body.plan.status).not.toBe('superseded');
+    const requested = await owner.post(`/api/v1/plans/${m.body.plan.id}/request-approvals`);
+    expect(requested.status, JSON.stringify(requested.body)).toBe(200);
+    expect(requested.body.created).toBeGreaterThan(0);
+  });
+
   it('refuses edits that change an operation tier', async () => {
     const m = await owner.get(`/api/v1/migrations/${migrationId}`);
     const steps = m.body.plan.steps.map((s: { operationId: string; tier: string }) =>
