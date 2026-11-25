@@ -361,6 +361,11 @@ describe('stage runs (fake executor)', () => {
     // The staging profile's static IP stands in for production's here: put it on this source.
     await ls.detachStaticIp(region, 'sekela-staging-ip');
     await ls.attachStaticIp(region, 'sekela-staging-ip', sourceInst);
+    // Lightsail named it differently from the profile (StaticIp-1): go-live finds it by its address.
+    const staticIp = ls.state.staticIps.get('sekela-staging-ip')!;
+    ls.state.staticIps.delete('sekela-staging-ip');
+    staticIp.name = 'StaticIp-1';
+    ls.state.staticIps.set('StaticIp-1', staticIp);
     const runOk = async (runId: string) => {
       await idle();
       const r = (await owner.get(`/api/v1/runs/${runId}`)).body;
@@ -424,7 +429,7 @@ describe('stage runs (fake executor)', () => {
     });
     expect(cut.status, JSON.stringify(cut.body)).toBe(200);
     await runOk(cut.body.runId);
-    expect((await ls.getStaticIp(region, 'sekela-staging-ip'))!.attachedTo).toBe(targetInst);
+    expect((await ls.getStaticIp(region, 'StaticIp-1'))!.attachedTo).toBe(targetInst);
     expect(fake.schedulers.get(m.target.id)).toBe(true);
     expect(fake.schedulers.get(m.source.id)).toBe(false);
     m = await detail();
@@ -444,7 +449,7 @@ describe('stage runs (fake executor)', () => {
     });
     expect(rb.status, JSON.stringify(rb.body)).toBe(200);
     await runOk(rb.body.runId);
-    expect((await ls.getStaticIp(region, 'sekela-staging-ip'))!.attachedTo).toBe(sourceInst);
+    expect((await ls.getStaticIp(region, 'StaticIp-1'))!.attachedTo).toBe(sourceInst);
     expect(fake.schedulers.get(m.source.id)).toBe(true);
     expect(fake.schedulers.get(m.target.id)).toBe(false);
     m = await detail();
@@ -471,7 +476,7 @@ describe('stage runs (fake executor)', () => {
     });
     expect(cut2.status, JSON.stringify(cut2.body)).toBe(200);
     await runOk(cut2.body.runId);
-    expect((await ls.getStaticIp(region, 'sekela-staging-ip'))!.attachedTo).toBe(targetInst);
+    expect((await ls.getStaticIp(region, 'StaticIp-1'))!.attachedTo).toBe(targetInst);
 
     // Replaying every scheduler toggle: never on both servers at once.
     const on = new Map<string, boolean>([

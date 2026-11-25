@@ -42,6 +42,8 @@ All notable changes to Tulia are documented here. The format follows
   10 minutes for Lightsail to report the key once the instance has booted.
 - Package installs on a new instance wait for first-boot setup (cloud-init) and for Ubuntu's automatic
   updates to release the dpkg lock instead of failing, say so in the step log, and retry downloads.
+- "Move the static IP" finds the static IP by its address when the profile's name does not match the
+  one in Lightsail, and says what to do if the address is not a Lightsail static IP.
 - "Install TLS" finds the site in `conf.d/` as well as `sites-available/`, so go-live no longer stops
   with "No Nginx site for … in /etc/nginx/sites-available" on the Lightsail Nginx blueprint.
 - "Write the Nginx site" works on Nginx builds that load only `conf.d/` (the Lightsail Nginx blueprint,

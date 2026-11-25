@@ -16,6 +16,7 @@ import {
   GetInstancesCommand,
   GetRegionsCommand,
   GetStaticIpCommand,
+  GetStaticIpsCommand,
   OpenInstancePublicPortsCommand,
   PutInstancePublicPortsCommand,
   StopInstanceCommand,
@@ -83,6 +84,8 @@ export interface LightsailClient {
   openPortsFor(region: string, instanceName: string, rule: PeerRule): Promise<void>;
   closePortsFor(region: string, instanceName: string, rule: PeerRule): Promise<void>;
   getStaticIp(region: string, name: string): Promise<StaticIp | null>;
+  /** Every static IP in the region (to find one by address when its name is not known). */
+  listStaticIps(region: string): Promise<StaticIp[]>;
   attachStaticIp(region: string, staticIpName: string, instanceName: string): Promise<StaticIp>;
   detachStaticIp(region: string, staticIpName: string): Promise<StaticIp>;
   createSnapshot(region: string, instanceName: string, snapshotName: string): Promise<void>;
@@ -322,6 +325,9 @@ export class FakeLightsail implements LightsailClient {
     const s = this.state.staticIps.get(name);
     return s ? structuredClone(s) : null;
   }
+  async listStaticIps() {
+    return [...this.state.staticIps.values()].map((s) => structuredClone(s));
+  }
   async attachStaticIp(_region: string, staticIpName: string, instanceName: string) {
     this.record('attachStaticIp', staticIpName, instanceName);
     const ip = this.state.staticIps.get(staticIpName);
@@ -508,6 +514,21 @@ export class AwsLightsailClient implements LightsailClient {
     } catch {
       return null;
     }
+  }
+  async listStaticIps(region: string) {
+    const all: StaticIp[] = [];
+    let pageToken: string | undefined;
+    do {
+      const out = await this.sdk(region).send(new GetStaticIpsCommand({ pageToken }));
+      for (const s of out.staticIps ?? [])
+        all.push({
+          name: String(s.name),
+          ipAddress: String(s.ipAddress),
+          attachedTo: s.attachedTo ?? null,
+        });
+      pageToken = out.nextPageToken;
+    } while (pageToken);
+    return all;
   }
   async attachStaticIp(region: string, staticIpName: string, instanceName: string) {
     await this.sdk(region).send(new AttachStaticIpCommand({ staticIpName, instanceName }));

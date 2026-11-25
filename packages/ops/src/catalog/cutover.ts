@@ -250,11 +250,26 @@ export const MOVE_STATIC_IP = defineOperation({
     if (!to || !from) throw new Error('MOVE_STATIC_IP runs inside a migration with both servers.');
     const region = to.region ?? from.region;
     if (!region) throw new Error('The servers have no Lightsail region.');
-    const name = input.staticIpName ?? from.staticIpName ?? to.staticIpName;
-    if (!name) throw new Error('No static IP name. Set instance.staticIpName in the profile.');
+    const wanted = input.staticIpName ?? from.staticIpName ?? to.staticIpName;
+    if (!wanted && !input.staticIp)
+      throw new Error('No static IP name or address. Set instance.staticIpName in the profile.');
     const ls = await ctx.lightsail();
-    const ip = await ls.getStaticIp(region, name);
-    if (!ip) throw new Error(`Static IP ${name} was not found in ${region}.`);
+    let ip = wanted ? await ls.getStaticIp(region, wanted) : null;
+    if (!ip && input.staticIp) {
+      // The profile's name can be wrong while its address is right: find the static IP by address.
+      ip = (await ls.listStaticIps(region)).find((s) => s.ipAddress === input.staticIp) ?? null;
+      if (ip)
+        ctx.log(
+          `No static IP named ${wanted ?? '(none)'}; ${input.staticIp} is the static IP ${ip.name}. Set instance.staticIpName: ${ip.name} in the profile.`,
+        );
+    }
+    if (!ip)
+      throw new Error(
+        input.staticIp
+          ? `No static IP named ${wanted ?? '(none)'} and none with address ${input.staticIp} in ${region}. If ${input.staticIp} is the old instance's ordinary public IP rather than a Lightsail static IP, it cannot be moved: create a static IP for the new server and point DNS at it, or attach a static IP to the old server first. Nothing was moved.`
+          : `Static IP ${wanted} was not found in ${region}. Nothing was moved.`,
+      );
+    const name = ip.name;
     if (input.staticIp && ip.ipAddress !== input.staticIp)
       throw new Error(
         `Static IP ${name} is ${ip.ipAddress}, but the plan expects ${input.staticIp}. Nothing was moved.`,
