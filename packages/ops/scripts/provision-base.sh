@@ -4,7 +4,7 @@ tz="$1"; swap_below="$2"; ssh_port="$3"
 [[ "$tz" =~ ^[A-Za-z_]+(/[A-Za-z_+-]+)*$ ]] || fail "Invalid time zone $tz"
 [[ "$ssh_port" =~ ^[0-9]+$ ]] || fail "Invalid SSH port"
 apt_ready
-apt-get -y -q -o Dpkg::Options::=--force-confold upgrade
+apt_get -y -q -o Dpkg::Options::=--force-confold upgrade
 apt_install acl unattended-upgrades fail2ban ufw certbot curl rsync cron logrotate ssl-cert ca-certificates software-properties-common
 change "Installed base packages and updates"
 
@@ -43,7 +43,7 @@ if [[ "$ram_mb" -lt "$swap_below" ]] && ! swapon --show | grep -q /swapfile; the
 fi
 
 # Remove blueprint extras the profile does not ask for.
-if dpkg -l phpmyadmin >/dev/null 2>&1; then apt-get -y -q purge phpmyadmin && change "Removed phpMyAdmin"; fi
+if dpkg -l phpmyadmin >/dev/null 2>&1; then apt_get -y -q purge phpmyadmin && change "Removed phpMyAdmin"; fi
 for d in /var/www/html/phpmyadmin /usr/share/phpmyadmin; do [[ -e "$d" ]] && rm -rf "$d" && change "Removed $d"; done
 if [[ -f /home/ubuntu/application_credentials ]]; then chmod 600 /home/ubuntu/application_credentials; fi
 

@@ -20,13 +20,13 @@ if [[ "$ID" == "ubuntu" ]]; then
             > /etc/apt/sources.list.d/tulia-ondrej-php.sources
         change "Added ppa:ondrej/php"
     fi
-    apt-get update -q -o Acquire::Retries=3
+    apt_get update -q
     origin="LP-PPA-ondrej-php"
 else
     if [[ ! -f /etc/apt/sources.list.d/php.list ]]; then
         curl -fsSLo /usr/share/keyrings/deb.sury.org-php.gpg https://packages.sury.org/php/apt.gpg
         echo "deb [signed-by=/usr/share/keyrings/deb.sury.org-php.gpg] https://packages.sury.org/php/ $VERSION_CODENAME main" > /etc/apt/sources.list.d/php.list
-        apt-get update -q && change "Added packages.sury.org/php"
+        apt_get update -q && change "Added packages.sury.org/php"
     fi
     origin="deb.sury.org"
 fi

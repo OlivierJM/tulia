@@ -29,8 +29,14 @@ install_file() {   # path mode owner:group
     mv -f "$tmp" "$path"
 }
 
+# apt-get that waits for the dpkg lock instead of failing. A new instance runs cloud-init and
+# unattended-upgrades on first boot, which hold the lock for several minutes.
+apt_get() {
+    DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=900 -o Acquire::Retries=5 "$@"
+}
+
 apt_install() {
-    DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends "$@"
+    apt_get install -y -q --no-install-recommends "$@"
 }
 
 # True inside a container (no systemd, no swap, no kernel tuning).
@@ -48,8 +54,17 @@ install_b64() {   # path mode owner base64
 
 apt_ready() {
     export DEBIAN_FRONTEND=noninteractive
+    # First boot: let cloud-init finish (it starts the package updates) before touching apt.
+    if command -v cloud-init >/dev/null 2>&1 && ! cloud-init status 2>/dev/null | grep -qE 'status: (done|disabled|error)'; then
+        printf 'Waiting for first-boot setup (cloud-init) to finish…\n'
+        timeout 900 cloud-init status --wait >/dev/null 2>&1 || true
+        printf 'First-boot setup finished.\n'
+    fi
+    if pgrep -x unattended-upgr >/dev/null 2>&1; then
+        printf 'Ubuntu automatic updates are running; waiting for the package lock (up to 15 minutes)…\n'
+    fi
     if [[ ! -f /var/lib/apt/periodic/tulia-updated ]] || [[ -n "$(find /var/lib/apt/periodic/tulia-updated -mmin +60 2>/dev/null)" ]]; then
-        apt-get update -q
+        apt_get update -q
         mkdir -p /var/lib/apt/periodic && touch /var/lib/apt/periodic/tulia-updated
     fi
 }
