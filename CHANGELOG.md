@@ -6,6 +6,8 @@ All notable changes to Tulia are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- The Railway project is described in `.railway/railway.ts` (Railway infrastructure as code), which
+  replaces `railway.toml`; Railway stops reading `railway.toml` on 2026-12-01.
 - Tulia can be deployed to Railway: `railway.toml` builds `deploy/Dockerfile`, and the README lists
   the volume and variables to set. The image no longer declares `VOLUME` or uses BuildKit cache
   mounts, which Railway's builder does not accept. When the container is started as root (Railway

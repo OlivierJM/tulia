@@ -115,9 +115,13 @@ Credentials are encrypted with the instance master key and never shown again.
 
 ### Deploying to Railway
 
-`railway.toml` builds `deploy/Dockerfile` and health-checks `/readyz`. In the Railway project:
+`.railway/railway.ts` describes the Railway project as code: Postgres, the `tulia` service built from
+`deploy/Dockerfile`, the `/readyz` health check and the `/data` volume. Variable values stay in Railway
+(`preserve()`). After changing it, run `railway config plan`, then `railway config apply`. To set up a
+new project by hand instead:
 
-1. Add a Postgres database and a service from this repository.
+1. Add a Postgres database and a service from this repository, with the Dockerfile path set to
+   `deploy/Dockerfile` and the health check path to `/readyz`.
 2. Attach a volume to the service at `/data` (it holds the master key; back it up).
 3. Set `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `TULIA_PUBLIC_URL=https://${{RAILWAY_PUBLIC_DOMAIN}}`
    and `RAILWAY_RUN_UID=0`. Railway volumes are root-owned, so the container starts as root, hands

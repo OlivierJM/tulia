@@ -24,10 +24,11 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
     "@biomejs/biome": "^2.6.7",
-    "@tulia/ops": "workspace:*",
     "@playwright/test": "^1.65.0",
+    "@tulia/ops": "workspace:*",
     "@types/node": "^24.19.2",
     "esbuild": "^0.28.2",
+    "railway": "^3.18.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"
   }
