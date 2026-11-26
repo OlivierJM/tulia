@@ -5,6 +5,15 @@ All notable changes to Tulia are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- PHP versions on a server: the server page lists the PHP branches installed, which one the `php`
+  command runs, which PHP-FPM serves the site and what the policy says about each. "Make default"
+  (one approval) points the `php` command at an allowed branch and blocks the others in apt;
+  "Remove" (its own approval, server name typed) purges a branch, and refuses while the `php`
+  command or nginx uses it or if it would remove anything that is not PHP. Each runs as a server
+  action: a one-step plan on that server with the usual approval rules, then a rescan. Plans can
+  now belong to a server instead of a migration.
+
 ### Fixed
 - Installing PHP now points the `php` command (and `phar`, `phpize`, `php-config`) at the profile's
   branch and blocks other PHP branches in apt. Before, unattended upgrades from the PHP repository

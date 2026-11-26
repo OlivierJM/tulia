@@ -74,3 +74,26 @@ apt_ready() {
         mkdir -p /var/lib/apt/periodic && touch /var/lib/apt/periodic/tulia-updated
     fi
 }
+
+# Makes PHP branch $1 the only one apt may install and points the php command at it. Unattended upgrades
+# include the PHP repository, so an unversioned php-* package (often left by a blueprint) would otherwise
+# pull in the repository's newest branch when its default changes, and that branch would take over
+# /usr/bin/php. Used by INSTALL_PHP and SET_PHP_DEFAULT.
+php_lock_branch() {   # branch
+    local v=$1 b name target current pattern
+    local others=()
+    for b in 5.6 7.0 7.1 7.2 7.3 7.4 8.0 8.1 8.2 8.3 8.4 8.5 8.6 8.7 8.8 8.9; do
+        [[ "$b" == "$v" ]] || others+=("${b//./\\.}")
+    done
+    pattern=$(IFS='|'; echo "${others[*]}")
+    printf 'Explanation: Managed by Tulia. Only PHP %s may be installed; other branches are blocked.\nPackage: /^php(%s)(-|$)/\nPin: release *\nPin-Priority: -1\n' "$v" "$pattern" \
+        | install_file /etc/apt/preferences.d/tulia-php 0644 root:root && change "Blocked PHP branches other than $v in apt" || true
+    for name in php phar phar.phar phpize php-config; do
+        target="/usr/bin/$name$v"
+        update-alternatives --list "$name" 2>/dev/null | grep -qx "$target" || continue
+        current=$(update-alternatives --query "$name" | awk '/^Status:/{s=$2} /^Value:/{val=$2} END{print s" "val}')
+        if [[ "$current" != "manual $target" ]]; then
+            update-alternatives --set "$name" "$target" >/dev/null && change "Set $name to $target"
+        fi
+    done
+}

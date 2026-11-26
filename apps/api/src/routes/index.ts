@@ -10,6 +10,7 @@ import { memberRoutes } from './members';
 import { migrationRoutes } from './migrations';
 import { operationRoutes } from './operations';
 import { overviewRoutes } from './overview';
+import { phpRoutes } from './php';
 import { policyRoutes } from './policies';
 import { profileRoutes } from './profiles';
 import { runRoutes } from './runs';
@@ -42,6 +43,7 @@ export async function registerApiRoutes(
   await api.register(workspaceRoutes(ctx));
   await api.register(runRoutes(ctx));
   await api.register(discoveryRoutes(ctx));
+  await api.register(phpRoutes(ctx));
   await api.register(operationRoutes(ctx));
   await api.register(profileRoutes(ctx));
   await api.register(migrationRoutes(ctx));

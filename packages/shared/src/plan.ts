@@ -25,11 +25,15 @@ export const stageLabels: Record<Stage, string> = {
   monitor: 'Monitor',
 };
 
-/** Plan sections: the stages plus the rollback workflow, approved with the plan and run only if needed. */
-export type PlanSection = Stage | 'rollback';
+/**
+ * Plan sections: the stages plus the rollback workflow, approved with the plan and run only if needed,
+ * and `server` for a server action (a one-step plan on one server, outside any migration).
+ */
+export type PlanSection = Stage | 'rollback' | 'server';
 export const sectionLabels: Record<PlanSection, string> = {
   ...stageLabels,
   rollback: 'Roll back (only if needed)',
+  server: 'Server action',
 };
 
 /**
@@ -103,6 +107,16 @@ export const operationMeta: Record<string, OperationMeta> = {
     title: 'Install PHP',
     tier: 'additive',
     undo: 'Remove the PHP packages on the new server.',
+  },
+  SET_PHP_DEFAULT: {
+    title: 'Make a PHP version the default',
+    tier: 'additive',
+    undo: 'Make the previous PHP version the default again.',
+  },
+  REMOVE_PHP_BRANCH: {
+    title: 'Remove a PHP version',
+    tier: 'destructive',
+    undo: 'Install that PHP version again; its settings are not restored.',
   },
   INSTALL_DATABASE: {
     title: 'Install the database',

@@ -80,7 +80,7 @@ export default function ApprovalsPage() {
                     <TierBadge tier={a.tier} />
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    {a.migrationName}
+                    {a.migrationName ?? 'Server action'}
                     {a.serverName ? ` · ${a.serverName}` : ''}
                   </span>
                 </button>
@@ -157,15 +157,24 @@ function ReviewPanel({ approval: a }: { approval: InboxApproval }) {
         body: { decision, comment: comment || undefined, confirmName: confirmName || undefined },
       }),
     onSuccess: (_r, decision) => {
+      const migrationId = a.migrationId;
+      const serverId = a.planServerId;
       toast.success(decision === 'approved' ? 'Approved' : 'Rejected', {
-        action: {
-          label: 'Open migration',
-          onClick: () =>
-            navigate({ to: '/migrations/$migrationId', params: { migrationId: a.migrationId } }),
-        },
+        action: migrationId
+          ? {
+              label: 'Open migration',
+              onClick: () => navigate({ to: '/migrations/$migrationId', params: { migrationId } }),
+            }
+          : serverId
+            ? {
+                label: 'Open server',
+                onClick: () => navigate({ to: '/servers/$serverId', params: { serverId } }),
+              }
+            : undefined,
       });
       qc.invalidateQueries({ queryKey: ['approvals'] });
-      qc.invalidateQueries({ queryKey: ['migration', a.migrationId] });
+      if (migrationId) qc.invalidateQueries({ queryKey: ['migration', migrationId] });
+      if (serverId) qc.invalidateQueries({ queryKey: ['php', serverId] });
     },
   });
   const blocked = a.blockingFindings.length > 0;
@@ -178,13 +187,26 @@ function ReviewPanel({ approval: a }: { approval: InboxApproval }) {
             <TierBadge tier={a.tier} />
           </h2>
           <p className="text-sm text-muted-foreground">
-            <Link
-              to="/migrations/$migrationId"
-              params={{ migrationId: a.migrationId }}
-              className="underline"
-            >
-              {a.migrationName}
-            </Link>{' '}
+            {a.migrationId ? (
+              <Link
+                to="/migrations/$migrationId"
+                params={{ migrationId: a.migrationId }}
+                className="underline"
+              >
+                {a.migrationName}
+              </Link>
+            ) : a.planServerId ? (
+              <>
+                Server action on{' '}
+                <Link
+                  to="/servers/$serverId"
+                  params={{ serverId: a.planServerId }}
+                  className="underline"
+                >
+                  {a.serverName}
+                </Link>
+              </>
+            ) : null}{' '}
             · expires <RelativeTime value={a.expiresAt} />
           </p>
         </div>
@@ -210,13 +232,15 @@ function ReviewPanel({ approval: a }: { approval: InboxApproval }) {
           <div>
             <dt className="text-xs text-muted-foreground">Backup</dt>
             <dd>
-              {a.tier === 'destructive'
-                ? 'A verified backup is taken earlier in the same plan; the step does not run without it.'
-                : a.stepKey === 'rollback'
-                  ? 'Rollback copies no data. It reports any writes made on the new server since go-live, so they can be reconciled.'
-                  : a.groupSteps
-                    ? 'A final backup is taken and verified during the go-live, and the old server stays intact until the migration is finished.'
-                    : 'The old server is not changed by reversible steps.'}
+              {!a.migrationId
+                ? 'No app data or database is touched: only installed PHP packages and their settings change. The server is scanned again afterwards.'
+                : a.tier === 'destructive'
+                  ? 'A verified backup is taken earlier in the same plan; the step does not run without it.'
+                  : a.stepKey === 'rollback'
+                    ? 'Rollback copies no data. It reports any writes made on the new server since go-live, so they can be reconciled.'
+                    : a.groupSteps
+                      ? 'A final backup is taken and verified during the go-live, and the old server stays intact until the migration is finished.'
+                      : 'The old server is not changed by reversible steps.'}
             </dd>
           </div>
           <div>
@@ -248,7 +272,7 @@ function ReviewPanel({ approval: a }: { approval: InboxApproval }) {
             </ul>
           </details>
         ) : null}
-        <div className="text-sm">
+        <div className={cn('text-sm', !a.migrationId && 'hidden')}>
           <h3 className="mb-1 text-xs text-muted-foreground">
             Changes since the last approved version
           </h3>
@@ -283,7 +307,9 @@ function ReviewPanel({ approval: a }: { approval: InboxApproval }) {
         {canDecide ? (
           <div className="flex flex-col gap-3">
             {typed ? (
-              <Field label={`Type the server name to approve (${a.serverName ?? a.migrationName})`}>
+              <Field
+                label={`Type the server name to approve (${a.serverName ?? a.migrationName ?? ''})`}
+              >
                 {(p) => (
                   <Input
                     {...p}
@@ -311,7 +337,7 @@ function ReviewPanel({ approval: a }: { approval: InboxApproval }) {
                 disabled={
                   decide.isPending ||
                   blocked ||
-                  (typed && confirmName.trim() !== (a.serverName ?? a.migrationName))
+                  (typed && confirmName.trim() !== (a.serverName ?? a.migrationName ?? ''))
                 }
               >
                 Approve

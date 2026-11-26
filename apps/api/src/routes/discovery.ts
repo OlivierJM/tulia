@@ -6,6 +6,7 @@ import {
   latestDiscovery,
   persistDiscovery,
   runDriftScan,
+  type StepSpec,
 } from '@tulia/ops';
 import { idParam } from '@tulia/shared';
 import { desc, eq } from 'drizzle-orm';
@@ -29,16 +30,12 @@ const discoverBody = z.object({
     .optional(),
 });
 
-export async function startDiscovery(
+/** The steps of a full scan of a server, reusing the app folder found by its previous scan. */
+export async function discoveryStepSpecs(
   ctx: AppContext,
-  workspaceId: string,
-  serverId: string,
-  actorId: string | null,
+  server: { id: string; name: string; sshUser: string | null },
   opts: z.infer<typeof discoverBody> = {},
-) {
-  const server = await getServer(ctx, workspaceId, serverId);
-  if (!server.hostKeyPinnedAt)
-    throw conflict(`Confirm the identity of ${server.name} (its host key) before scanning it.`);
+): Promise<StepSpec[]> {
   const prev = await latestDiscovery(ctx.db, server.id);
   const prevBase = (prev?.data as { app?: { baseDirectory?: string } } | undefined)?.app
     ?.baseDirectory;
@@ -49,17 +46,30 @@ export async function startDiscovery(
       (server.sshUser === 'bitnami' ? '/opt/bitnami/nginx/html' : `/var/www/${server.name}`),
     phpExecutable: opts.phpExecutable ?? 'php',
   };
+  return discoverySteps.map((op) => ({
+    stepKey: op,
+    operationId: op,
+    serverId: server.id,
+    input: op.startsWith('DISCOVER_') ? input : {},
+  }));
+}
+
+export async function startDiscovery(
+  ctx: AppContext,
+  workspaceId: string,
+  serverId: string,
+  actorId: string | null,
+  opts: z.infer<typeof discoverBody> = {},
+) {
+  const server = await getServer(ctx, workspaceId, serverId);
+  if (!server.hostKeyPinnedAt)
+    throw conflict(`Confirm the identity of ${server.name} (its host key) before scanning it.`);
   const runId = await createRun(ctx.db, ctx.registry, {
     workspaceId,
     kind: 'operation',
     title: `Scan ${server.name}`,
     createdBy: actorId,
-    steps: discoverySteps.map((op) => ({
-      stepKey: op,
-      operationId: op,
-      serverId: server.id,
-      input: op.startsWith('DISCOVER_') ? input : {},
-    })),
+    steps: await discoveryStepSpecs(ctx, server, opts),
   });
   await ctx.runner.enqueue(runId);
   return runId;

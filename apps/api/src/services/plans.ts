@@ -186,6 +186,8 @@ export async function requestApprovals(
   if (!plan) throw notFound('Plan');
   if (plan.status === 'superseded')
     throw conflict('This plan version was replaced. Review the newest version.');
+  if (!plan.migrationId)
+    throw conflict('A server action asks for its approval when it is requested.');
   const m = await loadMigration(ctx, auth.workspaceId, plan.migrationId);
   const steps = plan.steps as PlanStep[];
   const need = approvalsNeeded(steps);
@@ -282,7 +284,11 @@ export async function decideApproval(
   const [plan] = await ctx.db.select().from(plans).where(eq(plans.id, a.planId));
   if (!plan || plan.status === 'superseded')
     throw conflict('The plan was replaced by a newer version.');
-  const m = await loadMigration(ctx, auth.workspaceId, plan.migrationId);
+  // A plan belongs to a migration, or (a server action) to one server.
+  const m = plan.migrationId ? await loadMigration(ctx, auth.workspaceId, plan.migrationId) : null;
+  const [planServer] = plan.serverId
+    ? await ctx.db.select().from(servers).where(eq(servers.id, plan.serverId))
+    : [];
 
   // Four eyes: the requester cannot approve their own request unless they are the only decider.
   if (input.decision === 'approved' && a.requestedBy === auth.userId) {
@@ -296,7 +302,7 @@ export async function decideApproval(
   }
 
   if (input.decision === 'approved') {
-    if (a.tier === 'additive') {
+    if (a.tier === 'additive' && m) {
       const blockers = await blockingFindings(ctx, m);
       if (blockers.length) {
         throw new ApiError(
@@ -312,13 +318,16 @@ export async function decideApproval(
     if (a.tier === 'destructive' || a.tier === 'cutover') {
       // The step may target a server created after the approval was requested (CREATE_INSTANCE).
       const role = approvalStep(plan.steps as PlanStep[], a.stepKey)?.server;
-      const serverId = a.serverId ?? (role === 'source' ? m.sourceServerId : m.targetServerId);
+      const serverId =
+        a.serverId ??
+        planServer?.id ??
+        (m ? (role === 'source' ? m.sourceServerId : m.targetServerId) : null);
       const [srv] = serverId
         ? await ctx.db.select().from(servers).where(eq(servers.id, serverId))
         : [];
       if (srv && !a.serverId)
         await ctx.db.update(approvals).set({ serverId: srv.id }).where(eq(approvals.id, a.id));
-      const expected = srv?.name ?? m.name;
+      const expected = srv?.name ?? m?.name ?? '';
       if ((input.confirmName ?? '').trim() !== expected) {
         throw new ApiError(
           400,
@@ -371,4 +380,13 @@ export async function decideApproval(
       await ctx.db.update(runs).set({ state: 'queued' }).where(eq(runs.id, r.id));
       await ctx.runner.enqueue(r.id);
     }
+  // A rejected server action is over: its run would otherwise wait until the approval expires.
+  if (input.decision === 'rejected' && plan.serverId) {
+    for (const r of waiting)
+      await ctx.db
+        .update(runs)
+        .set({ state: 'cancelled', finishedAt: new Date() })
+        .where(eq(runs.id, r.id));
+    await ctx.db.update(plans).set({ status: 'superseded' }).where(eq(plans.id, plan.id));
+  }
 }
