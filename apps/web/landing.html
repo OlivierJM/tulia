@@ -8,7 +8,7 @@
       name="description"
       content="Tulia scans your Lightsail servers, plans the migration, gets the right approvals and keeps a tested rollback until you're done."
     />
-    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="theme-color" content="#fbfcfc" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0a1416" media="(prefers-color-scheme: dark)" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -216,6 +216,19 @@
       }
       .top nav a:hover {
         color: var(--ink);
+      }
+      .top nav a.signin {
+        display: inline-flex;
+        align-items: center;
+        height: 36px;
+        padding: 0 14px;
+        border-radius: 999px;
+        border: 1px solid var(--line-strong);
+        color: var(--ink);
+        font-weight: 500;
+      }
+      .top nav a.signin:hover {
+        background: var(--surface);
       }
 
       .theme {
@@ -943,6 +956,9 @@
         .top nav a {
           display: none;
         }
+        .top nav a.signin {
+          display: inline-flex;
+        }
         .approve {
           margin-left: 20px;
         }
@@ -1013,6 +1029,7 @@
         <a href="#how">How it works</a>
         <a href="#approvals">Approvals</a>
         <a href="#install">Install</a>
+        <a class="signin" href="/login">Sign in</a>
         <button class="theme" type="button" aria-label="Switch to dark theme" id="theme">
           <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
             <circle cx="12" cy="12" r="4" />
