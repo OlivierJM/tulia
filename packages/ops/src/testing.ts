@@ -9,13 +9,22 @@ export const fixturesDir = resolve(import.meta.dirname, '../../../tests/fixtures
 
 const built = new Map<string, Promise<GenericContainer>>();
 
-/** Builds (once per process) an image from a fixture directory. */
+/**
+ * Builds (once per process) an image from a fixture directory. With TULIA_TEST_PREBUILT_IMAGES=1
+ * the `tulia-test-<fixture>:latest` image must already exist (CI builds it with BuildKit and a
+ * layer cache first) and is used as is: the Docker build API Testcontainers calls cannot reuse
+ * that cache.
+ */
 function image(fixture: string): Promise<GenericContainer> {
   let p = built.get(fixture);
   if (!p) {
-    p = GenericContainer.fromDockerfile(fixturesDir, `${fixture}/Dockerfile`)
-      .withCache(true)
-      .build(`tulia-test-${fixture}:latest`, { deleteOnExit: false });
+    const tag = `tulia-test-${fixture}:latest`;
+    p =
+      process.env.TULIA_TEST_PREBUILT_IMAGES === '1'
+        ? Promise.resolve(new GenericContainer(tag))
+        : GenericContainer.fromDockerfile(fixturesDir, `${fixture}/Dockerfile`)
+            .withCache(true)
+            .build(tag, { deleteOnExit: false });
     built.set(fixture, p);
   }
   return p;

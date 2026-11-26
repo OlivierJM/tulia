@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// `pnpm verify`: exactly what CI runs. Lint, typecheck, unit tests, integration tests, build.
+// `pnpm verify`: everything CI runs except e2e, in one go. Lint, typecheck, unit tests, integration
+// tests, build. CI splits the same steps into parallel jobs (.github/workflows/ci.yml): `checks` and
+// three integration shards. Keep the two in step.
 import { color, run, step } from './lib.mjs';
 
 const started = Date.now();
