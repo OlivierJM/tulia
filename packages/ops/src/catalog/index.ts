@@ -4,6 +4,7 @@ import { cutoverOperations } from './cutover';
 import { discoveryOperations } from './discovery';
 import { SCAN_HOST_KEY } from './host-key';
 import { ipsecOperations } from './ipsec';
+import { phpOperations } from './php';
 import { policyOperations } from './policy';
 import { provisionOperations } from './provision';
 import { restoreOperations } from './restore';
@@ -15,6 +16,7 @@ export const operations: AnyOperation[] = [
   ...policyOperations,
   ...backupOperations,
   ...provisionOperations,
+  ...phpOperations,
   ...restoreOperations,
   ...ciOperations,
   ...cutoverOperations,

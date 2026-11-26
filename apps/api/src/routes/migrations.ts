@@ -489,6 +489,8 @@ export const migrationRoutes = (ctx: AppContext) =>
           .from(plans)
           .where(and(eq(plans.id, req.params.id), eq(plans.workspaceId, auth.workspaceId)));
         if (!plan) throw notFound('Plan');
+        if (!plan.migrationId)
+          throw badRequest('A server action cannot be edited; request a new one.');
         const latest = await currentPlan(ctx, plan.migrationId);
         if (latest?.id !== plan.id) throw conflict('Edit the newest plan version.');
         for (const s of req.body.steps) {
@@ -517,6 +519,7 @@ export const migrationRoutes = (ctx: AppContext) =>
           .from(plans)
           .where(and(eq(plans.id, req.params.id), eq(plans.workspaceId, auth.workspaceId)));
         if (!plan) throw notFound('Plan');
+        if (!plan.migrationId) return { againstVersion: null, added: [], removed: [], changed: [] };
         // Compare with the newest earlier version that had approvals decided (the last approved one).
         const earlier = await ctx.db
           .select()
@@ -570,7 +573,7 @@ export const migrationRoutes = (ctx: AppContext) =>
           .select({ a: approvals, plan: plans, migration: migrations })
           .from(approvals)
           .innerJoin(plans, eq(plans.id, approvals.planId))
-          .innerJoin(migrations, eq(migrations.id, plans.migrationId))
+          .leftJoin(migrations, eq(migrations.id, plans.migrationId))
           .where(eq(approvals.workspaceId, auth.workspaceId))
           .orderBy(desc(approvals.createdAt))
           .limit(200);
@@ -584,6 +587,7 @@ export const migrationRoutes = (ctx: AppContext) =>
         // Approvals requested before the new server existed resolve their server through the step's role.
         const serverOf = (r: (typeof filtered)[number]) => {
           if (r.a.serverId) return r.a.serverId;
+          if (!r.migration) return r.plan.serverId;
           const role = approvalStep(r.plan.steps as PlanStep[], r.a.stepKey)?.server;
           return role === 'source' ? r.migration.sourceServerId : r.migration.targetServerId;
         };
@@ -600,12 +604,15 @@ export const migrationRoutes = (ctx: AppContext) =>
           items: await Promise.all(
             filtered.map(async ({ a, plan, migration }) => {
               const steps = plan.steps as PlanStep[];
-              const step = approvalStep(steps, a.stepKey);
+              // A server action's single step is the subject of its approval, whatever its tier.
+              const step = approvalStep(steps, a.stepKey) ?? (migration ? undefined : steps[0]);
               const group = isApprovalGroup(a.stepKey) ? a.stepKey : null;
-              const blockers = a.tier === 'additive' ? await blockingFindings(ctx, migration) : [];
+              const blockers =
+                a.tier === 'additive' && migration ? await blockingFindings(ctx, migration) : [];
               return serializeApproval(a, {
-                migrationId: migration.id,
-                migrationName: migration.name,
+                migrationId: migration?.id ?? null,
+                migrationName: migration?.name ?? null,
+                planServerId: plan.serverId,
                 serverName:
                   names.find((n) => n.id === serverOf({ a, plan, migration }))?.name ?? null,
                 step: step ?? null,

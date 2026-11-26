@@ -61,6 +61,11 @@ const SIMULATED_RESULTS: Record<string, (args: string[]) => Record<string, strin
     version: a[0] === '8.4' ? '8.4.27' : a[0] === '8.5' ? '8.5.12' : '8.3.36',
     fpm_running: 1,
   }),
+  'php-set-default.sh': (a) => ({
+    version: a[0] === '8.4' ? '8.4.27' : a[0] === '8.5' ? '8.5.12' : `${a[0]}.36`,
+    previous: '/usr/bin/php8.3',
+  }),
+  'php-remove-branch.sh': (a) => ({ removed: `php${a[0]}-cli php${a[0]}-common` }),
   'install-database.sh': () => ({ version: '10.11.14-MariaDB-0ubuntu0.24.04.1' }),
   'create-deploy-user.sh': (a) => ({ web_user_groups: 1, groups: `${a[0]} ${a[1]}` }),
   'write-sudoers.sh': () => ({ lines: 2 }),

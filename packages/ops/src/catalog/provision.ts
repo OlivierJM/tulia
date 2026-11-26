@@ -192,7 +192,7 @@ export const INSTALL_PHP = defineOperation({
   id: 'INSTALL_PHP',
   title: 'Install PHP',
   description:
-    "Installs PHP-FPM and CLI at the profile's branch from ppa:ondrej/php with the profile's extensions, writes the php.ini settings and an FPM pool sized from RAM, validates with php-fpm -t and restarts FPM, and stops and disables any other PHP-FPM version. Unattended upgrades include the PPA.",
+    "Installs PHP-FPM and CLI at the profile's branch from ppa:ondrej/php with the profile's extensions, writes the php.ini settings and an FPM pool sized from RAM, validates with php-fpm -t and restarts FPM, and stops and disables any other PHP-FPM version. Points the php command (and phar, phpize, php-config) at the profile's branch and blocks other PHP branches in apt, so a later upgrade cannot install a newer PHP or switch the CLI to it. Unattended upgrades include the PPA.",
   tier: 'additive',
   kind: 'ssh',
   script: 'install-php.sh',

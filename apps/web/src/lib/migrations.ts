@@ -37,8 +37,11 @@ export interface Approval {
 }
 
 export interface InboxApproval extends Approval {
-  migrationId: string;
-  migrationName: string;
+  /** Null for a server action (a one-step plan on one server, outside any migration). */
+  migrationId: string | null;
+  migrationName: string | null;
+  /** The server a server action belongs to. */
+  planServerId: string | null;
   serverName: string | null;
   step: PlanStep | null;
   /** For a go-live or rollback group approval: the steps it covers. */

@@ -8,6 +8,7 @@ import {
   bigint,
   bigserial,
   boolean,
+  check,
   index,
   integer,
   jsonb,
@@ -332,9 +333,9 @@ export const plans = pgTable(
   {
     id: id(),
     workspaceId: workspaceId(),
-    migrationId: uuid('migration_id')
-      .notNull()
-      .references(() => migrations.id, { onDelete: 'cascade' }),
+    /** A plan belongs to a migration, or (a server action) to one server. Exactly one is set. */
+    migrationId: uuid('migration_id').references(() => migrations.id, { onDelete: 'cascade' }),
+    serverId: uuid('server_id').references(() => servers.id, { onDelete: 'cascade' }),
     version: integer('version').notNull(),
     steps: jsonb('steps').$type<unknown[]>().notNull(),
     /** draft | approval_requested | approved | superseded */
@@ -344,7 +345,11 @@ export const plans = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [uniqueIndex('plans_migration_version').on(t.migrationId, t.version)],
+  (t) => [
+    uniqueIndex('plans_migration_version').on(t.migrationId, t.version),
+    uniqueIndex('plans_server_version').on(t.serverId, t.version),
+    check('plans_owner', sql`num_nonnulls(${t.migrationId}, ${t.serverId}) = 1`),
+  ],
 );
 
 export const approvals = pgTable(

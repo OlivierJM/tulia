@@ -117,6 +117,15 @@ describe('target provisioning on a container (Phase 5 acceptance)', () => {
     expect(patch).toBeGreaterThanOrEqual(36);
   });
 
+  it('locks the php command to the profile branch and blocks other branches', async () => {
+    // A later install of another branch (an unversioned php-* package pulling the repository's
+    // newest PHP) must neither switch /usr/bin/php nor get installed at all.
+    expect((await box.sh('readlink -f /usr/bin/php')).output.trim()).toBe('/usr/bin/php8.3');
+    expect((await box.sh('update-alternatives --query php')).output).toMatch(/^Status: manual$/m);
+    expect((await box.sh('apt-cache policy php8.6-cli')).output).toMatch(/Candidate: \(none\)/);
+    expect((await box.sh('apt-cache policy php8.3-cli')).output).not.toMatch(/Candidate: \(none\)/);
+  });
+
   it('passes nginx -t and serves PHP through FPM as www-data', async () => {
     expect((await box.sh('nginx -t 2>&1')).output).toMatch(/syntax is ok[\s\S]*test is successful/);
     await box.sh(

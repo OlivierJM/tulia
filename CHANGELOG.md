@@ -6,6 +6,22 @@ All notable changes to Tulia are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- PHP versions on a server: the server page lists the PHP branches installed, which one the `php`
+  command runs, which PHP-FPM serves the site and what the policy says about each. "Make default"
+  (one approval) points the `php` command at an allowed branch and blocks the others in apt;
+  "Remove" (its own approval, server name typed) purges a branch, and refuses while the `php`
+  command or nginx uses it or if it would remove anything that is not PHP. Each runs as a server
+  action: a one-step plan on that server with the usual approval rules, then a rescan. Plans can
+  now belong to a server instead of a migration.
+
+### Fixed
+- Installing PHP now points the `php` command (and `phar`, `phpize`, `php-config`) at the profile's
+  branch and blocks other PHP branches in apt. Before, unattended upgrades from the PHP repository
+  could pull in its newest branch through an unversioned `php-*` package, and that branch took over
+  `/usr/bin/php` (seen on a new server that moved from 8.3 to 8.6 overnight). Servers set up earlier
+  get this when PHP is installed again.
+
+### Added
 - The Railway project is described in `.railway/railway.ts` (Railway infrastructure as code), which
   replaces `railway.toml`; Railway stops reading `railway.toml` on 2026-12-01.
 - Tulia can be deployed to Railway: `railway.toml` builds `deploy/Dockerfile`, and the README lists

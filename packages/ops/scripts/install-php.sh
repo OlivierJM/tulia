@@ -43,6 +43,9 @@ done
 apt_install "${pkgs[@]}"
 change "Installed php$v with: $exts"
 
+# Only this branch may be installed from now on, and the php command points at it (see lib.sh).
+php_lock_branch "$v"
+
 # Unattended upgrades must include the PHP repository (security fixes arrive there).
 cat <<CONF | install_file /etc/apt/apt.conf.d/52tulia-php 0644 root:root && change "Unattended upgrades include $origin" || true
 Unattended-Upgrade::Origins-Pattern { "origin=$origin"; };

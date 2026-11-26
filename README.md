@@ -26,6 +26,8 @@ PHP-FPM servers.
   that into issues with evidence. Secrets are redacted before anything is stored.
 - **Migrations** — a plan generated from the old server's scan and the new server's profile, grouped into stages
   (Set up new server → Restore → Test deploys → Go live → Monitor), each step with a tier and a "why".
+- **PHP versions** — each server lists its installed PHP branches and which one the `php` command
+  runs; making one the default or removing one is an approved server action, followed by a rescan.
 - **Approvals** — read-only steps need none; reversible steps one approval per plan version; each
   step that replaces data its own approval with the server name typed; the go-live and the rollback one each.
   Editing a plan invalidates its approvals. Someone other than the requester approves.

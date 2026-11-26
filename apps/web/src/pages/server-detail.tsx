@@ -39,6 +39,7 @@ import { ExplainFinding } from '../components/advice-panel';
 import { CopyButton, Fact, PolicyBadge } from '../components/common';
 import { DiscoveryView } from '../components/discovery-view';
 import { osLabel } from '../components/os-label';
+import { PhpVersionsCard } from '../components/php-versions';
 import { duration, RunStateBadge } from '../components/run-status';
 import { api, errorMessage } from '../lib/api';
 import { useFindings, useServer } from '../lib/queries';
@@ -241,6 +242,7 @@ export default function ServerDetailPage() {
                 ) : null}
               </CardContent>
             </Card>
+            <PhpVersionsCard serverId={s.id} serverName={s.name} />
           </div>
         </TabsContent>
         <TabsContent value="findings">
