@@ -5,6 +5,13 @@ All notable changes to Tulia are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Installing PHP now points the `php` command (and `phar`, `phpize`, `php-config`) at the profile's
+  branch and blocks other PHP branches in apt. Before, unattended upgrades from the PHP repository
+  could pull in its newest branch through an unversioned `php-*` package, and that branch took over
+  `/usr/bin/php` (seen on a new server that moved from 8.3 to 8.6 overnight). Servers set up earlier
+  get this when PHP is installed again.
+
 ### Added
 - The Railway project is described in `.railway/railway.ts` (Railway infrastructure as code), which
   replaces `railway.toml`; Railway stops reading `railway.toml` on 2026-12-01.
