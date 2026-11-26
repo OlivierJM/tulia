@@ -6,6 +6,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startTestDatabase, type TestDatabase } from '@tulia/db/testing';
+import { InlineRunner } from '@tulia/ops';
 import type { FastifyInstance, InjectOptions } from 'fastify';
 import { buildApp } from './app';
 import { bootstrap } from './bootstrap';
@@ -45,6 +46,9 @@ export async function startTestApp(
     database,
     dataDir,
     stop: async () => {
+      // Runs execute in the background; one still writing (its post-run hooks, events) when the
+      // database container stops fails with 57P01 as an unhandled error. Let them finish first.
+      if (ctx.runner instanceof InlineRunner) await ctx.runner.idle();
       await app.close();
       await ctx.pool.end();
       await database.stop();

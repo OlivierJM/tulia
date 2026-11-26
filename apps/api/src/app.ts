@@ -19,6 +19,7 @@ import { checkCsrf, resolveSession } from './auth/plugin';
 import type { AppContext } from './context';
 import { ApiError } from './errors';
 import { type RouteHooks, registerApiRoutes } from './routes';
+import { needsSetup } from './routes/setup';
 import { upstreamError } from './upstream-errors';
 
 export async function buildApp(ctx: AppContext, hooks: RouteHooks = {}): Promise<FastifyInstance> {
@@ -153,7 +154,15 @@ export async function buildApp(ctx: AppContext, hooks: RouteHooks = {}): Promise
     ctx.config.TULIA_WEB_DIR ?? resolve(import.meta.dirname, '../../web/dist'),
   );
   if (existsSync(webDir)) {
-    await app.register(fastifyStatic, { root: webDir, wildcard: false });
+    // index: false so / is ours: signed-out visitors get the landing page, everyone else the app.
+    await app.register(fastifyStatic, { root: webDir, wildcard: false, index: false });
+    const hasLanding = existsSync(resolve(webDir, 'landing.html'));
+    app.get('/', { schema: { hide: true } }, async (req, reply) => {
+      reply.header('vary', 'cookie');
+      // Before setup the app sends people to the setup wizard, so it keeps /.
+      const landing = hasLanding && !(await needsSetup(ctx)) && !(await resolveSession(ctx, req));
+      return reply.sendFile(landing ? 'landing.html' : 'index.html');
+    });
     app.setNotFoundHandler((req, reply) => {
       if (req.method === 'GET' && !req.url.startsWith('/api/')) return reply.sendFile('index.html');
       return reply
