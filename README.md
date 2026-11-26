@@ -113,6 +113,22 @@ Credentials are encrypted with the instance master key and never shown again.
   arbitrary command. Each run records the script hash and an input hash.
 - Secrets are never logged, stored in plain text, or returned by the API. Output is redacted as it streams.
 
+### Deploying to Railway
+
+`railway.toml` builds `deploy/Dockerfile` and health-checks `/readyz`. In the Railway project:
+
+1. Add a Postgres database and a service from this repository.
+2. Attach a volume to the service at `/data` (it holds the master key; back it up).
+3. Set `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `TULIA_PUBLIC_URL=https://${{RAILWAY_PUBLIC_DOMAIN}}`
+   and `RAILWAY_RUN_UID=0`. Railway volumes are root-owned, so the container starts as root, hands
+   `/data` to the `tulia` user and drops root before Tulia starts.
+4. Generate a domain, deploy, and find the setup link in the deploy logs (`first-run setup`).
+
+Two Railway limits to check first. A Railway service has no fixed outbound IP unless you are on the
+Pro plan and turn on static outbound IPs, so a server whose SSH port only accepts certain addresses
+cannot be reached until you allow that IP. And outbound SMTP is blocked below the Pro plan, so email
+notifications need Pro (Slack works on any plan).
+
 ### Backups and upgrades
 
 Back up two things: the Postgres database and the `tulia-data` volume, which holds the **master key**.

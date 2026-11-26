@@ -6,6 +6,10 @@ All notable changes to Tulia are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Tulia can be deployed to Railway: `railway.toml` builds `deploy/Dockerfile`, and the README lists
+  the volume and variables to set. The image no longer declares `VOLUME` or uses BuildKit cache
+  mounts, which Railway's builder does not accept. When the container is started as root (Railway
+  with `RAILWAY_RUN_UID=0`), it hands `/data` to the `tulia` user and drops root before starting.
 - Go-live checks the new server before the static IP moves: the old server's row counts are recorded
   after the final backup (`CHECK_ROW_COUNTS`), the restored database must have the same tables and the
   same number of rows in each, and a health check (services, artisan, database, HTTPS) runs once the
