@@ -12,11 +12,13 @@ concurrency:
 permissions:
   contents: read
 
+# `pnpm verify` runs everything below except e2e in one go. CI splits it into parallel jobs:
+# `checks` (lint, typecheck, unit tests, build) and three integration shards. Keep the two in step.
 jobs:
-  verify:
-    name: Verify (lint, typecheck, tests, build)
+  checks:
+    name: Checks (lint, typecheck, unit tests, build)
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
         with:
@@ -33,15 +35,97 @@ jobs:
             echo "::error::A commit message contains an attribution trailer."
             exit 1
           fi
-      - run: pnpm verify
+      - name: Lint and format (Biome)
+        run: pnpm exec biome ci .
+      - name: Typecheck
+        run: pnpm run typecheck
+      - name: Unit tests
+        run: pnpm exec vitest run --project unit
         env:
           CI: "1"
+      - name: Build
+        run: pnpm run build
+
+  integration:
+    name: Integration (${{ matrix.shard }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # The shards cover every file in the vitest `integration` project between them (see the
+        # "Pick this shard's test files" step): `ops-migration` is the slowest file on its own,
+        # `ops` is the rest of packages/ops/src, and `api` is everything else.
+        include:
+          - shard: ops-migration
+            fixtures: true
+          - shard: ops
+            fixtures: true
+          - shard: api
+            fixtures: false
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Build the SSH fixture images with BuildKit and the GitHub Actions layer cache, under the tags
+      # packages/ops/src/testing.ts uses. TULIA_TEST_PREBUILT_IMAGES=1 makes the tests use them
+      # instead of rebuilding from scratch through the Docker build API.
+      - uses: docker/setup-buildx-action@v3
+        if: matrix.fixtures
+      - name: Build fixture image ubuntu-target
+        if: matrix.fixtures
+        uses: docker/build-push-action@v6
+        with:
+          context: tests/fixtures
+          file: tests/fixtures/ubuntu-target/Dockerfile
+          tags: tulia-test-ubuntu-target:latest
+          load: true
+          cache-from: type=gha,scope=fixture-ubuntu-target
+          cache-to: type=gha,mode=max,scope=fixture-ubuntu-target,ignore-error=true
+      - name: Build fixture image bitnami-source
+        if: matrix.fixtures
+        uses: docker/build-push-action@v6
+        with:
+          context: tests/fixtures
+          file: tests/fixtures/bitnami-source/Dockerfile
+          tags: tulia-test-bitnami-source:latest
+          load: true
+          cache-from: type=gha,scope=fixture-bitnami-source
+          cache-to: type=gha,mode=max,scope=fixture-bitnami-source,ignore-error=true
+      - name: Pick this shard's test files
+        id: files
+        env:
+          NO_COLOR: "1"
+          SHARD: ${{ matrix.shard }}
+        run: |
+          all=$(pnpm exec vitest list --project integration --filesOnly | sed 's/^\[integration\] //')
+          migration='packages/ops/src/migration.int.test.ts'
+          case "$SHARD" in
+            ops-migration) files=$(grep -xF "$migration" <<<"$all" || true) ;;
+            ops) files=$(grep '^packages/ops/src/' <<<"$all" | grep -vxF "$migration" || true) ;;
+            api) files=$(grep -v '^packages/ops/src/' <<<"$all" || true) ;;
+            *) echo "::error::Unknown shard $SHARD"; exit 1 ;;
+          esac
+          if [ -z "$files" ]; then
+            echo "::error::Shard $SHARD has no test files."
+            exit 1
+          fi
+          echo "$files"
+          echo "list=$(tr '\n' ' ' <<<"$files")" >> "$GITHUB_OUTPUT"
+      - name: Integration tests
+        run: pnpm exec vitest run --project integration ${{ steps.files.outputs.list }}
+        env:
+          CI: "1"
+          TULIA_TEST_PREBUILT_IMAGES: ${{ matrix.fixtures && '1' || '' }}
 
   e2e:
     name: End-to-end (Playwright + axe)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    needs: verify
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
