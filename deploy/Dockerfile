@@ -19,12 +19,11 @@ COPY apps/web/package.json apps/web/
 COPY apps/cli/package.json apps/cli/
 COPY packages packages
 COPY kits kits
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm --filter @tulia/web build && pnpm --filter @tulia/api build
 # Production dependencies only, flat node_modules so the bundles resolve them from /app/api.
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
-    pnpm --filter @tulia/api deploy --prod --legacy --config.node-linker=hoisted /out/api \
+RUN pnpm --filter @tulia/api deploy --prod --legacy --config.node-linker=hoisted /out/api \
     && rm -rf /out/api/src \
     && cp -r apps/api/dist /out/api/dist \
     && mkdir -p /out/web && cp -r apps/web/dist /out/web/dist
@@ -38,12 +37,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends tini ca-certifi
 WORKDIR /app
 COPY --from=build --chown=tulia:tulia /out/api /app/api
 COPY --from=build --chown=tulia:tulia /out/web /app/web
-RUN printf '#!/bin/sh\nexec node /app/api/dist/cli.js "$@"\n' > /usr/local/bin/tulia && chmod 755 /usr/local/bin/tulia
+COPY --chmod=755 deploy/as-tulia.sh /usr/local/bin/as-tulia
+RUN printf '#!/bin/sh\nexec as-tulia node /app/api/dist/cli.js "$@"\n' > /usr/local/bin/tulia && chmod 755 /usr/local/bin/tulia
 ENV NODE_ENV=production PORT=8080 TULIA_DATA_DIR=/data TULIA_WEB_DIR=/app/web/dist
 USER tulia
 EXPOSE 8080
-VOLUME ["/data"]
+# No VOLUME line: Railway rejects it. Compose mounts the tulia-data volume at /data itself.
 HEALTHCHECK --interval=15s --timeout=3s --start-period=20s --retries=3 \
     CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||8080)+'/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 ENTRYPOINT ["/usr/bin/tini", "--"]
-CMD ["node", "/app/api/dist/supervisor.js"]
+CMD ["as-tulia", "node", "/app/api/dist/supervisor.js"]
