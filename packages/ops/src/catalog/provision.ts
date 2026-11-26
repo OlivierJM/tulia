@@ -2,7 +2,7 @@
  * Target provisioning (Part F Phase 5). Every file is rendered from a template in templates/ and
  * validated on the server before it is installed.
  */
-import { migrations, secrets, servers, sshKeys } from '@tulia/db';
+import { auditEvents, migrations, secrets, servers, sshKeys, workspaces } from '@tulia/db';
 import { randomToken } from '@tulia/db/crypto';
 import { and, eq, ilike } from 'drizzle-orm';
 import { z } from 'zod';
@@ -24,7 +24,7 @@ export const CREATE_INSTANCE = defineOperation({
   id: 'CREATE_INSTANCE',
   title: 'Create the new server',
   description:
-    'Creates a Lightsail instance from the profile blueprint and bundle with Tulia tags, opens only ports 22, 80 and 443, registers it in the fleet and pins its host key from the Lightsail API.',
+    'Creates a Lightsail instance from the profile blueprint and bundle with Tulia tags, opens only ports 22, 80 and 443, registers it in the fleet, pins its host key from the Lightsail API and adds its address to Allowed servers.',
   tier: 'additive',
   kind: 'api',
   input: z.object({
@@ -66,11 +66,27 @@ export const CREATE_INSTANCE = defineOperation({
     }
     await ls.setFirewall(input.region, input.name, input.ports);
     ctx.log(`Firewall: ${input.ports.join(', ')}`);
-    const keys = await ls.getHostKeys(input.region, input.name);
+    // Lightsail reports host keys only once the instance has booted and SSH has started, which can
+    // take a few minutes after it reaches "running". Keep asking until then.
+    const waitMs = ls.kind === 'fake' ? 10 : 10_000;
+    const deadline = Date.now() + 10 * 60_000;
+    let keys: Awaited<ReturnType<typeof ls.getHostKeys>> = [];
+    let lastError = '';
+    for (;;) {
+      try {
+        keys = await ls.getHostKeys(input.region, input.name);
+        lastError = '';
+      } catch (err) {
+        lastError = err instanceof Error ? err.message : String(err);
+      }
+      if (keys.length || Date.now() >= deadline || ctx.signal.aborted) break;
+      ctx.log('Waiting for Lightsail to report the host key…');
+      await new Promise((r) => setTimeout(r, waitMs));
+    }
     const hk = keys.find((k) => k.algorithm.includes('ed25519')) ?? keys[0];
     if (!hk)
       throw new Error(
-        'Lightsail did not report a host key for the new instance; pin it by hand on the server page.',
+        `Lightsail did not report a host key for ${input.name} within 10 minutes${lastError ? ` (${lastError})` : ''}. Run this step again to retry; it reuses the instance.`,
       );
     // The instance uses the region's default key pair: reuse the workspace key registered for it.
     const [key] = await ctx.db
@@ -109,12 +125,39 @@ export const CREATE_INSTANCE = defineOperation({
         .update(migrations)
         .set({ targetServerId: row!.id })
         .where(eq(migrations.id, ctx.roles.migrationId));
+    // The approved plan created this instance and its host key came from the Lightsail API, so its
+    // address goes on Allowed servers; the later steps of the migration need it. Audited.
+    const changes = [`Created Lightsail instance ${input.name}`];
+    const host = row!.host;
+    const [ws] = await ctx.db.select().from(workspaces).where(eq(workspaces.id, ctx.workspaceId));
+    if (ws && !(ws.settings.remoteAllowlist ?? []).includes(host)) {
+      await ctx.db
+        .update(workspaces)
+        .set({
+          settings: {
+            ...ws.settings,
+            remoteAllowlist: [...(ws.settings.remoteAllowlist ?? []), host],
+          },
+        })
+        .where(eq(workspaces.id, ctx.workspaceId));
+      await ctx.db.insert(auditEvents).values({
+        workspaceId: ctx.workspaceId,
+        actorId: ctx.actorId,
+        actorLabel: ctx.actorId ? 'user' : 'system',
+        action: 'workspace.allowlist_added',
+        targetType: 'server',
+        targetId: row!.id,
+        metadata: { host, reason: 'created by CREATE_INSTANCE', runId: ctx.runId },
+      });
+      changes.push(`Added ${host} to Allowed servers`);
+      ctx.log(`Added ${host} to Allowed servers.`);
+    }
     ctx.log(
       `Registered ${input.name} (${inst.publicIp}) with host key ${hk.fingerprint} from the Lightsail API.`,
     );
     return {
       output: { serverId: row!.id, publicIp: inst.publicIp, fingerprint: hk.fingerprint },
-      changes: [`Created Lightsail instance ${input.name}`],
+      changes,
     };
   },
 });
@@ -149,7 +192,7 @@ export const INSTALL_PHP = defineOperation({
   id: 'INSTALL_PHP',
   title: 'Install PHP',
   description:
-    "Installs PHP-FPM and CLI at the profile's branch from ppa:ondrej/php with the profile's extensions, writes the php.ini settings and an FPM pool sized from RAM, validates with php-fpm -t and restarts FPM. Unattended upgrades include the PPA.",
+    "Installs PHP-FPM and CLI at the profile's branch from ppa:ondrej/php with the profile's extensions, writes the php.ini settings and an FPM pool sized from RAM, validates with php-fpm -t and restarts FPM, and stops and disables any other PHP-FPM version. Unattended upgrades include the PPA.",
   tier: 'additive',
   kind: 'ssh',
   script: 'install-php.sh',
@@ -359,7 +402,12 @@ export const WRITE_NGINX_SITE = defineOperation({
   }),
   output: z.object({ ok: z.boolean() }),
   timeoutMs: 600_000,
-  allowedPaths: ['/etc/nginx/sites-available', '/etc/nginx/sites-enabled', '/var/www/letsencrypt'],
+  allowedPaths: [
+    '/etc/nginx/sites-available',
+    '/etc/nginx/sites-enabled',
+    '/etc/nginx/conf.d',
+    '/var/www/letsencrypt',
+  ],
   privilege: 'root',
   idempotencyKey: (i, s) => `nginx:${s?.id}:${i.domain}`,
   args: (i) => [

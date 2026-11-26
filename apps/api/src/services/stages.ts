@@ -44,6 +44,8 @@ export interface PreflightItem {
   key: string;
   label: string;
   ok: boolean;
+  /** Shown as a recommendation; it does not block go-live. */
+  optional?: boolean;
   detail: string;
 }
 
@@ -155,9 +157,11 @@ export async function cutoverPreflight(
       key: 'notify',
       label: 'The team is notified',
       ok: channels.length > 0,
+      // Recommended, not required: go-live can start without a Slack or email channel.
+      optional: true,
       detail: channels.length
         ? `Go-live start and finish go to ${channels.join(' and ')}.`
-        : 'Connect Slack or configure email in Settings.',
+        : 'Optional: connect Slack or configure email in Settings so the team hears about the go-live.',
     },
   ];
 }
@@ -177,7 +181,7 @@ export const stageGates: Partial<
     const n = await passedRehearsals(ctx, m.id, plan.version);
     if (n < REQUIRED_REHEARSALS)
       return `Go-live unlocks after ${REQUIRED_REHEARSALS} successful test deploys on plan version ${plan.version}; ${n} so far.`;
-    const red = (await cutoverPreflight(ctx, m, plan)).filter((i) => !i.ok);
+    const red = (await cutoverPreflight(ctx, m, plan)).filter((i) => !i.ok && !i.optional);
     return red.length
       ? `Not ready to go live: ${red.map((i) => `${i.label} (${i.detail})`).join('; ')}`
       : null;

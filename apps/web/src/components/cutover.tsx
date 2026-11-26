@@ -34,7 +34,7 @@ export function rolledBack(m: MigrationDetail): boolean {
   return Boolean(c && r && r.createdAt > c.createdAt && r.state === 'succeeded');
 }
 
-/** The readiness checklist (G.9): all green before Go live is enabled. */
+/** The readiness checklist (G.9): every required item green before Go live is enabled. */
 export function PreflightList({ items }: { items: MigrationDetail['preflight'] }) {
   return (
     <div className="flex flex-col gap-2">
@@ -44,12 +44,19 @@ export function PreflightList({ items }: { items: MigrationDetail['preflight'] }
           <li key={i.key} className="flex items-start gap-2 text-sm">
             {i.ok ? (
               <CircleCheck className="mt-0.5 size-4 shrink-0 text-healthy" aria-hidden="true" />
+            ) : i.optional ? (
+              <TriangleAlert className="mt-0.5 size-4 shrink-0 text-attention" aria-hidden="true" />
             ) : (
               <CircleX className="mt-0.5 size-4 shrink-0 text-blocked" aria-hidden="true" />
             )}
             <span>
               <span className="font-medium">{i.label}</span>
-              <span className="sr-only">{i.ok ? ' (ready)' : ' (not ready)'}</span>
+              {i.optional ? (
+                <span className="ml-1.5 text-xs text-muted-foreground">(optional)</span>
+              ) : null}
+              <span className="sr-only">
+                {i.ok ? ' (ready)' : i.optional ? ' (not set up, optional)' : ' (not ready)'}
+              </span>
               <span className="block text-xs text-muted-foreground">{i.detail}</span>
             </span>
           </li>

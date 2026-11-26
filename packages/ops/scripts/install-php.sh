@@ -20,13 +20,13 @@ if [[ "$ID" == "ubuntu" ]]; then
             > /etc/apt/sources.list.d/tulia-ondrej-php.sources
         change "Added ppa:ondrej/php"
     fi
-    apt-get update -q -o Acquire::Retries=3
+    apt_get update -q
     origin="LP-PPA-ondrej-php"
 else
     if [[ ! -f /etc/apt/sources.list.d/php.list ]]; then
         curl -fsSLo /usr/share/keyrings/deb.sury.org-php.gpg https://packages.sury.org/php/apt.gpg
         echo "deb [signed-by=/usr/share/keyrings/deb.sury.org-php.gpg] https://packages.sury.org/php/ $VERSION_CODENAME main" > /etc/apt/sources.list.d/php.list
-        apt-get update -q && change "Added packages.sury.org/php"
+        apt_get update -q && change "Added packages.sury.org/php"
     fi
     origin="deb.sury.org"
 fi
@@ -62,5 +62,15 @@ done
 "php-fpm$v" -t 2>&1 || fail "php-fpm -t failed; FPM was not restarted."
 svc enable "php$v-fpm" >/dev/null 2>&1 || true
 svc restart "php$v-fpm"
+# Only this branch serves the app. Other FPMs (a blueprint's bundled PHP) waste memory, may be out of
+# support, and confuse deploy hooks that pick "the" PHP-FPM service.
+if [[ -d /run/systemd/system ]]; then
+    for unit in $(systemctl list-unit-files --type=service --no-legend 'php*-fpm.service' 2>/dev/null | awk '{print $1}'); do
+        [[ "$unit" == "php$v-fpm.service" ]] && continue
+        if systemctl is-enabled --quiet "$unit" 2>/dev/null || systemctl is-active --quiet "$unit" 2>/dev/null; then
+            systemctl disable --now "$unit" >/dev/null 2>&1 && change "Stopped and disabled $unit; only php$v-fpm serves the app"
+        fi
+    done
+fi
 result version "$("php$v" -r 'echo PHP_VERSION;')"
 result fpm_running "$(pgrep -fc "php-fpm: master process" || true)"

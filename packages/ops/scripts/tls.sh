@@ -5,8 +5,10 @@
 #   certbot <domain> <webroot>                issues with certbot --webroot, then switches to it
 mode="$1"; domain="$2"
 [[ "$domain" =~ ^[A-Za-z0-9.-]+$ ]] || fail "Invalid domain $domain"
-site=$(grep -lE "server_name[^;]*[[:space:]]$domain([[:space:];]|$)" /etc/nginx/sites-available/*.conf 2>/dev/null | head -n1 || true)
-[[ -n "$site" ]] || fail "No Nginx site for $domain in /etc/nginx/sites-available."
+# WRITE_NGINX_SITE puts the site in sites-available (Debian/Ubuntu packages) or conf.d (nginx.org
+# packages, the Lightsail Nginx blueprint); look in both.
+site=$(grep -lE "server_name[^;]*[[:space:]]$domain([[:space:];]|$)" /etc/nginx/sites-available/*.conf /etc/nginx/conf.d/*.conf 2>/dev/null | head -n1 || true)
+[[ -n "$site" ]] || fail "No Nginx site for $domain in /etc/nginx/sites-available or /etc/nginx/conf.d. Run \"Write the Nginx site\" first."
 
 switch_to() {   # cert key
     local cert="$1" key="$2" out

@@ -360,6 +360,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
         {
           repo: prof.ci.repo,
           workflow: 'deploy-rehearsal.yml',
+          ...(prof.ci.branch ? { ref: prof.ci.branch } : {}),
           attempt: n,
           baseDirectory: base,
           keepReleases: prof.layout.keepReleases,
@@ -417,6 +418,16 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
   );
   add(
     'cutover',
+    'CHECK_ROW_COUNTS',
+    'source',
+    { database: d.database.database ?? prof.database.name, mode: 'record' },
+    'Counts the rows of every table while the old server is in maintenance, so the restored copy can be checked against it.',
+    [],
+    'cutover.count_rows_source',
+    "Count the old server's rows",
+  );
+  add(
+    'cutover',
     'VERIFY_BACKUP',
     'source',
     {},
@@ -444,6 +455,20 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     [],
     'cutover.restore_database',
     'Restore the final dump',
+  );
+  add(
+    'cutover',
+    'CHECK_ROW_COUNTS',
+    'target',
+    {
+      database: prof.database.name,
+      envFile: `${base}/.env`,
+      mode: 'compare',
+    },
+    'Stops go-live before the static IP moves if any table is missing or has a different number of rows than on the old server.',
+    [],
+    'cutover.compare_rows',
+    'Compare the restored database',
   );
   add(
     'cutover',
@@ -495,6 +520,22 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     'artisan up on the new server.',
     [],
     'cutover.maintenance_off_target',
+  );
+  add(
+    'cutover',
+    'HEALTH_CHECK',
+    'target',
+    {
+      domain: prof.instance.domain,
+      phpExecutable: prof.runtime.phpExecutable,
+      baseDirectory: base,
+      webUser: prof.runtime.webUser,
+      deployUser: prof.ssh.user,
+    },
+    'Last check before traffic arrives: services, artisan about, the app reaching its database and HTTPS answering on the new server. Go-live stops here, with the static IP still on the old server, if anything fails.',
+    [],
+    'cutover.health_check_target',
+    'Check the new server before the IP moves',
   );
   add(
     'cutover',

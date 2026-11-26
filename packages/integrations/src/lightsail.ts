@@ -16,6 +16,7 @@ import {
   GetInstancesCommand,
   GetRegionsCommand,
   GetStaticIpCommand,
+  GetStaticIpsCommand,
   OpenInstancePublicPortsCommand,
   PutInstancePublicPortsCommand,
   StopInstanceCommand,
@@ -83,6 +84,8 @@ export interface LightsailClient {
   openPortsFor(region: string, instanceName: string, rule: PeerRule): Promise<void>;
   closePortsFor(region: string, instanceName: string, rule: PeerRule): Promise<void>;
   getStaticIp(region: string, name: string): Promise<StaticIp | null>;
+  /** Every static IP in the region (to find one by address when its name is not known). */
+  listStaticIps(region: string): Promise<StaticIp[]>;
   attachStaticIp(region: string, staticIpName: string, instanceName: string): Promise<StaticIp>;
   detachStaticIp(region: string, staticIpName: string): Promise<StaticIp>;
   createSnapshot(region: string, instanceName: string, snapshotName: string): Promise<void>;
@@ -212,6 +215,8 @@ export interface FakeLightsailState {
   /** Per-instance rules opened for one address (IPsec peers). */
   peerRules: Map<string, { protocol: string; port: number; cidr: string }[]>;
   calls: { method: string; args: unknown[] }[];
+  /** Calls of getHostKeys that report no key yet, like a real instance that is still booting. */
+  hostKeysPendingCalls: number;
 }
 
 export class FakeLightsail implements LightsailClient {
@@ -222,6 +227,7 @@ export class FakeLightsail implements LightsailClient {
     snapshots: [],
     peerRules: new Map(),
     calls: [],
+    hostKeysPendingCalls: 0,
   };
   private ipCounter = 10;
 
@@ -319,6 +325,9 @@ export class FakeLightsail implements LightsailClient {
     const s = this.state.staticIps.get(name);
     return s ? structuredClone(s) : null;
   }
+  async listStaticIps() {
+    return [...this.state.staticIps.values()].map((s) => structuredClone(s));
+  }
   async attachStaticIp(_region: string, staticIpName: string, instanceName: string) {
     this.record('attachStaticIp', staticIpName, instanceName);
     const ip = this.state.staticIps.get(staticIpName);
@@ -356,6 +365,10 @@ export class FakeLightsail implements LightsailClient {
   }
   async getHostKeys(_region: string, instanceName: string) {
     const inst = this.must(instanceName);
+    if (this.state.hostKeysPendingCalls > 0) {
+      this.state.hostKeysPendingCalls--;
+      return [];
+    }
     const k = fakeHostKey(inst.publicIp ?? instanceName);
     return [{ algorithm: k.keyType, publicKey: k.publicKey, fingerprint: k.fingerprint }];
   }
@@ -501,6 +514,21 @@ export class AwsLightsailClient implements LightsailClient {
     } catch {
       return null;
     }
+  }
+  async listStaticIps(region: string) {
+    const all: StaticIp[] = [];
+    let pageToken: string | undefined;
+    do {
+      const out = await this.sdk(region).send(new GetStaticIpsCommand({ pageToken }));
+      for (const s of out.staticIps ?? [])
+        all.push({
+          name: String(s.name),
+          ipAddress: String(s.ipAddress),
+          attachedTo: s.attachedTo ?? null,
+        });
+      pageToken = out.nextPageToken;
+    } while (pageToken);
+    return all;
   }
   async attachStaticIp(region: string, staticIpName: string, instanceName: string) {
     await this.sdk(region).send(new AttachStaticIpCommand({ staticIpName, instanceName }));

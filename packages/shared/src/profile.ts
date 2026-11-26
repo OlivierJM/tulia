@@ -87,6 +87,15 @@ export const serverProfileSpecSchema = z
         knownHostsSecret: z.string(),
         sshKeySecret: z.string(),
         slackChannel: z.string().optional(),
+        /**
+         * Branch the migration's pipeline changes go to and test deploys run from, when it is not
+         * the default branch (production still deploys from the default branch).
+         */
+        branch: z
+          .string()
+          .regex(/^[A-Za-z0-9._/-]{1,100}$/)
+          .refine((b) => !b.includes('..') && !b.startsWith('/') && !b.endsWith('/'))
+          .optional(),
       })
       .optional(),
     tunnels: z.array(tunnelSchema).default([]),

@@ -73,6 +73,29 @@ export function StagePanel({ migration: m }: { migration: MigrationDetail }) {
     retry: false,
     enabled: stage === 'prepare',
   });
+  const canRequest = usePermission('migrations.write');
+  const request = useMutation({
+    mutationFn: () =>
+      api<{ created: number }>(`/plans/${m.plan!.id}/request-approvals`, { method: 'POST' }),
+    onSuccess: (r) => {
+      toast.success(
+        r.created
+          ? `Requested ${r.created} approval${r.created === 1 ? '' : 's'}`
+          : 'Approvals already requested',
+      );
+      qc.invalidateQueries({ queryKey: ['migration', m.id] });
+      qc.invalidateQueries({ queryKey: ['approvals'] });
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+  const regenerate = useMutation({
+    mutationFn: () => api(`/migrations/${m.id}/plans`, { method: 'POST' }),
+    onSuccess: () => {
+      toast.success('New plan version generated. Request its approval to continue.');
+      qc.invalidateQueries({ queryKey: ['migration', m.id] });
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
   const start = useMutation({
     mutationFn: (s: string) =>
       api<{ runId: string }>(`/migrations/${m.id}/stages/${s}/run`, { method: 'POST' }),
@@ -91,6 +114,9 @@ export function StagePanel({ migration: m }: { migration: MigrationDetail }) {
   const planApproved = m.approvals.some(
     (a) => !a.invalidated && a.stepKey === null && a.decision === 'approved',
   );
+  const planApproval = m.approvals.find((a) => !a.invalidated && a.stepKey === null);
+  const planReplaced = m.plan.status === 'superseded';
+  const planWaiting = planApproval?.decision === 'pending' && !planApproval.expired;
   const price = bundles.data?.items.find((b) => b.bundleId === bundle);
   const busy = run && ['queued', 'running', 'waiting_approval'].includes(run.state);
   const done = steps.filter((s) => statusOf(s) === 'succeeded').length;
@@ -103,7 +129,10 @@ export function StagePanel({ migration: m }: { migration: MigrationDetail }) {
           <CardDescription>{purpose[stage]}</CardDescription>
         </div>
         {canRun && stage === 'cutover' && !busy ? (
-          <StartCutover migration={m} disabled={!planApproved || m.preflight.some((i) => !i.ok)} />
+          <StartCutover
+            migration={m}
+            disabled={!planApproved || m.preflight.some((i) => !i.ok && !i.optional)}
+          />
         ) : canRun ? (
           busy ? (
             <Button asChild>
@@ -121,9 +150,42 @@ export function StagePanel({ migration: m }: { migration: MigrationDetail }) {
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {!planApproved ? (
-          <p className="text-sm text-attention">
-            The plan needs its approval before this stage can start.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-attention/40 p-3">
+            <p className="text-sm text-attention">
+              {planReplaced
+                ? `Plan version ${m.plan.version} is out of date. Regenerate the plan, then request approval for the new version.`
+                : planWaiting
+                  ? `Plan version ${m.plan.version} is waiting for its approval. This stage can start once it is approved.`
+                  : planApproval?.decision === 'rejected'
+                    ? `Plan version ${m.plan.version} was rejected. Regenerate the plan, then request approval again.`
+                    : `Plan version ${m.plan.version} needs its approval before this stage can start.`}
+            </p>
+            {planReplaced ? (
+              canRequest ? (
+                <Button
+                  variant="secondary"
+                  onClick={() => regenerate.mutate()}
+                  disabled={regenerate.isPending}
+                >
+                  Regenerate plan
+                </Button>
+              ) : null
+            ) : planWaiting ? (
+              <Button variant="secondary" asChild>
+                <Link to="/approvals" search={{ migration: m.id }}>
+                  Review the approval
+                </Link>
+              </Button>
+            ) : planApproval?.decision !== 'rejected' && canRequest ? (
+              <Button
+                variant="secondary"
+                onClick={() => request.mutate()}
+                disabled={request.isPending}
+              >
+                Request approvals
+              </Button>
+            ) : null}
+          </div>
         ) : null}
         {stage === 'cutover' && !busy ? <PreflightList items={m.preflight} /> : null}
         {stage === 'prepare' && bundle ? (

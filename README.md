@@ -8,6 +8,13 @@ plans, approves and runs migrations, with test deploys and a tested rollback, th
 typed, audited operations. Its first job is moving the Sekela backend from Bitnami to clean Nginx +
 PHP-FPM servers.
 
+> **Where it comes from.** Tulia was built for, and first tested on, the migration of the
+> [sekela.app](https://sekela.app) backend to new Lightsail servers. It is not tied to Sekela: any
+> Laravel/PHP app on a server in AWS Lightsail can be scanned, planned and migrated, described by its
+> own server profile. The one Sekela-shaped part is the `laravel-release` kit, which updates a deploy
+> pipeline like Sekela's; other pipelines get warnings until they have a kit. Support for other apps,
+> pipelines and providers can be added; see [Extending Tulia](#extending-tulia).
+
 ![Overview](docs/screenshots/overview-light.png)
 
 ## What it does
@@ -91,7 +98,8 @@ Settings → Connections. Tulia needs:
 - **AWS**: an IAM user limited to the Lightsail actions Tulia uses. The exact policy is shown on the
   connection form and in `packages/integrations/src/lightsail.ts` (`lightsailIamPolicy`).
 - **GitHub**: a fine-grained token for the app repository with Actions (read/write), Variables and
-  Secrets (read/write), Contents and Pull requests (read/write).
+  Secrets (read/write), Contents, Pull requests and Workflows (read/write). Workflows is needed
+  because the deploy pull request changes files in `.github/workflows`.
 - **Slack**: an incoming webhook URL for your operations channel.
 
 Credentials are encrypted with the instance master key and never shown again.
@@ -112,6 +120,22 @@ Without the master key, stored credentials and secrets cannot be decrypted. See
 [the install and upgrade runbook](docs/runbooks/install-and-upgrade.md).
 
 To upgrade, pull or build the new image and run `docker compose up -d`; migrations run on start.
+
+## Extending Tulia
+
+Tulia started with one app (Sekela) on one provider (AWS Lightsail). The parts specific to them are
+kept in a few separate places, so support for other apps and servers can be added there:
+
+| To support… | Add | Code needed |
+|---|---|---|
+| Another server or app on Lightsail | A server profile (YAML in `policies/profiles/`, loaded with `tulia profile-import`): region, blueprint, bundle, PHP version, database, layout, CI repository | No |
+| Different setup or PHP rules | Rules in `policies/` (`drift-rules.yaml`, `php.yaml`) | No |
+| Another deploy pipeline | A kit in `kits/`, like `kits/laravel-release`, that turns the app repository's deploy files into the pull requests Tulia proposes | Yes |
+| Another hosting provider | An integration next to `packages/integrations/src/lightsail.ts` that implements the same client interface (instances, static IPs, firewall, host keys), with a fake for tests | Yes |
+| A new kind of server change | An operation in `packages/ops/src/catalog/` with its script in `packages/ops/scripts/` (typed input, tier, audit) | Yes |
+
+There is no plug-in loader yet: kits, integrations and operations are added in this repository and
+ship with the next release.
 
 ## Runbooks
 

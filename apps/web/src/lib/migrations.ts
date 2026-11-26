@@ -59,7 +59,8 @@ export interface MigrationDetail {
   kit: string;
   draft: Record<string, unknown>;
   signedOffAt: string | null;
-  preflight: { key: string; label: string; ok: boolean; detail: string }[];
+  /** `optional` items are shown but do not block go-live. */
+  preflight: { key: string; label: string; ok: boolean; optional?: boolean; detail: string }[];
   rollbackWrites: { newWrites: boolean | null; changedTables: string[]; at: string } | null;
   source: {
     id: string;
@@ -127,10 +128,11 @@ export function useMigrations() {
   });
 }
 
-export function useMigration(id: string) {
+export function useMigration(id: string | undefined) {
   return useQuery({
     queryKey: ['migration', id],
     queryFn: () => api<MigrationDetail>(`/migrations/${id}`),
+    enabled: Boolean(id),
     staleTime: 0,
     refetchOnMount: 'always',
     // Follow live stages (test deploys report their GitHub run as it progresses).

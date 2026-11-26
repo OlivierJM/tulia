@@ -93,6 +93,11 @@ const SIMULATED_RESULTS: Record<string, (args: string[]) => Record<string, strin
     fingerprint: sha('sekela-db'),
     sums: Buffer.from('users\t1029384756\nposts\t5647382910\n').toString('base64'),
   }),
+  'db-row-counts.sh': () => ({
+    tables: 153,
+    rows: 48_213,
+    counts: Buffer.from('posts\t12403\nusers\t35810\n').toString('base64'),
+  }),
   'backup-database.sh': (a) => ({
     path: `${a[2]}/database.sql.gz`,
     sha256: sha(`db-${a[0]}`),

@@ -22,6 +22,11 @@ export interface KitOptions {
   rehearsal: { baseDirectory: string; sshUser: string; phpExecutable: string };
   targetPhp: string;
   slackChannel?: string;
+  /**
+   * A non-default branch the changes go to. The test deploy workflow then also runs on pushes to it:
+   * GitHub only starts a workflow on demand when the file is on the default branch.
+   */
+  branch?: string;
 }
 
 export interface FileChange {
@@ -51,9 +56,23 @@ else
 fi`;
 
 const FLUSH_PATCHED = `# Reload PHP-FPM through the sudo allowlist when possible; fall back to the HTTP flush (Tulia kit).
-fpm_service=$(systemctl list-units --type=service --no-legend 'php*-fpm.service' 2>/dev/null \\
-  | awk '{sub(/\\.service$/,"",$1); print $1}' | head -n1)
-if [[ -n "$fpm_service" ]] && sudo -n systemctl reload "$fpm_service" 2>/dev/null; then
+# The FPM to reload is the one matching the deploy's PHP (php8.3 -> php8.3-fpm); a server can run
+# several, and the sudo allowlist names only that one.
+php_branch=$("$php_executable" -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;' 2>/dev/null)
+fpm_service="php\${php_branch}-fpm"
+if [[ -z "$php_branch" ]] || ! systemctl cat "$fpm_service" >/dev/null 2>&1; then
+    fpm_service=$(systemctl list-units --type=service --no-legend 'php*-fpm.service' 2>/dev/null \\
+      | awk '{sub(/\\.service$/,"",$1); print $1}' | head -n1)
+fi
+reloaded=false
+if [[ -n "$fpm_service" ]]; then
+    if reload_error=$(sudo -n systemctl reload "$fpm_service" 2>&1); then
+        reloaded=true
+    else
+        echo "::warning::Could not reload $fpm_service: \${reload_error:-sudo refused}"
+    fi
+fi
+if [[ "$reloaded" == true ]]; then
     echo "✅ Reloaded $fpm_service to flush OPCache."
     has_flushed_opcache=true
 elif curl "$app_url/$opcache_reset_script_file_name" --silent --show-error --fail --retry 5 --max-time 5 --retry-max-time 60; then
@@ -133,7 +152,14 @@ function deployWorkflowChanges(
   // The rehearsal workflow: same build, deploy to the rehearsal target, its own Slack message.
   const r = parseDocument(text) as Document;
   r.set('name', 'DEPLOY REHEARSAL');
-  r.set('on', r.createNode({ workflow_dispatch: null }));
+  r.set(
+    'on',
+    r.createNode(
+      o.branch
+        ? { workflow_dispatch: null, push: { branches: [o.branch] } }
+        : { workflow_dispatch: null },
+    ),
+  );
   const jobs = r.get('jobs') as YAMLMap;
   for (const pair of [...jobs.items]) {
     const id = String((pair.key as { value?: unknown })?.value ?? pair.key);
@@ -257,6 +283,11 @@ export function generateKit(files: Record<string, string>, o: KitOptions): Chang
       continue;
     const after = content.replace(/(php-version:\s*["']?)8\.1(["']?)/g, `$1${o.targetPhp}$2`);
     if (after !== content) php.push({ path, before: content, after });
+    for (const m of after.matchAll(/php-version:\s*["']?([^"'\s]+)["']?/g))
+      if (m[1] !== o.targetPhp && !m[1]?.startsWith('$'))
+        phpWarnings.push(
+          `${path} sets php-version ${m[1]}; change it to ${o.targetPhp} by hand or its builds fail once composer.json requires ${o.targetPhp}.`,
+        );
   }
   if (files['composer.json'] !== undefined) {
     const before = files['composer.json'];

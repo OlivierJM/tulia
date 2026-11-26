@@ -22,7 +22,7 @@ import {
   type Role,
   serverProfileSpecSchema,
 } from '@tulia/shared';
-import { and, desc, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, ne, or } from 'drizzle-orm';
 import type { AuthState } from '../auth/plugin';
 import type { AppContext } from '../context';
 import { ApiError, badRequest, conflict, forbidden, notFound } from '../errors';
@@ -120,15 +120,16 @@ export async function createPlanVersion(
     })
     .returning();
   if (prev) {
-    await ctx.db
-      .update(plans)
-      .set({ status: 'superseded' })
-      .where(and(eq(plans.migrationId, m.id), eq(plans.status, 'draft')));
+    // Every earlier version is replaced; the new one (inserted above as a draft) stays current.
     await ctx.db
       .update(plans)
       .set({ status: 'superseded' })
       .where(
-        and(eq(plans.migrationId, m.id), inArray(plans.status, ['approval_requested', 'approved'])),
+        and(
+          eq(plans.migrationId, m.id),
+          ne(plans.id, plan!.id),
+          inArray(plans.status, ['draft', 'approval_requested', 'approved']),
+        ),
       );
     const invalidated = await ctx.db
       .update(approvals)

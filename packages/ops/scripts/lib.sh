@@ -6,6 +6,8 @@
 #   - `change "text"` reports a change by name; `result key value` reports structured output.
 #   - Exit non-zero on failure with a plain-English message on stderr.
 set -euo pipefail
+# With errexit an unexpected failure ends the script silently; name the command so the step log says why.
+trap 'printf "Stopped because this command failed (exit %s): %s\n" "$?" "$BASH_COMMAND" >&2' ERR
 export LC_ALL=C
 umask 022
 
@@ -18,19 +20,29 @@ section() { printf '\n\n==================== %s ====================\n' "$1"; }
 run() { printf '\n$ %s\n' "$1"; timeout 120 bash -c "$1" 2>&1 || printf '(exit %s)\n' "$?"; }
 
 # Writes stdin to a file atomically with mode and owner; keeps a .tulia-bak copy of the previous file.
+# Returns 1 only when the file is unchanged. Any write error stops the whole script: install_file
+# usually runs in a pipeline or an `if`, where errexit does not apply, so it signals the main shell.
 install_file() {   # path mode owner:group
     local path=$1 mode=$2 owner=$3 tmp
-    tmp=$(mktemp "${path}.tulia-XXXXXX")
-    cat > "$tmp"
-    chmod "$mode" "$tmp"
-    chown "$owner" "$tmp"
+    _install_failed() { printf 'Could not write %s: %s\n' "$path" "$1" >&2; [[ -n "$tmp" ]] && rm -f "$tmp"; kill -s TERM $$; exit 1; }
+    [[ -d "$(dirname "$path")" ]] || { tmp=""; _install_failed "the folder $(dirname "$path") does not exist"; }
+    tmp=$(mktemp "${path}.tulia-XXXXXX") || { tmp=""; _install_failed "mktemp failed"; }
+    cat > "$tmp" || _install_failed "write failed"
+    chmod "$mode" "$tmp" || _install_failed "chmod failed"
+    chown "$owner" "$tmp" || _install_failed "chown failed"
     if [[ -f "$path" ]] && cmp -s "$tmp" "$path"; then rm -f "$tmp"; return 1; fi
-    [[ -f "$path" ]] && cp -p "$path" "${path}.tulia-bak"
-    mv -f "$tmp" "$path"
+    if [[ -f "$path" ]]; then cp -p "$path" "${path}.tulia-bak" || _install_failed "backup failed"; fi
+    mv -f "$tmp" "$path" || _install_failed "move failed"
+}
+
+# apt-get that waits for the dpkg lock instead of failing. A new instance runs cloud-init and
+# unattended-upgrades on first boot, which hold the lock for several minutes.
+apt_get() {
+    DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=900 -o Acquire::Retries=5 "$@"
 }
 
 apt_install() {
-    DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends "$@"
+    apt_get install -y -q --no-install-recommends "$@"
 }
 
 # True inside a container (no systemd, no swap, no kernel tuning).
@@ -48,8 +60,17 @@ install_b64() {   # path mode owner base64
 
 apt_ready() {
     export DEBIAN_FRONTEND=noninteractive
+    # First boot: let cloud-init finish (it starts the package updates) before touching apt.
+    if command -v cloud-init >/dev/null 2>&1 && ! cloud-init status 2>/dev/null | grep -qE 'status: (done|disabled|error)'; then
+        printf 'Waiting for first-boot setup (cloud-init) to finish…\n'
+        timeout 900 cloud-init status --wait >/dev/null 2>&1 || true
+        printf 'First-boot setup finished.\n'
+    fi
+    if pgrep -x unattended-upgr >/dev/null 2>&1; then
+        printf 'Ubuntu automatic updates are running; waiting for the package lock (up to 15 minutes)…\n'
+    fi
     if [[ ! -f /var/lib/apt/periodic/tulia-updated ]] || [[ -n "$(find /var/lib/apt/periodic/tulia-updated -mmin +60 2>/dev/null)" ]]; then
-        apt-get update -q
+        apt_get update -q
         mkdir -p /var/lib/apt/periodic && touch /var/lib/apt/periodic/tulia-updated
     fi
 }

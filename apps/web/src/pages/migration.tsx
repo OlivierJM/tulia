@@ -87,7 +87,11 @@ export default function MigrationPage() {
 
   let nextAction: { label: string; onClick?: () => void; to?: string; disabled?: boolean } | null =
     null;
-  if (!plan) nextAction = { label: 'Generate plan', onClick: () => regenerate.mutate() };
+  if (!plan || plan.status === 'superseded')
+    nextAction = {
+      label: plan ? 'Regenerate plan' : 'Generate plan',
+      onClick: () => regenerate.mutate(),
+    };
   else if (live.length === 0)
     nextAction = { label: 'Request approvals', onClick: () => request.mutate(plan.id) };
   else if (pending.length)
@@ -116,7 +120,7 @@ export default function MigrationPage() {
         actions={
           canWrite ? (
             <>
-              {plan ? (
+              {plan && plan.status !== 'superseded' ? (
                 <Button
                   variant="secondary"
                   onClick={() => regenerate.mutate()}
@@ -129,7 +133,9 @@ export default function MigrationPage() {
               {nextAction ? (
                 nextAction.to ? (
                   <Button asChild>
-                    <Link to="/approvals">{nextAction.label}</Link>
+                    <Link to="/approvals" search={{ migration: d.id }}>
+                      {nextAction.label}
+                    </Link>
                   </Button>
                 ) : (
                   <Button

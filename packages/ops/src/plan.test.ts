@@ -43,6 +43,28 @@ describe('plan generator (Sekela staging)', () => {
     expect(plan.steps.filter((s) => s.operationId === 'DISPATCH_REHEARSAL')).toHaveLength(2);
   });
 
+  it('checks the database and the new server before the static IP moves', () => {
+    const keys = plan.steps.map((s) => s.key);
+    const at = (k: string) => {
+      expect(keys, k).toContain(k);
+      return keys.indexOf(k);
+    };
+    // Old server counted while in maintenance, right after the final dump.
+    expect(at('cutover.backup_database')).toBeLessThan(at('cutover.count_rows_source'));
+    expect(at('cutover.maintenance_on_source')).toBeLessThan(at('cutover.count_rows_source'));
+    // Compared after the restore, before the new server's scheduler can write.
+    expect(at('cutover.restore_database')).toBeLessThan(at('cutover.compare_rows'));
+    expect(at('cutover.compare_rows')).toBeLessThan(at('cutover.enable_scheduler_target'));
+    // Health check with the site up, before traffic arrives.
+    expect(at('cutover.maintenance_off_target')).toBeLessThan(at('cutover.health_check_target'));
+    expect(at('cutover.health_check_target')).toBeLessThan(at('cutover.move_static_ip'));
+    const byKey = Object.fromEntries(plan.steps.map((s) => [s.key, s]));
+    expect(byKey['cutover.count_rows_source']).toMatchObject({ server: 'source', tier: 'read' });
+    expect(byKey['cutover.compare_rows']).toMatchObject({ server: 'target', tier: 'read' });
+    expect(byKey['cutover.compare_rows']?.input).toMatchObject({ mode: 'compare' });
+    expect(byKey['cutover.health_check_target']).toMatchObject({ server: 'target', tier: 'read' });
+  });
+
   it('explains steps from findings', () => {
     const db = plan.steps.find((s) => s.operationId === 'INSTALL_DATABASE')!;
     expect(db.why).toContain('connects as root');

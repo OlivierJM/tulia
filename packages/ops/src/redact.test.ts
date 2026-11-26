@@ -36,4 +36,15 @@ describe('redact', () => {
       'output contains [REDACTED] in the middle',
     );
   });
+
+  it('does not hide check results named passed, passes or passing', () => {
+    const out = redact(
+      '::result:: passed=0\npasses: 2\npassing=1\nDB_PASSWORD=hunter22\nREDIS_PASS=abc123',
+    );
+    expect(out).toContain('passed=0');
+    expect(out).toContain('passes: 2');
+    expect(out).toContain('passing=1');
+    expect(out).toContain('DB_PASSWORD=[REDACTED]');
+    expect(out).toContain('REDIS_PASS=[REDACTED]');
+  });
 });

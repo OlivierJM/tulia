@@ -30,7 +30,11 @@ export function backupDir(ctx: OpContext): string {
   return `/var/backups/tulia/${(ctx.runId ?? 'adhoc').slice(0, 8)}`;
 }
 
-async function envFileFor(db: Db, server: ServerRow, fallbackBase?: string): Promise<string> {
+export async function envFileFor(
+  db: Db,
+  server: ServerRow,
+  fallbackBase?: string,
+): Promise<string> {
   const d = await latestDiscovery(db, server.id);
   const data = d?.data as unknown as DiscoveryData | undefined;
   return data?.app.envFile ?? `${data?.app.baseDirectory ?? fallbackBase ?? '/var/www/app'}/.env`;

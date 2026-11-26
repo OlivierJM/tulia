@@ -13,7 +13,7 @@ import {
   RelativeTime,
   Skeleton,
 } from '@tulia/ui';
-import { Check, CircleCheck, Server as ServerIcon } from 'lucide-react';
+import { Check, ChevronLeft, CircleCheck, Server as ServerIcon } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { FormError, PolicyBadge, Select } from '../components/common';
@@ -144,7 +144,7 @@ export default function NewMigrationPage() {
   const [targetName, setTargetName] = useState('');
   const [profileId, setProfileId] = useState('');
   const [migrationId, setMigrationId] = useState<string | null>(null);
-  const migration = useMigration(migrationId ?? 'none');
+  const migration = useMigration(migrationId ?? undefined);
   const [error, setError] = useState<string | null>(null);
 
   const source = servers.find((s) => s.id === sourceId);
@@ -219,6 +219,13 @@ export default function NewMigrationPage() {
 
   return (
     <>
+      <Link
+        to="/migrations"
+        className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+      >
+        <ChevronLeft className="size-4" aria-hidden="true" />
+        Migrations
+      </Link>
       <PageHeader
         title="New migration"
         description="Nothing changes on any server until the plan is approved."

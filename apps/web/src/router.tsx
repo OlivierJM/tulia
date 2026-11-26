@@ -124,6 +124,15 @@ const issuesRoute = createRoute({
   component: lazyRouteComponent(() => import('./pages/issues')),
 });
 
+const approvalsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/approvals',
+  validateSearch: (s: Record<string, unknown>): { migration?: string } => ({
+    migration: typeof s.migration === 'string' ? s.migration : undefined,
+  }),
+  component: lazyRouteComponent(() => import('./pages/approvals')),
+});
+
 const settingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/settings',
@@ -147,7 +156,7 @@ const routeTree = rootRoute.addChildren([
     child('/migrations', () => import('./pages/migrations')),
     child('/migrations/new', () => import('./pages/migration-new')),
     child('/migrations/$migrationId', () => import('./pages/migration')),
-    child('/approvals', () => import('./pages/approvals')),
+    approvalsRoute,
     child('/runs', () => import('./pages/runs')),
     child('/runs/$runId', () => import('./pages/run')),
     child('/operations', () => import('./pages/operations')),

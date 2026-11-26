@@ -168,6 +168,18 @@ describe('migration plans and approvals (Phase 3 acceptance)', () => {
     ]);
   });
 
+  it('keeps a regenerated plan current so its approvals can be requested', async () => {
+    const before = await owner.get(`/api/v1/migrations/${migrationId}`);
+    const regenerated = await owner.post(`/api/v1/migrations/${migrationId}/plans`);
+    expect(regenerated.status, JSON.stringify(regenerated.body)).toBeLessThan(300);
+    const m = await owner.get(`/api/v1/migrations/${migrationId}`);
+    expect(m.body.plan.version).toBe(before.body.plan.version + 1);
+    expect(m.body.plan.status).not.toBe('superseded');
+    const requested = await owner.post(`/api/v1/plans/${m.body.plan.id}/request-approvals`);
+    expect(requested.status, JSON.stringify(requested.body)).toBe(200);
+    expect(requested.body.created).toBeGreaterThan(0);
+  });
+
   it('refuses edits that change an operation tier', async () => {
     const m = await owner.get(`/api/v1/migrations/${migrationId}`);
     const steps = m.body.plan.steps.map((s: { operationId: string; tier: string }) =>
@@ -218,6 +230,10 @@ describe('stage runs (fake executor)', () => {
     const restoreFirst = await owner.post(`/api/v1/migrations/${id}/stages/restore/run`);
     expect(restoreFirst.status).toBe(409);
 
+    // A real instance reports its host key a few minutes after it is running.
+    const session = (await owner.get('/api/v1/auth/session')).body;
+    const ls = (await t.ctx.integrations.fakesFor(session.workspace.id)).lightsail;
+    ls.state.hostKeysPendingCalls = 3;
     const run = await owner.post(`/api/v1/migrations/${id}/stages/prepare/run`);
     expect(run.status).toBe(200);
     await (t.ctx.runner as unknown as { idle: () => Promise<void> }).idle();
@@ -232,6 +248,9 @@ describe('stage runs (fake executor)', () => {
     expect(after.body.stage).toBe('prepare');
     const target = (await owner.get(`/api/v1/servers/${after.body.target.id}`)).body;
     expect(target.hostKeyPinnedAt).toBeTruthy();
+    expect(ls.state.hostKeysPendingCalls).toBe(0);
+    const ws = (await owner.get('/api/v1/workspace')).body;
+    expect(ws.settings.remoteAllowlist).toContain(target.host);
     expect(target.phpVersion).toBe('8.3.36');
 
     // Restore waits for the individual approval of RESTORE_DATABASE, then resumes.
@@ -292,11 +311,31 @@ describe('stage runs (fake executor)', () => {
     expect(locked.status).toBe(409);
     expect(locked.body.error.message).toMatch(/2 successful test deploys .* 1 so far/);
 
-    // Retry from the failed step: the second test deploy passes and go-live unlocks.
+    // Retry from the failed step: the second test deploy passes and go-live unlocks. This time GitHub
+    // refuses the on-demand start (workflow not on the default branch), so a push starts it.
+    const repo = gh.repos.get('Support-Education/sekela_backend')!;
+    repo.defaultBranch = 'develop';
+    gh.dispatchOnlyOnDefaultBranch = true;
+    const findPushRun = gh.findPushRun.bind(gh);
+    let pushed = false;
+    gh.findPushRun = async (r, wf, branch, since) => {
+      if (!pushed) {
+        pushed = true;
+        return null; // first look: nobody has pushed yet
+      }
+      if (!gh.pushRuns.length) gh.simulatePush(r, wf, branch);
+      return findPushRun(r, wf, branch, since);
+    };
     expect((await owner.post(`/api/v1/runs/${rehearse.body.runId}/retry`)).status).toBe(200);
     await idle();
     rr = await owner.get(`/api/v1/runs/${rehearse.body.runId}`);
-    expect(rr.body.state).toBe('succeeded');
+    expect(
+      rr.body.state,
+      JSON.stringify(rr.body.steps.map((s: { error: string }) => s.error)),
+    ).toBe('succeeded');
+    expect(gh.pushRuns).toHaveLength(1);
+    gh.dispatchOnlyOnDefaultBranch = false;
+    repo.defaultBranch = 'main';
     const m3 = await owner.get(`/api/v1/migrations/${id}`);
     expect(
       m3.body.rehearsals.filter((x: { status: string }) => x.status === 'passed'),
@@ -322,6 +361,11 @@ describe('stage runs (fake executor)', () => {
     // The staging profile's static IP stands in for production's here: put it on this source.
     await ls.detachStaticIp(region, 'sekela-staging-ip');
     await ls.attachStaticIp(region, 'sekela-staging-ip', sourceInst);
+    // Lightsail named it differently from the profile (StaticIp-1): go-live finds it by its address.
+    const staticIp = ls.state.staticIps.get('sekela-staging-ip')!;
+    ls.state.staticIps.delete('sekela-staging-ip');
+    staticIp.name = 'StaticIp-1';
+    ls.state.staticIps.set('StaticIp-1', staticIp);
     const runOk = async (runId: string) => {
       await idle();
       const r = (await owner.get(`/api/v1/runs/${runId}`)).body;
@@ -354,6 +398,8 @@ describe('stage runs (fake executor)', () => {
       }
     };
 
+    // Notifications are recommended, not required, for go-live.
+    expect(m.preflight.find((i: { key: string }) => i.key === 'notify')?.optional).toBe(true);
     // The readiness checklist must be green: the go-live and rollback approvals are still missing.
     expect(
       m.preflight.filter((i: { ok: boolean }) => !i.ok).map((i: { key: string }) => i.key),
@@ -383,7 +429,7 @@ describe('stage runs (fake executor)', () => {
     });
     expect(cut.status, JSON.stringify(cut.body)).toBe(200);
     await runOk(cut.body.runId);
-    expect((await ls.getStaticIp(region, 'sekela-staging-ip'))!.attachedTo).toBe(targetInst);
+    expect((await ls.getStaticIp(region, 'StaticIp-1'))!.attachedTo).toBe(targetInst);
     expect(fake.schedulers.get(m.target.id)).toBe(true);
     expect(fake.schedulers.get(m.source.id)).toBe(false);
     m = await detail();
@@ -403,7 +449,7 @@ describe('stage runs (fake executor)', () => {
     });
     expect(rb.status, JSON.stringify(rb.body)).toBe(200);
     await runOk(rb.body.runId);
-    expect((await ls.getStaticIp(region, 'sekela-staging-ip'))!.attachedTo).toBe(sourceInst);
+    expect((await ls.getStaticIp(region, 'StaticIp-1'))!.attachedTo).toBe(sourceInst);
     expect(fake.schedulers.get(m.source.id)).toBe(true);
     expect(fake.schedulers.get(m.target.id)).toBe(false);
     m = await detail();
@@ -430,7 +476,7 @@ describe('stage runs (fake executor)', () => {
     });
     expect(cut2.status, JSON.stringify(cut2.body)).toBe(200);
     await runOk(cut2.body.runId);
-    expect((await ls.getStaticIp(region, 'sekela-staging-ip'))!.attachedTo).toBe(targetInst);
+    expect((await ls.getStaticIp(region, 'StaticIp-1'))!.attachedTo).toBe(targetInst);
 
     // Replaying every scheduler toggle: never on both servers at once.
     const on = new Map<string, boolean>([
