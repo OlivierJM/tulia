@@ -12,12 +12,6 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--filter", "@tulia/web", "dev"],
       "port": 5173
-    },
-    {
-      "name": "site",
-      "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "4321", "-d", "site"],
-      "port": 4321
     }
   ]
 }
