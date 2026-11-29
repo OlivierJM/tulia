@@ -2,6 +2,12 @@
 # Lightsail instance has. Keys are injected at container start (see entrypoint.sh).
 FROM ubuntu:24.04
 ENV DEBIAN_FRONTEND=noninteractive
+# CI passes the mirror next to its runners, so an outage of Ubuntu's own servers does not fail the
+# tests. It also applies to the packages the tests install later. Empty: Ubuntu's own servers.
+ARG APT_MIRROR=
+RUN if [ -n "$APT_MIRROR" ]; then \
+      sed -Ei "s#http://(archive|security)\.ubuntu\.com/ubuntu#$APT_MIRROR#" /etc/apt/sources.list.d/ubuntu.sources; \
+    fi
 RUN apt-get update \
  && apt-get install -y -q --no-install-recommends openssh-server sudo ca-certificates curl acl cron rsync \
       procps iproute2 tar gzip less \

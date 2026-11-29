@@ -82,6 +82,7 @@ jobs:
         with:
           context: tests/fixtures
           file: tests/fixtures/ubuntu-target/Dockerfile
+          build-args: APT_MIRROR=http://azure.archive.ubuntu.com/ubuntu
           tags: tulia-test-ubuntu-target:latest
           load: true
           cache-from: type=gha,scope=fixture-ubuntu-target
