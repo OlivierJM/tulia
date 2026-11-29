@@ -112,6 +112,21 @@ describe('laravel-release kit', () => {
     });
   });
 
+  it('leaves a renamed rehearsal workflow alone', () => {
+    const path = '.github/workflows/deploy-staging.yml';
+    const rehearsal = pipeline!.files.find((x) => x.path.endsWith('deploy-rehearsal.yml'))!.after;
+    const [p] = generateKit({ ...files, [path]: rehearsal }, options);
+    expect(p!.files.some((f) => /deploy-(rehearsal|staging)\.yml$/.test(f.path))).toBe(false);
+    expect(p!.body).toContain('deploy-staging.yml');
+  });
+
+  it("does not mistake a repository's own deploy-staging.yml for the rehearsal workflow", () => {
+    const path = '.github/workflows/deploy-staging.yml';
+    const [p] = generateKit({ ...files, [path]: 'name: Ours\n' }, options);
+    expect(p!.files.some((f) => f.path === path)).toBe(false);
+    expect(p!.files.some((f) => f.path.endsWith('deploy-rehearsal.yml'))).toBe(true);
+  });
+
   it('keeps the PHP move in its own change set', () => {
     expect(php!.files.map((f) => f.path).sort()).toEqual([
       '.github/workflows/staging.yml',
