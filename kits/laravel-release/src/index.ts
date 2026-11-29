@@ -3,6 +3,13 @@
  * the proposed changes as change sets with unified diffs. Every edit is anchored on the exact text of
  * the original; if an anchor is missing the change set reports it instead of guessing.
  */
+
+import {
+  isRenamedRehearsal,
+  REHEARSAL_MARKER,
+  REHEARSAL_WORKFLOW,
+  RENAMED_REHEARSAL_WORKFLOW,
+} from '@tulia/shared';
 import { createTwoFilesPatch } from 'diff';
 import { type Document, isMap, isSeq, parseDocument, type YAMLMap } from 'yaml';
 
@@ -205,7 +212,7 @@ function deployWorkflowChanges(
   }
   return {
     deploy: doc.toString({ lineWidth: 0 }),
-    rehearsal: `# Added by the Tulia laravel-release kit: deploys to the new server without touching production.\n${r.toString({ lineWidth: 0 })}`,
+    rehearsal: `${REHEARSAL_MARKER}: deploys to the new server without touching production.\n${r.toString({ lineWidth: 0 })}`,
   };
 }
 
@@ -255,14 +262,18 @@ export function generateKit(files: Record<string, string>, o: KitOptions): Chang
       ),
     });
   } else pipeWarnings.push(`${deployPath} was not found.`);
+  const renamedPath = `.github/workflows/${RENAMED_REHEARSAL_WORKFLOW}`;
+  const renamed = isRenamedRehearsal(files[renamedPath]);
+  const rehearsalPath = `.github/workflows/${REHEARSAL_WORKFLOW}`;
   const wf = files[o.deployWorkflow];
   if (wf !== undefined) {
     const { deploy, rehearsal } = deployWorkflowChanges(wf, o, pipeWarnings);
     pipeline.push({ path: o.deployWorkflow, before: wf, after: deploy });
-    if (rehearsal)
+    // A renamed test deploy workflow belongs to the repository now: neither replace nor re-add it.
+    if (rehearsal && !renamed)
       pipeline.push({
-        path: '.github/workflows/deploy-rehearsal.yml',
-        before: files['.github/workflows/deploy-rehearsal.yml'] ?? null,
+        path: rehearsalPath,
+        before: files[rehearsalPath] ?? null,
         after: rehearsal,
       });
   } else pipeWarnings.push(`${o.deployWorkflow} was not found.`);
@@ -279,8 +290,7 @@ export function generateKit(files: Record<string, string>, o: KitOptions): Chang
   const phpWarnings: string[] = [];
   const php: FileChange[] = [];
   for (const [path, content] of Object.entries(files)) {
-    if (!/^\.github\/workflows\/.+\.ya?ml$/.test(path) || path.endsWith('deploy-rehearsal.yml'))
-      continue;
+    if (!/^\.github\/workflows\/.+\.ya?ml$/.test(path) || path === rehearsalPath) continue;
     const after = content.replace(/(php-version:\s*["']?)8\.1(["']?)/g, `$1${o.targetPhp}$2`);
     if (after !== content) php.push({ path, before: content, after });
     for (const m of after.matchAll(/php-version:\s*["']?([^"'\s]+)["']?/g))
@@ -311,7 +321,9 @@ export function generateKit(files: Record<string, string>, o: KitOptions): Chang
         '',
         '- flush-opcache.sh reloads PHP-FPM through the sudo allowlist before the HTTP flush.',
         '- deploy.sh copies public/uploads only when a previous release has it.',
-        '- deploy-rehearsal.yml deploys to the new server on demand.',
+        renamed
+          ? `- ${RENAMED_REHEARSAL_WORKFLOW}, the renamed test deploy workflow, is left as it is.`
+          : `- ${REHEARSAL_WORKFLOW} deploys to the new server on demand.`,
         `- The deploy job reads ${p}_HOST, ${p}_SSH_USER, ${p}_BASE_DIR and ${p}_PHP from repository variables (seeded with today's values) and pauses while DEPLOY_FROZEN is true.`,
       ].join('\n'),
       files: pipeline,

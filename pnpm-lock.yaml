@@ -243,6 +243,9 @@ importers:
 
   kits/laravel-release:
     dependencies:
+      '@tulia/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       diff:
         specifier: ^9.0.0
         version: 9.0.0

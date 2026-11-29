@@ -7,6 +7,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@tulia/shared": "workspace:*",
     "diff": "^9.0.0",
     "yaml": "^2.9.1"
   },

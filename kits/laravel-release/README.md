@@ -11,6 +11,8 @@ Change set **pipeline** (merge any time):
    deploy).
 3. `deploy-rehearsal.yml`: `workflow_dispatch`, the same build, a deploy to the rehearsal target
    (`vars.REHEARSAL_HOST`, user `deploy`, `/var/www/<app>`, `php8.3`) and its own Slack message.
+   A repository may rename it to `deploy-staging.yml` as long as the first-line Tulia comment stays;
+   the kit then leaves it alone, and test deploys use it only if its host is the new server.
 4. The deploy job gets a concurrency group, honours `vars.DEPLOY_FROZEN`, and reads host, SSH user,
    base directory and PHP binary from repository variables seeded with today's values.
 

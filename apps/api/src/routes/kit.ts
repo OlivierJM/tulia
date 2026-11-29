@@ -55,6 +55,7 @@ export async function kitFor(ctx: AppContext, workspaceId: string, migrationId: 
     options.deployWorkflow,
     '.github/workflows/production.yml',
     '.github/workflows/deploy-rehearsal.yml',
+    '.github/workflows/deploy-staging.yml',
     'composer.json',
   ];
   // Every workflow, not only the deploy ones: a PR build or a second production workflow on the old

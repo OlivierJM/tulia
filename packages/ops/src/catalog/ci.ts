@@ -6,6 +6,7 @@ import { migrations, rehearsals, runs, sshKeys } from '@tulia/db';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { knownHostsLine } from './host-key';
+import { resolveRehearsalWorkflow } from './rehearsal-workflow';
 import { runScript } from './remote';
 import { type AnyOperation, defineOperation, type OpContext, type ServerRow } from './types';
 
@@ -218,6 +219,13 @@ export const DISPATCH_REHEARSAL = defineOperation({
     const target = ctx.roles.target ?? ctx.server;
     if (!target) throw new Error('DISPATCH_REHEARSAL needs the new server.');
     const gh = await ctx.github();
+    const workflow = await resolveRehearsalWorkflow(
+      gh,
+      input.repo,
+      input.workflow,
+      input.ref,
+      target.publicIp ?? target.host,
+    );
     const before = await scriptResult(ctx, target, 'fpm-reloads.sh', [
       input.phpExecutable.replace(/^php/, '') || '8.3',
     ]);
@@ -252,25 +260,25 @@ export const DISPATCH_REHEARSAL = defineOperation({
       throw new Error(why);
     };
     ctx.log(
-      `Dispatching ${input.workflow} on ${input.repo}@${input.ref} (test deploy ${input.attempt})…`,
+      `Dispatching ${workflow} on ${input.repo}@${input.ref} (test deploy ${input.attempt})…`,
     );
     const startedAt = new Date().toISOString();
     const deadline = Date.now() + input.timeoutMinutes * 60_000;
     let gr: Awaited<ReturnType<typeof gh.dispatchWorkflow>>;
     try {
-      gr = await gh.dispatchWorkflow(input.repo, input.workflow, input.ref, {});
+      gr = await gh.dispatchWorkflow(input.repo, workflow, input.ref, {});
     } catch (err) {
       // GitHub starts a workflow on demand only when the file is on the default branch. With the
       // pipeline changes on another branch, the test deploy is started by a push to that branch.
       const status = (err as { status?: number }).status;
       if (status !== 404 && status !== 422) throw err;
       ctx.log(
-        `GitHub will not start ${input.workflow} on demand because it is not on the default branch. Push a commit to ${input.ref} to start test deploy ${input.attempt}; waiting up to ${input.timeoutMinutes} minutes…`,
+        `GitHub will not start ${workflow} on demand because it is not on the default branch. Push a commit to ${input.ref} to start test deploy ${input.attempt}; waiting up to ${input.timeoutMinutes} minutes…`,
       );
       await ctx.notify({
         event: 'rehearsal.result',
         title: `Push to ${input.ref} to start test deploy ${input.attempt}`,
-        body: `Tulia is waiting for a push to ${input.ref} to run ${input.workflow}.`,
+        body: `Tulia is waiting for a push to ${input.ref} to run ${workflow}.`,
         link: `/migrations/${ctx.roles.migrationId}`,
         severity: 'info',
       });
@@ -279,9 +287,9 @@ export const DISPATCH_REHEARSAL = defineOperation({
         if (ctx.signal.aborted) await fail('Cancelled while waiting for a push.');
         if (Date.now() > deadline)
           await fail(
-            `No push to ${input.ref} started ${input.workflow} within ${input.timeoutMinutes} minutes.`,
+            `No push to ${input.ref} started ${workflow} within ${input.timeoutMinutes} minutes.`,
           );
-        found = await gh.findPushRun(input.repo, input.workflow, input.ref, startedAt);
+        found = await gh.findPushRun(input.repo, workflow, input.ref, startedAt);
         if (!found) await new Promise((r) => setTimeout(r, gh.kind === 'fake' ? 200 : 10_000));
       }
       gr = found;
