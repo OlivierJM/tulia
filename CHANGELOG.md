@@ -6,6 +6,10 @@ All notable changes to Tulia are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Database backups on a server: "Back up database" on the server page (one approval) dumps the app's
+  MySQL or MariaDB database, refusing if the disk is too full, and verifies the dump with a checksum and
+  a scratch restore. Dumps stay on the server. Owners and admins (`backups.download`) can download a
+  verified dump, streamed over SSH without a copy on Tulia; each download is audited.
 - PHP versions on a server: the server page lists the PHP branches installed, which one the `php`
   command runs, which PHP-FPM serves the site and what the policy says about each. "Make default"
   (one approval) points the `php` command at an allowed branch and blocks the others in apt;
@@ -15,6 +19,8 @@ All notable changes to Tulia are documented here. The format follows
   now belong to a server instead of a migration.
 
 ### Fixed
+- Reading a file from a server no longer buffers it all in memory when the receiver is slow, and a read
+  cut short by a dropped connection now fails instead of looking complete.
 - Installing PHP now points the `php` command (and `phar`, `phpize`, `php-config`) at the profile's
   branch and blocks other PHP branches in apt. Before, unattended upgrades from the PHP repository
   could pull in its newest branch through an unversioned `php-*` package, and that branch took over

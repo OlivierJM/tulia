@@ -206,18 +206,37 @@ export class SshExecutor implements RemoteExecutor {
           return;
         }
         // Hand back a plain stream; stderr must be consumed or the channel never closes.
+        // Piped, so a slow reader slows the server down instead of filling this process's memory.
         const out = new PassThrough();
+        let ended = false;
+        let exit: { code: number | null } | undefined;
+        const finish = () => {
+          if (!ended || !exit || out.destroyed) return;
+          // No exit code means the connection dropped or the command was killed: the data is cut short.
+          if (exit.code === 0) out.end();
+          else
+            out.destroy(
+              new Error(
+                `Reading ${path} failed (${exit.code ?? 'connection closed'}): ${stderr.trim()}`,
+              ),
+            );
+        };
         let stderr = '';
         stream.stderr.on('data', (d: Buffer) => {
           stderr += d.toString();
         });
-        stream.on('data', (d: Buffer) => out.write(d));
-        stream.on('close', (code: number | null) => {
-          conn.end();
-          if (code && code !== 0)
-            out.destroy(new Error(`Reading ${path} failed (${code}): ${stderr.trim()}`));
-          else out.end();
+        stream.on('end', () => {
+          ended = true;
+          finish();
         });
+        stream.on('close', (code: number | null | undefined) => {
+          exit = { code: code ?? null };
+          conn.end();
+          finish();
+        });
+        // The reader left early (cancelled download): closing the connection stops the remote command.
+        out.on('close', () => conn.destroy());
+        stream.pipe(out, { end: false });
         resolve(out);
       });
     });

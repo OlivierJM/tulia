@@ -1,7 +1,8 @@
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { backups, runEvents, runSteps, runs } from '@tulia/db';
+import { backups, runEvents, runSteps, runs, servers } from '@tulia/db';
 import { asc, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type SshContainer, startSshContainer } from './testing';
@@ -137,6 +138,51 @@ describe('backup and transfer (Phase 4 acceptance)', () => {
     expect(step!.attempt).toBe(2);
     const events = await h.t.db.select().from(runEvents).where(eq(runEvents.runId, r.id));
     expect(JSON.stringify(events)).toContain('Checksum mismatch');
+  });
+
+  it('refuses a dump that would not fit on the disk', async () => {
+    const backup = (title: string) =>
+      h.run(title, [
+        {
+          stepKey: 'db',
+          operationId: 'BACKUP_DATABASE',
+          serverId: h.serverIds['sekela-staging-bitnami']!,
+          input: { database: 'sekela', checkSpace: true },
+        },
+      ]);
+    const ok = await backup('Enough space');
+    expect(ok.state, (await stepsOf(ok.id))[0]?.error ?? '').toBe('succeeded');
+    // A df that reports 1 MB free, first on root's PATH.
+    await source.sh(
+      "printf '#!/bin/sh\\necho Filesystem\\necho disk 9 8 1048576 99%% /\\n' > /usr/local/sbin/df && chmod 755 /usr/local/sbin/df",
+    );
+    try {
+      const r = await backup('Disk full');
+      expect(r.state).toBe('failed');
+      expect((await stepsOf(r.id))[0]!.error).toContain('Not enough free disk space');
+    } finally {
+      await source.sh('rm /usr/local/sbin/df');
+    }
+  });
+
+  it('opens a backup for download only while it matches its checksum', async () => {
+    const [server] = await h.t.db
+      .select()
+      .from(servers)
+      .where(eq(servers.id, h.serverIds['sekela-staging-bitnami']!));
+    const { path, sha256 } = (backupState.backups as { database: { path: string; sha256: string } })
+      .database;
+    const file = await h.engine.findBackup(server!, { path, sha256 });
+    const hash = createHash('sha256');
+    let bytes = 0;
+    for await (const c of await file!.open()) {
+      hash.update(c as Buffer);
+      bytes += (c as Buffer).length;
+    }
+    expect(hash.digest('hex')).toBe(sha256);
+    expect(bytes).toBe(file!.bytes);
+    expect(await h.engine.findBackup(server!, { path, sha256: 'f'.repeat(64) })).toBeNull();
+    expect(await h.engine.findBackup(server!, { path: `${path}.gone`, sha256 })).toBeNull();
   });
 
   it('fails verification of a corrupted backup', async () => {

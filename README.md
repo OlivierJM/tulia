@@ -28,6 +28,8 @@ PHP-FPM servers.
   (Set up new server → Restore → Test deploys → Go live → Monitor), each step with a tier and a "why".
 - **PHP versions** — each server lists its installed PHP branches and which one the `php` command
   runs; making one the default or removing one is an approved server action, followed by a rescan.
+- **Database backups** — back up a server's MySQL or MariaDB database on demand as an approved server
+  action, verified by a scratch restore; owners and admins can download the dump.
 - **Approvals** — read-only steps need none; reversible steps one approval per plan version; each
   step that replaces data its own approval with the server name typed; the go-live and the rollback one each.
   Editing a plan invalidates its approvals. Someone other than the requester approves.

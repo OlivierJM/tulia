@@ -1,3 +1,4 @@
+import type { PassThrough } from 'node:stream';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type SshContainer, startSshContainer } from '../testing';
 import { SshExecutor, type Target, withPayload } from './executor';
@@ -75,6 +76,31 @@ describe('SshExecutor against a real sshd', () => {
     await expect(
       executor.exec(target, { script: 'sleep 10', args: [], timeoutMs: 1000, sudo: false }),
     ).rejects.toThrow(/Timed out/);
+  });
+
+  it('waits for a slow reader instead of holding the file in memory', async () => {
+    await box.sh('head -c 33554432 /dev/zero > /tmp/tulia-big.bin');
+    const stream = await executor.readFile(target, '/tmp/tulia-big.bin');
+    await new Promise((r) => setTimeout(r, 1500));
+    const { writableLength } = stream as PassThrough;
+    expect(stream.readableLength + writableLength).toBeLessThan(4 * 1024 * 1024);
+    let bytes = 0;
+    for await (const c of stream) bytes += (c as Buffer).length;
+    expect(bytes).toBe(33_554_432);
+  });
+
+  it('fails a read whose remote command is killed, and stops it when the reader leaves', async () => {
+    const cut = await executor.readFile(target, '/tmp/tulia-big.bin');
+    await box.sh('pkill -9 -f "tail -c [+]1" || true');
+    await expect(
+      (async () => {
+        for await (const _ of cut);
+      })(),
+    ).rejects.toThrow(/Reading .* failed/);
+    const left = await executor.readFile(target, '/tmp/tulia-big.bin');
+    left.destroy();
+    await new Promise((r) => setTimeout(r, 1500));
+    expect((await box.sh('pgrep -f "tail -c [+]1" || echo none')).output.trim()).toBe('none');
   });
 
   it('streams files in and out', async () => {

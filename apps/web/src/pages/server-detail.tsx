@@ -37,6 +37,7 @@ import { toast } from 'sonner';
 import { AddServerFlow, UploadReport } from '../components/add-server';
 import { ExplainFinding } from '../components/advice-panel';
 import { CopyButton, Fact, PolicyBadge } from '../components/common';
+import { DatabaseBackupsCard } from '../components/database-backups';
 import { DiscoveryView } from '../components/discovery-view';
 import { osLabel } from '../components/os-label';
 import { PhpVersionsCard } from '../components/php-versions';
@@ -243,6 +244,7 @@ export default function ServerDetailPage() {
               </CardContent>
             </Card>
             <PhpVersionsCard serverId={s.id} serverName={s.name} />
+            <DatabaseBackupsCard serverId={s.id} serverName={s.name} />
           </div>
         </TabsContent>
         <TabsContent value="findings">
