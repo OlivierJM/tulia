@@ -10,7 +10,12 @@ export { schema };
 export type Db = NodePgDatabase<typeof schema>;
 
 export function createPool(connectionString: string, max = 10): pg.Pool {
-  return new pg.Pool({ connectionString, max });
+  const pool = new pg.Pool({ connectionString, max });
+  // Postgres closing an idle connection (a restart, a test container stopping) is emitted here, and
+  // without a listener it would end the process. The pool drops the connection; the next query opens
+  // another, or fails with its own error.
+  pool.on('error', (err) => console.error(`Postgres closed an idle connection: ${err.message}`));
+  return pool;
 }
 
 export function createDb(pool: pg.Pool): Db {

@@ -10,6 +10,7 @@ export const permissions = [
   'secrets.manage',
   'servers.write',
   'operations.run',
+  'backups.download',
   'migrations.write',
   'approvals.decide',
   'audit.export',

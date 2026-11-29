@@ -75,7 +75,12 @@ export const BACKUP_DATABASE = defineOperation({
   tier: 'additive',
   kind: 'ssh',
   script: 'backup-database.sh',
-  input: z.object({ database: dbName, envFile: absPath.optional() }),
+  input: z.object({
+    database: dbName,
+    envFile: absPath.optional(),
+    /** Refuse unless the disk can hold the dump and the scratch restore that verifies it. */
+    checkSpace: z.boolean().optional(),
+  }),
   output: z.object({ path: z.string(), sha256: z.string(), bytes: z.number(), tables: z.number() }),
   timeoutMs: 3_600_000,
   allowedPaths: ['/var/backups/tulia'],
@@ -86,6 +91,7 @@ export const BACKUP_DATABASE = defineOperation({
     i.database,
     i.envFile ?? (await envFileFor(ctx.db, ctx.server!)),
     `${backupDir(ctx)}/${ctx.server!.id.slice(0, 8)}`,
+    i.checkSpace ? 'check-space' : '',
   ],
   parse: (stdout) => {
     const r = results(stdout);
@@ -258,7 +264,7 @@ export const VERIFY_BACKUP = defineOperation({
 
 // ------------------------------------------------------------------ transfers
 
-async function remoteFileInfo(
+export async function remoteFileInfo(
   executor: RemoteExecutor,
   target: Target,
   path: string,

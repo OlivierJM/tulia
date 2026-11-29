@@ -4,6 +4,7 @@ import { advisorRoutes } from './advisor';
 import { auditRoutes } from './audit';
 import { authRoutes } from './auth';
 import { connectionRoutes } from './connections';
+import { databaseBackupRoutes } from './database-backups';
 import { discoveryRoutes } from './discovery';
 import { kitRoutes } from './kit';
 import { memberRoutes } from './members';
@@ -44,6 +45,7 @@ export async function registerApiRoutes(
   await api.register(runRoutes(ctx));
   await api.register(discoveryRoutes(ctx));
   await api.register(phpRoutes(ctx));
+  await api.register(databaseBackupRoutes(ctx));
   await api.register(operationRoutes(ctx));
   await api.register(profileRoutes(ctx));
   await api.register(migrationRoutes(ctx));

@@ -5,6 +5,7 @@
  * resume from the last committed step; a destructive step that may have started is never repeated
  * without a fresh approval.
  */
+import type { Readable } from 'node:stream';
 import {
   auditEvents,
   type Db,
@@ -20,6 +21,7 @@ import {
 import type { Vault } from '@tulia/db/crypto';
 import type { GitHubClient, LightsailClient, Notification } from '@tulia/integrations';
 import { and, asc, eq } from 'drizzle-orm';
+import { remoteFileInfo } from '../catalog/backup';
 import type { AnyOperation, OpContext, ServerRow } from '../catalog/types';
 import { Redactor } from '../redact';
 import { inputHash, loadScript } from '../scripts';
@@ -454,6 +456,23 @@ export class Engine {
       privateKey: await this.deps.vault.decrypt(key.privateKeyEnc),
       hostKeyFingerprint: server.hostKeyFingerprint,
     };
+  }
+
+  /**
+   * Finds a backup on a server for download, under the same identity and allowlist rules as a step.
+   * The file must still match its recorded checksum. `bytes` is null for simulated servers, whose
+   * files have no real contents. Returns null when the file is gone or no longer matches.
+   */
+  async findBackup(
+    server: ServerRow,
+    file: { path: string; sha256: string },
+  ): Promise<{ bytes: number | null; open: () => Promise<Readable> } | null> {
+    const executor = this.deps.executorFor(server);
+    const target = await this.target(server, executor);
+    const open = () => executor.readFile(target, file.path, { sudo: true });
+    if (executor.kind === 'fake') return { bytes: null, open };
+    const info = await remoteFileInfo(executor, target, file.path, true);
+    return info.exists && info.sha256 === file.sha256 ? { bytes: info.bytes, open } : null;
   }
 
   private async roles(run: typeof runs.$inferSelect) {
