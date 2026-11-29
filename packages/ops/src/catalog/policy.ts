@@ -22,7 +22,7 @@ export const CHECK_PHP_POLICY = defineOperation({
   id: 'CHECK_PHP_POLICY',
   title: 'Check PHP security policy',
   description:
-    'Compares the installed PHP version with the security policy: allowed branches 8.3, 8.4 and 8.5 at or above their patch floors. A version that cannot be compared counts as below the floor.',
+    "Compares the installed PHP version with the security policy: an allowed, supported branch at or above its patch floor, and a branch the app's Laravel version supports. A version that cannot be compared counts as below the floor.",
   tier: 'read',
   kind: 'local',
   input: z.object({ failIfNonCompliant: z.boolean().default(false) }),
@@ -40,7 +40,10 @@ export const CHECK_PHP_POLICY = defineOperation({
   execute: async (input, ctx) => {
     if (!ctx.server) throw new Error('CHECK_PHP_POLICY needs a server');
     const [fresh] = await ctx.db.select().from(servers).where(eq(servers.id, ctx.server.id));
-    const verdict = evaluatePhpVersion(fresh?.phpVersion ?? null, phpPolicy());
+    const disc = await latestDiscovery(ctx.db, ctx.server.id);
+    const verdict = evaluatePhpVersion(fresh?.phpVersion ?? null, phpPolicy(), {
+      laravelVersion: (disc?.data as DiscoveryData | undefined)?.app?.laravelVersion ?? null,
+    });
     ctx.log(verdict.reason);
     if (input.failIfNonCompliant && !verdict.compliant) throw new Error(verdict.reason);
     return {
@@ -67,10 +70,15 @@ export const CHECK_PHP_POLICY = defineOperation({
         : [
             {
               rule: `php.${out.status}`,
-              title: out.version
-                ? `PHP ${out.version} does not meet the security policy`
-                : 'PHP version unknown',
-              severity: out.status === 'unknown' ? 'high' : 'critical',
+              title: !out.version
+                ? 'PHP version unknown'
+                : out.status === 'framework_unsupported'
+                  ? `PHP ${out.version} is not supported by the app's Laravel version`
+                  : `PHP ${out.version} does not meet the security policy`,
+              severity:
+                out.status === 'unknown' || out.status === 'framework_unsupported'
+                  ? 'high'
+                  : 'critical',
               message: out.reason,
               evidence: { version: out.version, floor: out.floor },
             },

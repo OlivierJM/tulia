@@ -5,6 +5,16 @@ All notable changes to Tulia are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- PHP policy: a server's PHP version is now rejected only when it has a known advisory (below its
+  branch floor), its branch is end of life or not listed, or the app's Laravel version does not
+  support the branch (from discovery and the framework table in `policies/php.yaml`). `.0` releases
+  are no longer rejected on their own. PHP 8.6 (released 2026-11-19) is an allowed branch.
+
+### Fixed
+- Advisories were listed against a PHP branch with no fix in the advisory, even one released after
+  the fix (PHP 8.6.0 showed both 8.5-era CVEs). Only older branches are now counted as affected.
+
 ### Added
 - PHP versions on a server: the server page lists the PHP branches installed, which one the `php`
   command runs, which PHP-FPM serves the site and what the policy says about each. "Make default"

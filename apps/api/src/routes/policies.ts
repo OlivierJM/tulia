@@ -1,6 +1,7 @@
 import { evaluatePhpVersion, loadDriftRules } from '@tulia/analyzers';
 import { servers } from '@tulia/db';
-import { phpPolicy, readPolicy } from '@tulia/ops';
+import { latestDiscovery, phpPolicy, readPolicy } from '@tulia/ops';
+import type { DiscoveryData } from '@tulia/shared';
 import { asc, eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { requirePermission } from '../auth/plugin';
@@ -27,18 +28,24 @@ export const policyRoutes = (ctx: AppContext) =>
           message: r.message,
           fix: r.fix,
         })),
-        compliance: rows.map((s) => {
-          const v = evaluatePhpVersion(s.lastDiscoveryAt ? s.phpVersion : null, php);
-          return {
-            serverId: s.id,
-            name: s.name,
-            phpVersion: s.phpVersion,
-            discovered: Boolean(s.lastDiscoveryAt),
-            compliant: v.compliant,
-            status: v.status,
-            reason: v.reason,
-          };
-        }),
+        compliance: await Promise.all(
+          rows.map(async (s) => {
+            const disc = s.lastDiscoveryAt ? await latestDiscovery(ctx.db, s.id) : null;
+            const v = evaluatePhpVersion(s.lastDiscoveryAt ? s.phpVersion : null, php, {
+              laravelVersion:
+                (disc?.data as DiscoveryData | undefined)?.app?.laravelVersion ?? null,
+            });
+            return {
+              serverId: s.id,
+              name: s.name,
+              phpVersion: s.phpVersion,
+              discovered: Boolean(s.lastDiscoveryAt),
+              compliant: v.compliant,
+              status: v.status,
+              reason: v.reason,
+            };
+          }),
+        ),
       };
     });
   }) satisfies FastifyPluginAsyncZod;
