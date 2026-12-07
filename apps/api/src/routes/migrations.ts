@@ -13,7 +13,7 @@ import {
 } from '@tulia/db';
 import { approvalStep, approvalsNeeded, diffPlans, groupMembers } from '@tulia/ops';
 import { idParam, isApprovalGroup, operationMeta, type PlanStep, stages } from '@tulia/shared';
-import { and, asc, desc, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { actorOf, requirePermission } from '../auth/plugin';
@@ -473,10 +473,23 @@ export const migrationRoutes = (ctx: AppContext) =>
           at: new Date().toISOString(),
           note: req.body.note?.trim() || null,
         };
-        await ctx.db
+        // Only the report the approver reviewed gets the acceptance: if a new comparison landed after
+        // the read above, nothing is written and the approver reviews the new one.
+        const updated = await ctx.db
           .update(migrations)
-          .set({ draft: { ...m.draft, serverComparison: { ...report, accepted } } })
-          .where(eq(migrations.id, m.id));
+          .set({
+            draft: sql`jsonb_set(${migrations.draft}, '{serverComparison,accepted}', ${JSON.stringify(accepted)}::jsonb)`,
+          })
+          .where(
+            and(
+              eq(migrations.id, m.id),
+              sql`${migrations.draft}->'serverComparison'->>'at' = ${report.at}`,
+              sql`jsonb_typeof(${migrations.draft}->'serverComparison'->'accepted') IS DISTINCT FROM 'object'`,
+            ),
+          )
+          .returning({ id: migrations.id });
+        if (updated.length === 0)
+          throw conflict('The comparison changed since you opened it. Review the new report.');
         await audit(
           ctx.db,
           auth.workspaceId,

@@ -76,10 +76,20 @@ describe('compareFacts', () => {
     });
     const d = compareFacts(source, target, t, 'api.example.com');
     expect(d.map((x) => [x.item, x.blocking, x.note])).toEqual([
-      ['/', true, 'Different status code.'],
+      ['/', true, 'Server error on the new server.'],
       ['/a', true, 'Redirects somewhere else.'],
       ['/c', true, 'Different content type.'],
     ]);
+  });
+
+  it('never treats unanswered pages or new-server errors as a match', () => {
+    const page = (status: number) => ({ '/': { status, size: 0, contentType: '', location: '' } });
+    const both0 = compareFacts(facts({ http: page(0) }), facts({ http: page(0) }), t, 'x');
+    expect(both0).toEqual([
+      expect.objectContaining({ item: '/', source: '000', target: '000', blocking: true }),
+    ]);
+    const both500 = compareFacts(facts({ http: page(500) }), facts({ http: page(500) }), t, 'x');
+    expect(both500).toEqual([expect.objectContaining({ item: '/', blocking: true })]);
   });
 
   it('ignores the scheme and host of same-site redirects', () => {

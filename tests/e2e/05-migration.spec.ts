@@ -137,7 +137,7 @@ test('new migration wizard → plan review → request approval → approve', as
     await expect(mine).toHaveCount(0);
   }
   await page.goto(migrationUrl);
-  await expect(preflight.getByText('(ready)')).toHaveCount(7);
+  await expect(preflight.getByText('(ready)')).toHaveCount(8);
   await page.getByRole('button', { name: 'Go live' }).click();
   const startCutover = page.getByRole('dialog').getByRole('button', { name: 'Go live now' });
   await expect(startCutover).toBeDisabled();

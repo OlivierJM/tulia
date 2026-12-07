@@ -122,6 +122,22 @@ export function compareFacts(
   for (const [path, s] of Object.entries(source.http)) {
     const n = target.http[path];
     if (!n) continue;
+    // No answer (000) or a server error on either side is never a match, even when both agree:
+    // the comparison would otherwise pass without any real evidence.
+    if (s.status === 0 || n.status === 0 || n.status >= 500) {
+      out.push({
+        kind: 'http',
+        item: path,
+        source: String(s.status).padStart(3, '0'),
+        target: String(n.status).padStart(3, '0'),
+        blocking: true,
+        note:
+          s.status === 0 || n.status === 0
+            ? 'No answer; the page could not be compared.'
+            : 'Server error on the new server.',
+      });
+      continue;
+    }
     if (s.status !== n.status) {
       out.push({
         kind: 'http',
