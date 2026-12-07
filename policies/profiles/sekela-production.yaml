@@ -6,7 +6,7 @@ instance:
   region: eu-central-1
   availabilityZone: eu-central-1a
   blueprint: nginx_ls_1_0 # Lightsail-packaged Nginx (the Bitnami "nginx" blueprint is retired)
-  bundle: small_3_0 # 2 GB RAM, 60 GB SSD: the same size as today's server (small_2_0)
+  bundle: medium_3_0 # 4 GB RAM, 2 vCPU, 80 GB SSD: a step up from today's 2 GB server (small_2_0)
   staticIp: 3.77.248.246 # moves to the new server at go-live
   staticIpName: prod-static-ip
   domain: api.sekela.app
