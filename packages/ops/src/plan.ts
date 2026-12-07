@@ -377,6 +377,22 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     }
   }
 
+  add(
+    'rehearse',
+    'COMPARE_SERVERS',
+    'target',
+    {
+      domain: prof.instance.domain,
+      baseDirectory: base,
+      sourceBaseDirectory: srcBase,
+      database: prof.database.name,
+      sourceDatabase: d.database.database ?? prof.database.name,
+    },
+    'Requests the same pages on both servers (GET only; payment, callback and messaging routes are skipped) and compares responses, row counts, uploads and storage/app, and the .env key names. Values are never read. Differences above the thresholds block go-live until an approver accepts them.',
+    [],
+    'rehearse.compare_servers',
+  );
+
   // ---------------------------------------------------------------- go-live (G.9)
   const ci = prof.ci?.repo ?? null;
   add(

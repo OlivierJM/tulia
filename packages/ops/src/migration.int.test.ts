@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { rehearsals, runSteps, secrets, servers } from '@tulia/db';
+import { migrations, rehearsals, runSteps, secrets, servers } from '@tulia/db';
 import { generateKit } from '@tulia/kit-laravel-release';
 import { serverProfileSpecSchema } from '@tulia/shared';
 import { asc, eq } from 'drizzle-orm';
@@ -544,6 +544,51 @@ describe('test deploys with the real deploy scripts (Phase 7 acceptance)', () =>
       ),
     ).toBeGreaterThanOrEqual(2);
   });
+
+  it('compares the old and new servers without reading .env values', async () => {
+    const r = await h.run('Compare servers', [
+      {
+        stepKey: 'compare_servers',
+        operationId: 'COMPARE_SERVERS',
+        serverId: null,
+        role: 'target',
+        input: {
+          domain: 'testapi.sekela.app',
+          baseDirectory: '/var/www/sekela',
+          sourceBaseDirectory: '/opt/bitnami/nginx/html',
+          database: 'sekela',
+          sourceDatabase: 'sekela',
+          delaySeconds: 0,
+        },
+      },
+    ]);
+    const [step] = await h.t.db.select().from(runSteps).where(eq(runSteps.runId, r.id));
+    expect(r.state, `${step?.error}\n${step?.output.slice(-3000)}`).toBe('succeeded');
+    const [m] = await h.t.db.select().from(migrations).where(eq(migrations.id, h.migrationId));
+    const report = m!.draft.serverComparison as {
+      checked: { paths: number; tables: number; envKeys: number };
+      differences: { kind: string; item: string; blocking: boolean }[];
+    };
+    expect(report.checked.paths).toBeGreaterThan(0);
+    expect(report.checked.tables).toBeGreaterThan(0);
+    expect(report.checked.envKeys).toBeGreaterThan(0);
+    // The test deploys ran the app's migrations on the new server only.
+    expect(report.differences).toContainEqual(
+      expect.objectContaining({ kind: 'database', item: 'tulia_fake_migrations', blocking: true }),
+    );
+    // Key names only: no value from either .env reaches the step log or the report.
+    const env = (await box.sh('cat /var/www/sekela/.env')).output;
+    const values = env
+      .split('\n')
+      .filter((l) => /^(APP_KEY|DB_PASSWORD|[A-Z_]*SECRET[A-Z_]*)=/.test(l))
+      .map((l) => l.split('=').slice(1).join('=').replace(/^"|"$/g, ''))
+      .filter((v) => v.length >= 8);
+    expect(values.length).toBeGreaterThan(0);
+    for (const v of values) {
+      expect(step!.output).not.toContain(v);
+      expect(JSON.stringify(report)).not.toContain(v);
+    }
+  }, 600_000);
 
   it('works on the first-deploy path with the kit, where the original deploy.sh aborts', async () => {
     await box.sh(

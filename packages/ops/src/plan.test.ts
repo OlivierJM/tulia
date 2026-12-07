@@ -41,6 +41,12 @@ describe('plan generator (Sekela staging)', () => {
       keys.indexOf('cutover.move_static_ip'),
     );
     expect(plan.steps.filter((s) => s.operationId === 'DISPATCH_REHEARSAL')).toHaveLength(2);
+    // The comparison ends the test deploys, after both deploys, and is read-only.
+    const compare = plan.steps.find((s) => s.key === 'rehearse.compare_servers');
+    expect(compare?.tier).toBe('read');
+    expect(keys.indexOf('rehearse.rehearsal_2')).toBeLessThan(
+      keys.indexOf('rehearse.compare_servers'),
+    );
   });
 
   it('checks the database and the new server before the static IP moves', () => {

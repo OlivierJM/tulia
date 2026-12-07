@@ -13,6 +13,12 @@ export {
   readSmallFile,
   streamFile,
 } from './catalog/backup';
+export {
+  type ComparisonReport,
+  compareFacts,
+  type Difference,
+  selectPaths,
+} from './catalog/compare';
 export { buildTargetEnv, type EnvBuildOptions } from './catalog/restore';
 export { results } from './catalog/results';
 export type {

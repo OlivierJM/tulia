@@ -3,7 +3,7 @@
  * Monitor). Stages run in order; each needs the previous one to have succeeded on the same plan version.
  */
 import { approvals, backups, migrations, rehearsals, runSteps, runs, servers } from '@tulia/db';
-import { createRun, type StepSpec } from '@tulia/ops';
+import { type ComparisonReport, createRun, type StepSpec } from '@tulia/ops';
 import type { PlanStep, Stage } from '@tulia/shared';
 import { stageLabels } from '@tulia/shared';
 import { and, desc, eq, gt, isNotNull, isNull } from 'drizzle-orm';
@@ -67,11 +67,71 @@ async function liveApproval(ctx: AppContext, planId: string, stepKey: string) {
   return a ?? null;
 }
 
+/** The stored server comparison, if any (issue 7). */
+export function comparisonOf(m: typeof migrations.$inferSelect): ComparisonReport | null {
+  return (m.draft.serverComparison as ComparisonReport | undefined) ?? null;
+}
+
+/** The stored comparison with the plan version of the run that produced it (null if unknown). */
+export async function comparisonWithVersion(ctx: AppContext, m: typeof migrations.$inferSelect) {
+  const report = comparisonOf(m);
+  if (!report) return null;
+  const [run] = report.runId
+    ? await ctx.db.select().from(runs).where(eq(runs.id, report.runId))
+    : [];
+  return { ...report, planVersion: run?.planVersion ?? null };
+}
+
+/**
+ * Readiness item for the server comparison, for plans that include COMPARE_SERVERS: a report from
+ * this plan version with no blocking differences, or with its differences accepted by an approver.
+ */
+async function comparisonItem(
+  ctx: AppContext,
+  m: typeof migrations.$inferSelect,
+  plan: { id: string; version: number; steps?: unknown },
+): Promise<PreflightItem | null> {
+  const steps = (plan.steps ?? (await currentPlan(ctx, m.id))?.steps ?? []) as PlanStep[];
+  if (!steps.some((s) => s.operationId === 'COMPARE_SERVERS')) return null;
+  const label = 'Old and new servers compared';
+  const report = comparisonOf(m);
+  const [run] = report?.runId
+    ? await ctx.db.select().from(runs).where(eq(runs.id, report.runId))
+    : [];
+  if (!report || run?.planVersion !== plan.version)
+    return {
+      key: 'compare',
+      label,
+      ok: false,
+      detail: `Run the Test deploys stage on plan version ${plan.version}; it ends with the comparison.`,
+    };
+  if (report.blocking === 0)
+    return {
+      key: 'compare',
+      label,
+      ok: true,
+      detail: `${report.checked.paths} pages, ${report.checked.tables} tables and ${report.checked.envKeys} .env keys checked; ${report.differences.length} differences within the thresholds.`,
+    };
+  if (report.accepted)
+    return {
+      key: 'compare',
+      label,
+      ok: true,
+      detail: `${report.blocking} blocking differences accepted by ${report.accepted.name}.`,
+    };
+  return {
+    key: 'compare',
+    label,
+    ok: false,
+    detail: `${report.blocking} differences above the thresholds. Fix them and run Test deploys again (two deploys, then the comparison), or an approver accepts them.`,
+  };
+}
+
 /** The go-live readiness checklist (Part G.9): every item must be green before go-live starts. */
 export async function cutoverPreflight(
   ctx: AppContext,
   m: typeof migrations.$inferSelect,
-  plan: { id: string; version: number },
+  plan: { id: string; version: number; steps?: unknown },
 ): Promise<PreflightItem[]> {
   const n = await passedRehearsals(ctx, m.id, plan.version);
   const [target] = m.targetServerId
@@ -101,6 +161,7 @@ export async function cutoverPreflight(
   const finalRestore = await liveApproval(ctx, plan.id, 'cutover.restore_database');
   const rollback = await liveApproval(ctx, plan.id, 'rollback');
   const channels = await ctx.integrations.notificationChannels(m.workspaceId);
+  const compare = await comparisonItem(ctx, m, plan);
   return [
     {
       key: 'rehearsals',
@@ -136,6 +197,7 @@ export async function cutoverPreflight(
           : 'The last health check on the new server did not pass.'
         : 'No health check has run on the new server.',
     },
+    ...(compare ? [compare] : []),
     {
       key: 'cutover_approved',
       label: 'Go-live approved',
@@ -173,7 +235,7 @@ export const stageGates: Partial<
     (
       ctx: AppContext,
       m: typeof migrations.$inferSelect,
-      plan: { id: string; version: number },
+      plan: { id: string; version: number; steps?: unknown },
     ) => Promise<string | null>
   >
 > = {

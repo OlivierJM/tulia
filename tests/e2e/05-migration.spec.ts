@@ -114,6 +114,9 @@ test('new migration wizard → plan review → request approval → approve', as
   await expect(page.getByRole('heading', { name: 'Next: Go live' })).toBeVisible();
   const preflight = page.getByRole('list', { name: 'Readiness checklist' });
   await expect(preflight.getByText('(not ready)')).toHaveCount(2);
+  await expect(preflight.getByText('Old and new servers compared')).toBeVisible();
+  const comparison = page.getByRole('region', { name: 'Server comparison' });
+  await expect(comparison.getByText('No differences.', { exact: false })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Go live' })).toBeDisabled();
   const approvals: [RegExp, string][] = [
     [/Go live on the new server.*sekela-staging-e2e/, 'sekela-staging-e2e'],
@@ -134,7 +137,7 @@ test('new migration wizard → plan review → request approval → approve', as
     await expect(mine).toHaveCount(0);
   }
   await page.goto(migrationUrl);
-  await expect(preflight.getByText('(ready)')).toHaveCount(7);
+  await expect(preflight.getByText('(ready)')).toHaveCount(8);
   await page.getByRole('button', { name: 'Go live' }).click();
   const startCutover = page.getByRole('dialog').getByRole('button', { name: 'Go live now' });
   await expect(startCutover).toBeDisabled();
