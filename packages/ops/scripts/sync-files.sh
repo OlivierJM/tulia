@@ -66,12 +66,15 @@ apply)
     id "$owner" >/dev/null && getent group "$group" >/dev/null || fail "Owner $owner:$group does not exist."
     tmp=$(mktemp -d /tmp/tulia-sync.XXXXXX)
     tar -xzf "$archive" -C "$tmp"
+    # rsync gets real paths: current is a symlink owned by the deploy user, and rsync builds with the
+    # Ubuntu 3.2.8 security update refuse, as root, to follow a symlink owned by another user.
     if [[ -d "$tmp/public/uploads" ]]; then
         install -d -m 2775 -o "$owner" -g "$group" "$current/public/uploads"
-        rsync -a "$tmp/public/uploads/" "$current/public/uploads/"
+        rsync -a "$tmp/public/uploads/" "$(readlink -f "$current/public/uploads")/"
     fi
     if [[ -d "$tmp/storage/app" ]]; then
-        rsync -a --exclude 'backups/' "$tmp/storage/app/" "$storage/app/"
+        install -d "$storage/app"
+        rsync -a --exclude 'backups/' "$tmp/storage/app/" "$(readlink -f "$storage/app")/"
     fi
     n=0
     while IFS= read -r -d '' f; do
