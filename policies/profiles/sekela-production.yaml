@@ -1,0 +1,37 @@
+# Target server profile for Sekela production (Part G.2, open item H.2). Built from sekela-staging with
+# production's own facts. Compare it with the production scan before importing; the scan wins.
+name: sekela-production
+osFamily: debian # the Lightsail Nginx blueprint (nginx_ls_1_0) is Debian; default user admin
+instance:
+  region: eu-central-1
+  availabilityZone: eu-central-1a
+  blueprint: nginx_ls_1_0 # Lightsail-packaged Nginx (the Bitnami "nginx" blueprint is retired)
+  bundle: small_3_0 # 2 GB RAM, 60 GB SSD: the same size as today's server (small_2_0)
+  staticIp: 3.77.248.246 # moves to the new server at go-live
+  staticIpName: prod-static-ip
+  domain: api.sekela.app
+ssh: { user: deploy, port: 22 }
+layout: { baseDirectory: /var/www/sekela, keepReleases: 5, releaseNaming: numeric }
+runtime:
+  phpVersion: "8.3"
+  phpExecutable: php8.3
+  fpmService: php8.3-fpm
+  fpmSocket: /run/php/php8.3-fpm.sock
+  webUser: www-data
+  deployGroup: www-data
+  phpIni:
+    { memory_limit: 128M, upload_max_filesize: 40M, post_max_size: 40M, max_execution_time: 300 }
+  extensions: [fpm, cli, mysql, mbstring, xml, curl, gd, zip, bcmath, intl, gmp, soap, sqlite3]
+database: { engine: mariadb, version: "10.11", name: sekela, appUser: sekela_app }
+scheduler: { user: deploy, enabledOnlyAfterCutover: true }
+sudoAllowlist:
+  - /usr/bin/systemctl reload php8.3-fpm
+  - /usr/bin/systemctl reload nginx
+ci:
+  repo: Support-Education/sekela_backend
+  # No branch: pipeline PRs and test deploys use main, which production releases are cut from.
+  hostVariable: PRODUCTION_HOST # production.yml becomes the deploy workflow; the kit adds PRODUCTION_* variables
+  knownHostsSecret: SSH_KNOWN_HOSTS # the secrets production.yml already uses
+  sshKeySecret: SSH_KEY
+  slackChannel: "#devops"
+tunnels: []
