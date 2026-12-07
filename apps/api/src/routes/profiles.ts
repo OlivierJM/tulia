@@ -55,7 +55,12 @@ export const profileRoutes = (ctx: AppContext) =>
 
     app.get(
       '/profile-templates/:name',
-      { schema: { tags: ['profiles'], params: z.object({ name: z.enum(['sekela-staging']) }) } },
+      {
+        schema: {
+          tags: ['profiles'],
+          params: z.object({ name: z.enum(['sekela-staging', 'sekela-production']) }),
+        },
+      },
       async (req) => {
         requirePermission(req, 'read');
         return { spec: profileTemplate(req.params.name) };

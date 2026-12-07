@@ -9,6 +9,15 @@ describe('server profiles', () => {
     expect(r.ok).toBe(true);
   });
 
+  it('accepts the Sekela production profile, which deploys from main through production.yml', () => {
+    const r = validateProfile(profileTemplate('sekela-production'));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.spec.instance.staticIpName).toBe('prod-static-ip');
+    expect(r.spec.ci?.hostVariable).toBe('PRODUCTION_HOST');
+    expect(r.spec.ci?.branch).toBeUndefined();
+  });
+
   it.each([
     ['trailing slash', { layout: { baseDirectory: '/var/www/sekela/' } }, 'layout.baseDirectory'],
     [
