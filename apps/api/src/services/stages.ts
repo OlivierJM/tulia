@@ -72,6 +72,16 @@ export function comparisonOf(m: typeof migrations.$inferSelect): ComparisonRepor
   return (m.draft.serverComparison as ComparisonReport | undefined) ?? null;
 }
 
+/** The stored comparison with the plan version of the run that produced it (null if unknown). */
+export async function comparisonWithVersion(ctx: AppContext, m: typeof migrations.$inferSelect) {
+  const report = comparisonOf(m);
+  if (!report) return null;
+  const [run] = report.runId
+    ? await ctx.db.select().from(runs).where(eq(runs.id, report.runId))
+    : [];
+  return { ...report, planVersion: run?.planVersion ?? null };
+}
+
 /**
  * Readiness item for the server comparison, for plans that include COMPARE_SERVERS: a report from
  * this plan version with no blocking differences, or with its differences accepted by an approver.
@@ -113,7 +123,7 @@ async function comparisonItem(
     key: 'compare',
     label,
     ok: false,
-    detail: `${report.blocking} differences above the thresholds. Fix them and run the comparison again, or an approver accepts them.`,
+    detail: `${report.blocking} differences above the thresholds. Fix them and run Test deploys again (two deploys, then the comparison), or an approver accepts them.`,
   };
 }
 

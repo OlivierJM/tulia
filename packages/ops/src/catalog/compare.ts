@@ -24,7 +24,7 @@ const urlPath = z.string().regex(/^\/[A-Za-z0-9._~/-]{0,200}$/);
  * in or out. Matched case-insensitively anywhere in the path.
  */
 export const COMPARE_DENYLIST =
-  /(pay|chapa|verify|callback|webhook|hook|sms|otp|mail|notify|login|logout|register|password|reset|token|oauth|auth|cron|queue|delete|remove|destroy|send|import|export)/i;
+  /(pay|chapa|verify|callback|webhook|hook|sms|otp|mail|notif|remind|login|logout|register|password|reset|token|oauth|auth|cron|queue|job|delete|remove|destroy|send|import|export|generate|approve|publish|trigger|process|sync)/i;
 
 /** Requested on both servers in addition to a sample of the old server's access log. */
 export const DEFAULT_COMPARE_PATHS = ['/', '/robots.txt', '/favicon.ico', '/api', '/up'];
@@ -85,11 +85,23 @@ export interface ComparisonReport {
   accepted: { by: string | null; name: string; at: string; note: string | null } | null;
 }
 
-export function selectPaths(configured: string[], sampled: string[], max = MAX_PATHS): string[] {
+/**
+ * The paths to request: the configured ones, then the access-log sample. Paths matching the built-in
+ * denylist, or containing any of `skip` (the plan's own list of routes with side effects, matched
+ * case-insensitively), are never requested.
+ */
+export function selectPaths(
+  configured: string[],
+  sampled: string[],
+  max = MAX_PATHS,
+  skip: string[] = [],
+): string[] {
   const out: string[] = [];
+  const skipped = (p: string) =>
+    COMPARE_DENYLIST.test(p) || skip.some((x) => p.toLowerCase().includes(x.toLowerCase()));
   for (const p of [...configured, ...sampled]) {
     if (out.length >= max) break;
-    if (!urlPath.safeParse(p).success || COMPARE_DENYLIST.test(p) || out.includes(p)) continue;
+    if (!urlPath.safeParse(p).success || skipped(p) || out.includes(p)) continue;
     out.push(p);
   }
   return out;
@@ -381,6 +393,8 @@ export const COMPARE_SERVERS = defineOperation({
     sourceDatabase: z.string().regex(/^[A-Za-z0-9_]{1,64}$/),
     paths: z.array(urlPath).max(MAX_PATHS).default(DEFAULT_COMPARE_PATHS),
     sampleSize: z.number().int().min(0).max(MAX_PATHS).default(40),
+    /** Extra path fragments never requested: the app's GET routes that send, charge or change things. */
+    skipPaths: z.array(z.string().min(2).max(100)).max(100).default([]),
     delaySeconds: z.number().min(0).max(5).default(0.25),
     sizeTolerancePct: z.number().min(0).max(100).default(20),
     rowTolerancePct: z.number().min(0).max(100).default(5),
@@ -393,7 +407,8 @@ export const COMPARE_SERVERS = defineOperation({
     differences: z.number(),
     blocking: z.number(),
   }),
-  timeoutMs: 3_600_000,
+  // Two row counts (up to 30 min each), two rounds of page requests and the file walks.
+  timeoutMs: 3 * 3_600_000,
   allowedPaths: [],
   privilege: 'root',
   retries: 1,
@@ -407,7 +422,7 @@ export const COMPARE_SERVERS = defineOperation({
     const sample = (
       await runScript(ctx, source, 'compare-servers.sh', ['sample', String(input.sampleSize)])
     ).results;
-    const paths = selectPaths(input.paths, lines(decode(sample.paths)), MAX_PATHS);
+    const paths = selectPaths(input.paths, lines(decode(sample.paths)), MAX_PATHS, input.skipPaths);
     ctx.log(
       `Requesting ${paths.length} paths on both servers (GET, ${input.delaySeconds} s apart).`,
     );

@@ -68,6 +68,8 @@ export interface MigrationDetail {
   /** The old/new server comparison (COMPARE_SERVERS), with its acceptance if any. */
   serverComparison: {
     at: string;
+    /** Plan version of the run that produced the report; null if unknown. */
+    planVersion: number | null;
     sourceName: string;
     targetName: string;
     checked: { paths: number; tables: number; envKeys: number };

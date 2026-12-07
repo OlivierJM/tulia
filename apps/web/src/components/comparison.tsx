@@ -28,12 +28,15 @@ export function ServerComparison({ m }: { m: MigrationDetail }) {
     onError: (e) => toast.error(errorMessage(e)),
   });
   if (!report) return null;
+  const stale = Boolean(m.plan) && report.planVersion !== m.plan?.version;
   const blocking = report.differences.filter((d) => d.blocking);
   const other = report.differences.filter((d) => !d.blocking);
   return (
     <section className="flex flex-col gap-3" aria-label="Server comparison">
       <div className="flex items-start gap-2 text-sm">
-        {report.blocking === 0 ? (
+        {stale ? (
+          <TriangleAlert className="mt-0.5 size-4 shrink-0 text-attention" aria-hidden="true" />
+        ) : report.blocking === 0 ? (
           <CircleCheck className="mt-0.5 size-4 shrink-0 text-healthy" aria-hidden="true" />
         ) : report.accepted ? (
           <TriangleAlert className="mt-0.5 size-4 shrink-0 text-attention" aria-hidden="true" />
@@ -54,6 +57,12 @@ export function ServerComparison({ m }: { m: MigrationDetail }) {
               ? ` Accepted by ${report.accepted.name}${report.accepted.note ? `: ${report.accepted.note}` : ''}.`
               : ''}
           </p>
+          {stale ? (
+            <p className="text-xs font-medium text-attention">
+              Out of date: this report is from plan version {report.planVersion ?? 'unknown'}, the
+              plan is now version {m.plan?.version}. Run Test deploys again for a current one.
+            </p>
+          ) : null}
         </div>
       </div>
       {report.differences.length ? (
@@ -94,7 +103,7 @@ export function ServerComparison({ m }: { m: MigrationDetail }) {
           </table>
         </div>
       ) : null}
-      {report.blocking > 0 && !report.accepted && canAccept ? (
+      {report.blocking > 0 && !report.accepted && !stale && canAccept ? (
         <form
           className="flex flex-wrap items-end gap-3 rounded-md border border-attention/40 p-3"
           onSubmit={(e) => {

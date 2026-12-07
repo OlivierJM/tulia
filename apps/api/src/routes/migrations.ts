@@ -31,6 +31,7 @@ import {
 import { serializeFinding } from '../services/serialize';
 import {
   comparisonOf,
+  comparisonWithVersion,
   cutoverPreflight,
   latestStageRun,
   runnableStages,
@@ -367,7 +368,7 @@ export const migrationRoutes = (ctx: AppContext) =>
             : null,
           preflight: plan ? await cutoverPreflight(ctx, m, plan) : [],
           rollbackWrites: (m.draft.rollbackWrites as Record<string, unknown> | undefined) ?? null,
-          serverComparison: comparisonOf(m),
+          serverComparison: await comparisonWithVersion(ctx, m),
           approvals: planApprovals.map((a) =>
             serializeApproval(a, {
               decidedByName: names.find((n) => n.id === a.decidedBy)?.name ?? null,

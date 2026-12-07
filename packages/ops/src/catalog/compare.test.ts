@@ -48,6 +48,13 @@ describe('selectPaths', () => {
     expect(selectPaths([], sampled)).toEqual(['/api/schools']);
   });
 
+  it("skips the plan's own side-effect routes, case-insensitively", () => {
+    expect(selectPaths([], ['/api/students/7/Fees-Due', '/api/schools'], 60, ['fees-due'])).toEqual(
+      ['/api/schools'],
+    );
+    expect(selectPaths([], ['/api/students/7/reminders', '/api/reports/generate'])).toEqual([]);
+  });
+
   it('drops paths that are not plain paths and caps the list', () => {
     expect(selectPaths([], ['/a?token=x', 'relative', '/b c', '/ok'])).toEqual(['/ok']);
     expect(selectPaths(DEFAULT_COMPARE_PATHS, ['/x', '/y'], 3)).toHaveLength(3);
