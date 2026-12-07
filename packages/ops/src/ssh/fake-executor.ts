@@ -98,6 +98,21 @@ const SIMULATED_RESULTS: Record<string, (args: string[]) => Record<string, strin
     fingerprint: sha('sekela-db'),
     sums: Buffer.from('users\t1029384756\nposts\t5647382910\n').toString('base64'),
   }),
+  'compare-servers.sh': (a): Record<string, string | number> => {
+    const b64 = (s: string) => Buffer.from(s).toString('base64');
+    if (a[0] === 'sample') return { paths: b64('/api/schools\n/api/verify_payment\n') };
+    if (a[0] === 'http')
+      return {
+        responses: b64(
+          a
+            .slice(3)
+            .map((p) => `${p}\t200\t1024\tapplication/json\t\n`)
+            .join(''),
+        ),
+      };
+    if (a[0] === 'files') return { uploads: '2412\t155189248', storage_app: '10\t20480' };
+    return { keys: b64('APP_KEY\nDB_HOST\nDB_PASSWORD\n'), empty: '' };
+  },
   'db-row-counts.sh': () => ({
     tables: 153,
     rows: 48_213,

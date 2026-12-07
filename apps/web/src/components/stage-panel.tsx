@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { api, errorMessage } from '../lib/api';
 import type { MigrationDetail } from '../lib/migrations';
 import { usePermission } from '../lib/shell-data';
+import { ServerComparison } from './comparison';
 import { PreflightList, rolledBack, StartCutover } from './cutover';
 import { TierBadge } from './plan';
 import { StepStatusBadge } from './run-status';
@@ -26,7 +27,8 @@ const purpose: Record<(typeof runnable)[number], string> = {
     'Builds the new server from the profile: base system, PHP, database, deploy user, sudo allowlist, Nginx, scheduler (off) and log rotation. The old server is not touched.',
   restore:
     'Backs up the old server, verifies the backup, copies it, then restores the database, release, .env and storage on the new server and checks its health.',
-  rehearse: 'Two real CI deploys to the new server. Both must pass before go-live unlocks.',
+  rehearse:
+    'Two real CI deploys to the new server, then a read-only comparison of the old and new servers. All must pass before go-live unlocks.',
   cutover:
     'Moves live traffic: maintenance, final sync, scheduler switch and the static IP. A tested rollback stays one click away.',
   monitor: 'Watches the new server for the agreed window before the old one is stopped.',
@@ -188,6 +190,7 @@ export function StagePanel({ migration: m }: { migration: MigrationDetail }) {
           </div>
         ) : null}
         {stage === 'cutover' && !busy ? <PreflightList items={m.preflight} /> : null}
+        {stage === 'rehearse' || (stage === 'cutover' && !busy) ? <ServerComparison m={m} /> : null}
         {stage === 'prepare' && bundle ? (
           <p className="rounded-md bg-muted p-3 text-sm">
             Bundle {bundle}

@@ -1,5 +1,6 @@
 import { backupOperations } from './backup';
 import { ciOperations } from './ci';
+import { compareOperations } from './compare';
 import { cutoverOperations } from './cutover';
 import { discoveryOperations } from './discovery';
 import { SCAN_HOST_KEY } from './host-key';
@@ -20,6 +21,7 @@ export const operations: AnyOperation[] = [
   ...restoreOperations,
   ...ciOperations,
   ...cutoverOperations,
+  ...compareOperations,
   ...ipsecOperations,
 ];
 

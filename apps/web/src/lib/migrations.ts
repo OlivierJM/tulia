@@ -65,6 +65,23 @@ export interface MigrationDetail {
   /** `optional` items are shown but do not block go-live. */
   preflight: { key: string; label: string; ok: boolean; optional?: boolean; detail: string }[];
   rollbackWrites: { newWrites: boolean | null; changedTables: string[]; at: string } | null;
+  /** The old/new server comparison (COMPARE_SERVERS), with its acceptance if any. */
+  serverComparison: {
+    at: string;
+    sourceName: string;
+    targetName: string;
+    checked: { paths: number; tables: number; envKeys: number };
+    differences: {
+      kind: 'http' | 'database' | 'files' | 'env';
+      item: string;
+      source: string;
+      target: string;
+      blocking: boolean;
+      note: string;
+    }[];
+    blocking: number;
+    accepted: { name: string; at: string; note: string | null } | null;
+  } | null;
   source: {
     id: string;
     name: string;

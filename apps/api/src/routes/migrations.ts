@@ -30,6 +30,7 @@ import {
 } from '../services/plans';
 import { serializeFinding } from '../services/serialize';
 import {
+  comparisonOf,
   cutoverPreflight,
   latestStageRun,
   runnableStages,
@@ -366,6 +367,7 @@ export const migrationRoutes = (ctx: AppContext) =>
             : null,
           preflight: plan ? await cutoverPreflight(ctx, m, plan) : [],
           rollbackWrites: (m.draft.rollbackWrites as Record<string, unknown> | undefined) ?? null,
+          serverComparison: comparisonOf(m),
           approvals: planApprovals.map((a) =>
             serializeApproval(a, {
               decidedByName: names.find((n) => n.id === a.decidedBy)?.name ?? null,
@@ -442,6 +444,48 @@ export const migrationRoutes = (ctx: AppContext) =>
           req.body.confirm,
         );
         return { runId };
+      },
+    );
+
+    app.post(
+      '/migrations/:id/comparison/accept',
+      {
+        schema: {
+          tags: ['migrations'],
+          params: idParam,
+          body: z.object({ at: z.string().max(40), note: z.string().max(500).optional() }),
+        },
+      },
+      async (req) => {
+        const auth = requirePermission(req, 'approvals.decide');
+        const m = await loadMigration(ctx, auth.workspaceId, req.params.id);
+        const report = comparisonOf(m);
+        if (!report) throw conflict('There is no server comparison to accept.');
+        // The caller names the report it reviewed, so a newer report is never accepted unseen.
+        if (report.at !== req.body.at)
+          throw conflict('The comparison changed since you opened it. Review the new report.');
+        if (report.blocking === 0) throw conflict('Nothing to accept: no blocking differences.');
+        if (report.accepted) throw conflict('Already accepted.');
+        const actor = actorOf(req);
+        const accepted = {
+          by: actor.id,
+          name: actor.label,
+          at: new Date().toISOString(),
+          note: req.body.note?.trim() || null,
+        };
+        await ctx.db
+          .update(migrations)
+          .set({ draft: { ...m.draft, serverComparison: { ...report, accepted } } })
+          .where(eq(migrations.id, m.id));
+        await audit(
+          ctx.db,
+          auth.workspaceId,
+          actor,
+          'comparison.accepted',
+          { type: 'migration', id: m.id },
+          { reportAt: report.at, blocking: report.blocking, note: accepted.note },
+        );
+        return { ok: true };
       },
     );
 

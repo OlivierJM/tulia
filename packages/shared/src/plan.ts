@@ -209,6 +209,11 @@ export const operationMeta: Record<string, OperationMeta> = {
     tier: 'read',
     undo: 'Nothing to undo; reads only.',
   },
+  COMPARE_SERVERS: {
+    title: 'Compare the old and new servers',
+    tier: 'read',
+    undo: 'Nothing to undo; reads only.',
+  },
   FREEZE_DEPLOYS: {
     title: 'Pause deploys',
     tier: 'cutover',

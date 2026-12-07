@@ -1,4 +1,4 @@
-import { findings, servers } from '@tulia/db';
+import { findings, migrations, servers } from '@tulia/db';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { setupOwner, startTestApp, type TestApp, TestClient } from './testing';
@@ -409,6 +409,45 @@ describe('stage runs (fake executor)', () => {
     });
     expect(locked.status).toBe(409);
     expect(locked.body.error.message).toMatch(/Rollback approved/);
+
+    // The test deploys ended with a comparison of both servers: same pages, tables, files and keys.
+    expect(m.serverComparison.blocking).toBe(0);
+    expect(m.serverComparison.checked.paths).toBeGreaterThan(1);
+    expect(m.preflight.find((i: { key: string }) => i.key === 'compare')?.ok).toBe(true);
+    // A blocking difference turns the item red until an approver accepts that exact report.
+    const [row] = await t.ctx.db.select().from(migrations).where(eq(migrations.id, id));
+    const report = {
+      ...m.serverComparison,
+      differences: [
+        {
+          kind: 'env',
+          item: 'CHAPA_SECRET_KEY',
+          source: 'set',
+          target: 'missing',
+          blocking: true,
+          note: 'The key is not in the new .env.',
+        },
+      ],
+      blocking: 1,
+    };
+    await t.ctx.db
+      .update(migrations)
+      .set({ draft: { ...row!.draft, serverComparison: report } })
+      .where(eq(migrations.id, id));
+    m = await detail();
+    expect(m.preflight.find((i: { key: string }) => i.key === 'compare')?.ok).toBe(false);
+    const stale = await approver.post(`/api/v1/migrations/${id}/comparison/accept`, {
+      at: '2000-01-01T00:00:00.000Z',
+    });
+    expect(stale.status).toBe(409);
+    const accepted = await approver.post(`/api/v1/migrations/${id}/comparison/accept`, {
+      at: report.at,
+      note: 'Added by hand before go-live.',
+    });
+    expect(accepted.status, JSON.stringify(accepted.body)).toBe(200);
+    m = await detail();
+    expect(m.preflight.find((i: { key: string }) => i.key === 'compare')?.ok).toBe(true);
+    expect(m.serverComparison.accepted.note).toBe('Added by hand before go-live.');
     await approveAll();
     m = await detail();
     expect(
