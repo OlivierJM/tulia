@@ -7,6 +7,7 @@ import pino from 'pino';
 import { bootstrap } from './bootstrap';
 import { loadConfig } from './config';
 import type { AppContext } from './context';
+import { startMemoryLog } from './process-limits';
 import { RUN_QUEUE } from './services/engine';
 import { runFleetPolicyCheck } from './services/fleet-check';
 
@@ -54,6 +55,7 @@ export async function runWorker(): Promise<void> {
     log.info({ runId }, 'resuming run');
   }
   log.info('worker started');
+  startMemoryLog('worker', (fields) => log.info(fields));
 
   const stop = async () => {
     log.info('worker stopping');
