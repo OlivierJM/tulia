@@ -45,7 +45,7 @@ const severities = [
   { key: 'info', label: 'Info', bar: 'bg-muted-foreground/30' },
 ] as const;
 const policies = [
-  { key: 'non_compliant', label: 'Below the PHP floor or end of life', bar: 'bg-blocked' },
+  { key: 'non_compliant', label: 'Below the PHP policy', bar: 'bg-blocked' },
   { key: 'unknown', label: 'Not checked yet', bar: 'bg-muted-foreground/40' },
   { key: 'compliant', label: 'Compliant', bar: 'bg-healthy' },
 ] as const;

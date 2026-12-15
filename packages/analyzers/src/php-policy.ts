@@ -1,6 +1,7 @@
 /**
  * PHP security policy (Part E.6), enforced in code with the rules as data (policies/php.yaml).
- * Fails closed: a version that cannot be compared is treated as below the floor.
+ * Fails closed: a version that cannot be compared is treated as below the floor, and a Laravel
+ * version missing from the frameworks table counts as not supporting the PHP branch.
  */
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
@@ -42,6 +43,7 @@ export type PolicyStatus =
   | 'branch_not_allowed'
   | 'end_of_life'
   | 'prerelease'
+  | 'framework_unsupported'
   | 'unknown';
 
 export interface PolicyVerdict {
@@ -54,9 +56,15 @@ export interface PolicyVerdict {
   advisories: string[];
 }
 
+export interface AppFacts {
+  /** From discovery (`php artisan --version`); null skips the Laravel check. */
+  laravelVersion?: string | null;
+}
+
 export function evaluatePhpVersion(
   version: string | null | undefined,
   policy: PhpPolicy,
+  app: AppFacts = {},
 ): PolicyVerdict {
   const fail = (
     status: PolicyStatus,
@@ -99,8 +107,12 @@ export function evaluatePhpVersion(
   const branch = `${v[0]}.${v[1]}`;
   const advisories = policy.advisories
     .filter((a) => {
-      const fix = a.fixedIn.map(parseVersion).find((f) => f && f[0] === v[0] && f[1] === v[1]);
-      return fix ? compare(v, fix) < 0 : true;
+      const fixes = a.fixedIn.map(parseVersion).filter((f) => f !== null);
+      const fix = fixes.find((f) => f[0] === v[0] && f[1] === v[1]);
+      if (fix) return compare(v, fix) < 0;
+      // No fix listed for this branch: a branch newer than every fixed branch was released
+      // after the fix and includes it; an older one (end of life) never got it.
+      return fixes.some((f) => compare([v[0], v[1], 0], [f[0], f[1], 0]) < 0);
     })
     .map((a) => a.id);
   const eol = policy.endOfLife.find((e) => e.branch === branch);
@@ -143,13 +155,35 @@ export function evaluatePhpVersion(
       advisories,
     );
   }
+  const laravel = app.laravelVersion ? parseVersion(app.laravelVersion) : null;
+  if (laravel) {
+    const supported = policy.frameworks['laravel/framework']?.[String(laravel[0])];
+    if (!supported) {
+      return fail(
+        'framework_unsupported',
+        branch,
+        allowed.floor,
+        `Laravel ${laravel[0]} is not in the framework table in policies/php.yaml, so PHP ${branch} cannot be confirmed as supported. Add it there.`,
+      );
+    }
+    if (!supported.includes(branch)) {
+      return fail(
+        'framework_unsupported',
+        branch,
+        allowed.floor,
+        `PHP ${branch} is not supported by Laravel ${laravel[0]} (it supports PHP ${supported.join(', ')}). Use a supported branch or upgrade Laravel.`,
+      );
+    }
+  }
   return {
     version,
     branch,
     compliant: true,
     status: 'compliant',
     floor: allowed.floor,
-    reason: `PHP ${version} meets the ${allowed.floor} floor for ${branch}.`,
+    reason: laravel
+      ? `PHP ${version} meets the ${allowed.floor} floor for ${branch} and is supported by Laravel ${laravel[0]}.`
+      : `PHP ${version} meets the ${allowed.floor} floor for ${branch}.`,
     advisories: [],
   };
 }

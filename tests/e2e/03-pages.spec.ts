@@ -61,7 +61,7 @@ test('overview tiles lead to filtered lists, and issues export as CSV', async ({
   expect((await res.text()).split('\n')[0]).toContain('"severity"');
 
   await page.goto('/');
-  await page.getByRole('link', { name: 'Below the PHP floor or end of life' }).click();
+  await page.getByRole('link', { name: 'Below the PHP policy' }).click();
   await expect(page).toHaveURL(/policy=non_compliant/);
   await expect(page.getByRole('button', { name: /PHP policy: non compliant/ })).toBeVisible();
   await expectAccessible(page);

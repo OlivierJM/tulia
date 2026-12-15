@@ -26,7 +26,7 @@ interface PoliciesResponse {
     endOfLife: { branch: string; on: string }[];
     advisories: { id: string; cvss: number; fixedIn: string[] }[];
     upcoming?: string;
-    rules: { packageSource: string; sapi: string };
+    rules: { packageSource: string; sapi: string; rejectDotZero: boolean };
   };
   drift: {
     id: string;
@@ -91,9 +91,10 @@ export default function PoliciesPage() {
                 </Table>
                 <p>
                   Not allowed:{' '}
-                  {d.php.endOfLife.map((e) => `${e.branch} (end of life ${e.on})`).join(', ')}, any
-                  .0 release and pre-releases. A version Tulia cannot compare counts as below the
-                  floor.
+                  {d.php.endOfLife.map((e) => `${e.branch} (end of life ${e.on})`).join(', ')},
+                  {d.php.rules.rejectDotZero ? ' any .0 release,' : ''} pre-releases, and a branch
+                  the app's Laravel version does not support. A version Tulia cannot compare counts
+                  as below the floor.
                 </p>
                 <ul className="flex flex-col gap-1">
                   {d.php.advisories.map((a) => (

@@ -32,6 +32,52 @@ describe('PHP security policy (Phase 3 acceptance)', () => {
     expect(evaluatePhpVersion('8.1.18', policy).status).toBe('end_of_life');
     expect(evaluatePhpVersion(null, policy).reason).toMatch(/treated as below/);
   });
+
+  it('allows the 8.6 branch, including its .0 release', () => {
+    expect(evaluatePhpVersion('8.6.0', policy).compliant).toBe(true);
+    expect(evaluatePhpVersion('8.6.1', policy).compliant).toBe(true);
+  });
+
+  describe('Laravel support', () => {
+    it('accepts a PHP branch the app’s Laravel version supports', () => {
+      expect(evaluatePhpVersion('8.3.36', policy, { laravelVersion: '10.50.4' }).compliant).toBe(
+        true,
+      );
+    });
+
+    it('rejects a PHP branch the app’s Laravel version does not support', () => {
+      const v = evaluatePhpVersion('8.6.0', policy, { laravelVersion: '12.3.1' });
+      expect(v.compliant).toBe(false);
+      expect(v.status).toBe('framework_unsupported');
+      expect(v.reason).toContain('Laravel 12');
+      expect(v.reason).toContain('8.2, 8.3, 8.4, 8.5');
+    });
+
+    it('fails closed for a Laravel version missing from the policy', () => {
+      const v = evaluatePhpVersion('8.5.12', policy, { laravelVersion: '13.0.0' });
+      expect(v.status).toBe('framework_unsupported');
+      expect(v.reason).toContain('policies/php.yaml');
+    });
+
+    it('reports a security problem before a Laravel mismatch', () => {
+      expect(evaluatePhpVersion('8.3.35', policy, { laravelVersion: '9.0.0' }).status).toBe(
+        'below_floor',
+      );
+    });
+
+    it('skips the check when the Laravel version is unknown', () => {
+      expect(evaluatePhpVersion('8.6.0', policy, { laravelVersion: null }).compliant).toBe(true);
+    });
+  });
+
+  it('does not list advisories against a branch released after their fixes', () => {
+    expect(evaluatePhpVersion('8.6.0', policy).advisories).toEqual([]);
+    // A branch older than every fixed branch never got the fix.
+    expect(evaluatePhpVersion('8.1.18', policy).advisories).toEqual([
+      'CVE-2026-109618',
+      'CVE-2026-109619',
+    ]);
+  });
 });
 
 describe('target choice for Sekela', () => {
