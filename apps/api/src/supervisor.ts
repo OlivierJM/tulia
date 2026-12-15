@@ -4,6 +4,7 @@
  */
 import { type ChildProcess, fork } from 'node:child_process';
 import { resolve } from 'node:path';
+import { heapLimitArgs } from './process-limits';
 
 interface Proc {
   name: string;
@@ -16,10 +17,15 @@ const procs: Proc[] = [
   { name: 'api', script: resolve(import.meta.dirname, 'main.js'), restarts: 0 },
   { name: 'worker', script: resolve(import.meta.dirname, 'worker.js'), restarts: 0 },
 ];
+const heapArgs = heapLimitArgs();
 let stopping = false;
 
 function start(p: Proc): void {
-  p.child = fork(p.script, [], { stdio: 'inherit', env: process.env });
+  p.child = fork(p.script, [], {
+    stdio: 'inherit',
+    env: process.env,
+    execArgv: [...process.execArgv, ...heapArgs],
+  });
   p.child.on('exit', (code, signal) => {
     if (stopping) return;
     const delay = Math.min(30_000, 1000 * 2 ** p.restarts);

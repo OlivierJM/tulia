@@ -1,6 +1,7 @@
 import { buildApp } from './app';
 import { announceSetup, bootstrap, ensureDemo } from './bootstrap';
 import { loadConfig } from './config';
+import { startMemoryLog } from './process-limits';
 
 const config = loadConfig();
 const ctx = await bootstrap(config, (m) => console.log(m));
@@ -18,3 +19,4 @@ process.on('SIGINT', () => void shutdown('SIGINT'));
 
 await app.listen({ port: config.PORT, host: config.HOST });
 await announceSetup(ctx, (m) => console.log(m));
+startMemoryLog('api');
