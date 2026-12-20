@@ -180,6 +180,19 @@ describe('migration plans and approvals (Phase 3 acceptance)', () => {
     expect(requested.body.created).toBeGreaterThan(0);
   });
 
+  it('puts the stage back to Plan when a new version replaces one that had stages run', async () => {
+    const regenerateAt = async (stage: 'prepare' | 'restore' | 'rehearse' | 'cutover') => {
+      await t.ctx.db.update(migrations).set({ stage }).where(eq(migrations.id, migrationId));
+      await owner.post(`/api/v1/migrations/${migrationId}/plans`);
+      return (await owner.get(`/api/v1/migrations/${migrationId}`)).body.stage;
+    };
+    expect(await regenerateAt('prepare')).toBe('plan');
+    expect(await regenerateAt('restore')).toBe('plan');
+    expect(await regenerateAt('rehearse')).toBe('plan');
+    // Traffic may already have moved: go-live stays on screen.
+    expect(await regenerateAt('cutover')).toBe('cutover');
+  });
+
   it('refuses edits that change an operation tier', async () => {
     const m = await owner.get(`/api/v1/migrations/${migrationId}`);
     const steps = m.body.plan.steps.map((s: { operationId: string; tier: string }) =>

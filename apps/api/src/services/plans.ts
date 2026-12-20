@@ -149,7 +149,9 @@ export async function createPlanVersion(
         { count: invalidated.length, newVersion: plan!.version },
       );
   }
-  if (m.stage === 'discover')
+  // Stage runs count per plan version, so a new version starts again from Plan. From go-live on the
+  // stage stays: traffic may already be on the new server.
+  if (['discover', 'prepare', 'restore', 'rehearse'].includes(m.stage))
     await ctx.db.update(migrations).set({ stage: 'plan' }).where(eq(migrations.id, m.id));
   await audit(
     ctx.db,
