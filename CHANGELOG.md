@@ -19,6 +19,8 @@ All notable changes to Tulia are documented here. The format follows
   now belong to a server instead of a migration.
 
 ### Fixed
+- After a plan was regenerated or edited, the stage ticks at the top of a migration kept showing
+  stages that had only run on the older plan version. They now start again from Plan.
 - Reading a file from a server no longer buffers it all in memory when the receiver is slow, and a read
   cut short by a dropped connection now fails instead of looking complete.
 - Installing PHP now points the `php` command (and `phar`, `phpize`, `php-config`) at the profile's
