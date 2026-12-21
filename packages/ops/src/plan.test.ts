@@ -4,7 +4,13 @@ import { parseDiscoveryReport } from '@tulia/analyzers';
 import { operationMeta, serverProfileSpecSchema } from '@tulia/shared';
 import { describe, expect, it } from 'vitest';
 import { buildRegistry } from './catalog';
-import { approvalsNeeded, diffPlans, generatePlan } from './plan';
+import {
+  approvalsNeeded,
+  diffPlans,
+  generatePlan,
+  SWAP_IF_RAM_BELOW_MB,
+  sourceRunsScheduler,
+} from './plan';
 import { profileTemplate } from './profiles';
 
 const root = join(import.meta.dirname, '../../..');
@@ -148,5 +154,53 @@ describe('optional IPsec tunnels (G.8)', () => {
     );
     const registry = buildRegistry();
     expect(() => registry.get('CONFIGURE_IPSEC')!.input.parse(configure.input)).not.toThrow();
+  });
+});
+
+describe('scheduler at go-live', () => {
+  it('moves an active scheduler to the new server', () => {
+    const keys = plan.steps.map((s) => s.key);
+    expect(sourceRunsScheduler(parseDiscoveryReport(report))).toBe(true);
+    expect(keys).toContain('cutover.enable_scheduler_target');
+    expect(keys).toContain('rollback.enable_scheduler_source');
+  });
+
+  it('keeps the scheduler off when it is commented out on the old server', () => {
+    const off = report.replace(
+      /^(\* \* \* \* \* cd \/opt\/bitnami\/nginx\/html\/current && .*artisan schedule:run.*)$/m,
+      '#$1',
+    );
+    expect(off).not.toBe(report);
+    const discovery = parseDiscoveryReport(off);
+    expect(sourceRunsScheduler(discovery)).toBe(false);
+    const offPlan = generatePlan({
+      sourceName: 'sekela-staging-bitnami',
+      targetName: 'sekela-staging',
+      discovery,
+      profile,
+      targetExists: false,
+      findingRules: [],
+      kit: 'laravel-release',
+    });
+    const keys = offPlan.steps.map((s) => s.key);
+    // Installed (commented out) and still disabled on the old server, but never turned on.
+    expect(keys).toContain('prepare.install_scheduler');
+    expect(keys).toContain('cutover.disable_scheduler_source');
+    expect(keys).toContain('rollback.disable_scheduler_target');
+    expect(keys).not.toContain('cutover.enable_scheduler_target');
+    expect(keys).not.toContain('rollback.enable_scheduler_source');
+    expect(offPlan.steps.find((s) => s.key === 'prepare.install_scheduler')?.why).toContain(
+      'stays off after go-live',
+    );
+    expect(offPlan.reasons.facts.join(' ')).toContain('Scheduler: off on the old server');
+  });
+});
+
+describe('base provisioning', () => {
+  it('adds swap on servers below 8 GB of RAM', () => {
+    expect(SWAP_IF_RAM_BELOW_MB).toBe(8192);
+    expect(plan.steps.find((s) => s.key === 'prepare.provision_base')?.input).toMatchObject({
+      swapIfRamBelowMb: 8192,
+    });
   });
 });

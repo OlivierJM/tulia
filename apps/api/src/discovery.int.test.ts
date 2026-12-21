@@ -143,3 +143,47 @@ describe('daily fleet PHP policy check', () => {
     expect(findings.body.items[0].message).toMatch(/end of life|below the security floor/);
   });
 });
+
+describe('scan folder of a migrated server', () => {
+  it("uses the migration profile's base directory, not a folder named after the server", async () => {
+    const { migrations, serverProfiles, servers } = await import('@tulia/db');
+    const { eq } = await import('drizzle-orm');
+    const { discoveryStepSpecs } = await import('./routes/discovery');
+    const add = async (name: string, host: string, sshUser: string) => {
+      const res = await owner.post('/api/v1/servers', { name, host, sshUser });
+      expect(res.status, JSON.stringify(res.body)).toBe(201);
+      const [row] = await t.ctx.db.select().from(servers).where(eq(servers.id, res.body.id));
+      return row!;
+    };
+    const source = await add('folder-source', '10.0.0.21', 'bitnami');
+    const target = await add('folder-target-v2', '10.0.0.22', 'admin');
+    const baseOf = async () =>
+      (await discoveryStepSpecs(t.ctx, target))[0]!.input.baseDirectory as string;
+
+    // No migration yet: a guess from the server's name.
+    expect(await baseOf()).toBe('/var/www/folder-target-v2');
+
+    const [profile] = await t.ctx.db
+      .insert(serverProfiles)
+      .values({
+        workspaceId: target.workspaceId,
+        name: 'folder-profile',
+        version: 1,
+        spec: { layout: { baseDirectory: '/var/www/sekela' } },
+      })
+      .returning();
+    await t.ctx.db.insert(migrations).values({
+      workspaceId: target.workspaceId,
+      name: 'Move folder-source to folder-target-v2',
+      sourceServerId: source.id,
+      targetServerId: target.id,
+      profileId: profile!.id,
+    });
+    expect(await baseOf()).toBe('/var/www/sekela');
+    // An explicit folder still wins.
+    expect(
+      (await discoveryStepSpecs(t.ctx, target, { baseDirectory: '/srv/app' }))[0]!.input
+        .baseDirectory,
+    ).toBe('/srv/app');
+  });
+});

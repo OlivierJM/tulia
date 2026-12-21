@@ -1,4 +1,4 @@
-import { discoveries, runSteps, servers, workspaces } from '@tulia/db';
+import { discoveries, migrations, runSteps, serverProfiles, servers, workspaces } from '@tulia/db';
 import {
   createRun,
   discoverySteps,
@@ -9,7 +9,7 @@ import {
   type StepSpec,
 } from '@tulia/ops';
 import { idParam } from '@tulia/shared';
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, isNotNull } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { actorOf, requirePermission } from '../auth/plugin';
@@ -30,7 +30,28 @@ const discoverBody = z.object({
     .optional(),
 });
 
-/** The steps of a full scan of a server, reusing the app folder found by its previous scan. */
+/**
+ * The app folder of a migration's new server: its profile's layout.baseDirectory, from the latest
+ * migration that targets this server. Null when the server is no migration's target.
+ */
+async function profileBaseDirectory(ctx: AppContext, serverId: string): Promise<string | null> {
+  const [row] = await ctx.db
+    .select({ spec: serverProfiles.spec })
+    .from(migrations)
+    .innerJoin(serverProfiles, eq(serverProfiles.id, migrations.profileId))
+    .where(and(eq(migrations.targetServerId, serverId), isNotNull(migrations.profileId)))
+    .orderBy(desc(migrations.createdAt))
+    .limit(1);
+  const base = (row?.spec as { layout?: { baseDirectory?: unknown } } | undefined)?.layout
+    ?.baseDirectory;
+  return typeof base === 'string' && base.startsWith('/') ? base : null;
+}
+
+/**
+ * The steps of a full scan of a server. The app folder is, in order: the one asked for, the new
+ * server's profile (so a migrated server is scanned where the app was put, even if an earlier scan
+ * guessed another folder), the one its previous scan used, then a guess from the SSH user and name.
+ */
 export async function discoveryStepSpecs(
   ctx: AppContext,
   server: { id: string; name: string; sshUser: string | null },
@@ -42,6 +63,7 @@ export async function discoveryStepSpecs(
   const input = {
     baseDirectory:
       opts.baseDirectory ??
+      (await profileBaseDirectory(ctx, server.id)) ??
       prevBase ??
       (server.sshUser === 'bitnami' ? '/opt/bitnami/nginx/html' : `/var/www/${server.name}`),
     phpExecutable: opts.phpExecutable ?? 'php',
