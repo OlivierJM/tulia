@@ -679,7 +679,7 @@ server {
 `$realpath_root` is required: `current` is a symlink that changes on every deploy.
 
 **PHP-FPM pool**: user/group `www-data`, `listen.owner`/`listen.group` `www-data`, `pm = dynamic` sized
-from RAM (≈ 60 MB per child, leave 40 % for MariaDB and the OS), `request_terminate_timeout = 300`.
+from RAM (memory_limit per child, half of RAM; the rest for MariaDB, cron and the OS), `request_terminate_timeout = 300`.
 **php.ini** (FPM and CLI): `expose_php=Off`, `display_errors=Off`, `log_errors=On`, profile limits,
 `opcache.validate_timestamps=1`, `opcache.revalidate_path=0`, `date.timezone=UTC`.
 **Sudoers** `/etc/sudoers.d/deploy` from `sudoAllowlist`, mode 0440. **Cron** for `deploy`:

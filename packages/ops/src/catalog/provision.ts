@@ -172,7 +172,7 @@ export const PROVISION_BASE = defineOperation({
   script: 'provision-base.sh',
   input: z.object({
     timezone: z.string().default('UTC'),
-    swapIfRamBelowMb: z.number().int().default(2048),
+    swapIfRamBelowMb: z.number().int().default(8192),
     sshPort: z.number().int().default(22),
   }),
   output: z.object({ ufw: z.string(), ramMb: z.number() }),
@@ -223,7 +223,14 @@ export const INSTALL_PHP = defineOperation({
       fpmSocket: socket,
     });
     const ini = render('php/tulia.ini.hbs', { profileName: i.profileName, ini: i.ini });
-    return [i.version, i.extensions.join(' '), b64(pool), b64(ini), i.webUser];
+    return [
+      i.version,
+      i.extensions.join(' '),
+      b64(pool),
+      b64(ini),
+      i.webUser,
+      String(fpmWorkerMb(i.ini.memory_limit)),
+    ];
   },
   parse: (stdout) => ({ version: need(results(stdout), 'version') }),
   persist: async (out, _i, ctx) => {
@@ -456,6 +463,20 @@ export const INSTALL_SCHEDULER = defineOperation({
   ],
   parse: (stdout) => ({ enabled: results(stdout).enabled !== '0' }),
 });
+
+/**
+ * Memory to plan per FPM worker, in MB: the php.ini memory_limit (128M, 1G, a byte count), or 128
+ * when it is unset or unlimited (-1). Workers can grow to it, so the pool is sized for that.
+ */
+export function fpmWorkerMb(limit: string | number | undefined): number {
+  if (limit === undefined || limit === '' || Number(limit) === -1) return 128;
+  const m = /^(\d+)\s*([KMG]?)$/i.exec(String(limit).trim());
+  if (!m) return 128;
+  const n = Number(m[1]);
+  const unit = m[2]!.toUpperCase();
+  const mb = unit === 'G' ? n * 1024 : unit === 'M' ? n : unit === 'K' ? n / 1024 : n / 1048576;
+  return Math.max(32, Math.round(mb));
+}
 
 function schedulerToggle(id: 'ENABLE_SCHEDULER' | 'DISABLE_SCHEDULER', on: boolean) {
   return defineOperation({

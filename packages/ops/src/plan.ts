@@ -30,6 +30,19 @@ export interface PlanInput {
   kit: 'laravel-release';
 }
 
+/** Below this much RAM the new server gets a 2 GB swap file (PROVISION_BASE). */
+export const SWAP_IF_RAM_BELOW_MB = 8192;
+
+/**
+ * Whether the old server runs the Laravel scheduler: an active (not commented out) artisan
+ * schedule:run or schedule:work in a user crontab, /etc/crontab or /etc/cron.d.
+ */
+export function sourceRunsScheduler(d: DiscoveryData): boolean {
+  const re = /artisan\s+schedule:(run|work)/;
+  const lines = [...Object.values(d.pipeline.crontabs).flat(), ...d.pipeline.cronD];
+  return lines.some((l) => !l.trimStart().startsWith('#') && re.test(l));
+}
+
 export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanReasons } {
   const steps: PlanStep[] = [];
   const d = p.discovery;
@@ -68,6 +81,9 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
   const uploadLimit =
     d.web.clientMaxBodySize ?? String(prof.runtime.phpIni.upload_max_filesize ?? '40M');
   const discoverInput = { baseDirectory: srcBase, phpExecutable: 'php' };
+  // The scheduler is moved as it is: on only if the old server runs it. Turning it on for an app
+  // whose scheduled jobs have not run for a long time is a change of its own, not part of the move.
+  const schedulerOn = sourceRunsScheduler(d);
 
   // ---------------------------------------------------------------- discover (read-only)
   for (const op of ['DISCOVER_SERVER', 'DISCOVER_RUNTIME', 'DISCOVER_APP', 'DISCOVER_PIPELINE']) {
@@ -115,7 +131,7 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     'prepare',
     'PROVISION_BASE',
     'target',
-    { timezone: 'UTC', swapIfRamBelowMb: 2048 },
+    { timezone: 'UTC', swapIfRamBelowMb: SWAP_IF_RAM_BELOW_MB },
     'Updates, acl, unattended-upgrades, fail2ban, ufw, certbot, SSH hardening (no passwords) and removal of blueprint extras such as phpMyAdmin.',
     ['drift.ssh_known_hosts_empty'],
   );
@@ -190,7 +206,9 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     'INSTALL_SCHEDULER',
     'target',
     { user: prof.scheduler.user, baseDirectory: base, phpExecutable: prof.runtime.phpExecutable },
-    'Installs the schedule:run cron entry commented out. It is only enabled at go-live so the scheduler never runs on both servers.',
+    schedulerOn
+      ? 'Installs the schedule:run cron entry commented out. It is only enabled at go-live so the scheduler never runs on both servers.'
+      : 'Installs the schedule:run cron entry commented out. It stays off after go-live, as on the old server, where no schedule:run entry is active. Turn it on later with Enable the scheduler once its jobs have been checked.',
   );
   add(
     'prepare',
@@ -519,15 +537,17 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     'cutover.record_writes',
     'Record the database fingerprint',
   );
-  add(
-    'cutover',
-    'ENABLE_SCHEDULER',
-    'target',
-    { user: prof.scheduler.user },
-    'Turns the scheduler on, on the new server only.',
-    [],
-    'cutover.enable_scheduler_target',
-  );
+  if (schedulerOn) {
+    add(
+      'cutover',
+      'ENABLE_SCHEDULER',
+      'target',
+      { user: prof.scheduler.user },
+      'Turns the scheduler on, on the new server only.',
+      [],
+      'cutover.enable_scheduler_target',
+    );
+  }
   add(
     'cutover',
     'MAINTENANCE_OFF',
@@ -698,15 +718,17 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
     'rollback.move_static_ip',
     'Move the static IP back',
   );
-  add(
-    'rollback',
-    'ENABLE_SCHEDULER',
-    'source',
-    { user: srcUser },
-    'Turns the scheduler back on, on the old server only.',
-    [],
-    'rollback.enable_scheduler_source',
-  );
+  if (schedulerOn) {
+    add(
+      'rollback',
+      'ENABLE_SCHEDULER',
+      'source',
+      { user: srcUser },
+      'Turns the scheduler back on, on the old server only.',
+      [],
+      'rollback.enable_scheduler_source',
+    );
+  }
   add(
     'rollback',
     'MAINTENANCE_OFF',
@@ -770,6 +792,9 @@ export function generatePlan(p: PlanInput): { steps: PlanStep[]; reasons: PlanRe
       `Source: ${p.sourceName}, ${d.system.osPrettyName ?? 'unknown OS'}, PHP ${d.php.version ?? '?'}, ${d.database.engine ?? 'database'} ${d.database.version ?? ''}.`,
       `Target: ${p.targetName}, ${prof.osFamily}, PHP ${prof.runtime.phpVersion}, ${prof.database.engine} ${prof.database.version}, base ${base}.`,
       `Release layout: ${d.app.layout ?? 'unknown'} (${d.app.releases.length} releases, current ${d.app.currentRelease ?? '?'}).`,
+      schedulerOn
+        ? 'Scheduler: runs on the old server; moves to the new server at go-live.'
+        : 'Scheduler: off on the old server (no active schedule:run); stays off on the new server.',
     ],
   };
   return { steps, reasons };

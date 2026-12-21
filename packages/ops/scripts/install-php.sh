@@ -1,7 +1,9 @@
 # INSTALL_PHP: PHP-FPM and CLI from ppa:ondrej/php (Ubuntu) or packages.sury.org (Debian), the
 # profile's extensions, ini and pool templates; validated with php-fpm -t, then FPM restarted.
-# Args: $1 version (8.3), $2 extensions (space separated), $3 pool (base64), $4 ini (base64), $5 web user.
-v="$1"; exts="$2"; pool_b64="$3"; ini_b64="$4"; web_user="$5"
+# Args: $1 version (8.3), $2 extensions (space separated), $3 pool (base64), $4 ini (base64), $5 web user,
+#       $6 memory per FPM worker in MB (the profile's memory_limit; default 128).
+v="$1"; exts="$2"; pool_b64="$3"; ini_b64="$4"; web_user="$5"; child_mb="${6:-128}"
+[[ "$child_mb" =~ ^[0-9]+$ && "$child_mb" -ge 32 ]] || fail "Invalid memory per FPM worker: $child_mb"
 [[ "$v" =~ ^8\.[0-9]$ ]] || fail "Invalid PHP version $v"
 [[ "$exts" =~ ^[a-z0-9_\ ]+$ ]] || fail "Invalid extension list"
 apt_ready
@@ -51,14 +53,15 @@ cat <<CONF | install_file /etc/apt/apt.conf.d/52tulia-php 0644 root:root && chan
 Unattended-Upgrade::Origins-Pattern { "origin=$origin"; };
 CONF
 
-# Pool sized from RAM: ~60 MB per child, 40 % kept for MariaDB and the OS.
+# Pool sized from RAM: 50 % for FPM workers at their memory_limit each, the rest kept for MariaDB,
+# cron jobs (artisan) and the OS, so a busy pool cannot use more memory than the server has.
 ram_mb=$(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo)
-max=$(( ram_mb * 60 / 100 / 60 )); [[ $max -lt 2 ]] && max=2; [[ $max -gt 50 ]] && max=50
+max=$(( ram_mb * 50 / 100 / child_mb )); [[ $max -lt 2 ]] && max=2; [[ $max -gt 50 ]] && max=50
 start=$(( max / 4 )); [[ $start -lt 1 ]] && start=1
 minspare=$start; maxspare=$(( max / 2 )); [[ $maxspare -lt $minspare ]] && maxspare=$minspare
 pool=$(printf '%s' "$pool_b64" | base64 -d | sed "s/__MAX_CHILDREN__/$max/; s/__START_SERVERS__/$start/; s/__MIN_SPARE__/$minspare/; s/__MAX_SPARE__/$maxspare/")
 id "$web_user" >/dev/null 2>&1 || fail "Web user $web_user does not exist"
-printf '%s\n' "$pool" | install_file "/etc/php/$v/fpm/pool.d/www.conf" 0644 root:root && change "Wrote the FPM pool (max_children $max for ${ram_mb} MB RAM)" || true
+printf '%s\n' "$pool" | install_file "/etc/php/$v/fpm/pool.d/www.conf" 0644 root:root && change "Wrote the FPM pool (max_children $max for ${ram_mb} MB RAM, ${child_mb} MB per worker)" || true
 for sapi in fpm cli; do
     install_b64 "/etc/php/$v/$sapi/conf.d/99-tulia.ini" 0644 root:root "$ini_b64" && change "Wrote php.ini settings for $sapi" || true
 done

@@ -19,6 +19,17 @@ All notable changes to Tulia are documented here. The format follows
   now belong to a server instead of a migration.
 
 ### Fixed
+- Go-live no longer turns on the Laravel scheduler on the new server when it was off on the old one
+  (no active `schedule:run` in its crontabs). The plan keeps it installed but off, says so, and leaves
+  out the matching rollback step. Turning on scheduled jobs that have not run for a long time is a
+  change of its own, not part of the move.
+- The PHP-FPM pool is sized from the profile's `memory_limit` (half of RAM for workers at that limit),
+  not from an assumed 60 MB per worker, so a busy pool can no longer use more memory than the server
+  has. A 4 GB server gets 15 workers instead of 38.
+- New servers get a 2 GB swap file below 8 GB of RAM (was 2 GB), so a memory spike slows the server
+  down instead of the kernel killing MariaDB.
+- A migration's new server is scanned in its profile's app folder (for example `/var/www/sekela`)
+  instead of a folder named after the server, which does not exist there.
 - After a plan was regenerated or edited, the stage ticks at the top of a migration kept showing
   stages that had only run on the older plan version. They now start again from Plan.
 - Reading a file from a server no longer buffers it all in memory when the receiver is slow, and a read
